@@ -597,23 +597,54 @@ function refreshAll() {
   for (const state of states.values()) refreshLayer(state);
   collectLabelCandidates();
 }
-async function loadLayer(state) {
+/* 公開先（geospatial.jp）へ全レイヤを同時取得すると接続失敗が頻発するため、
+   同時取得は2件までとし、失敗したら間隔を空けて自動再試行する。
+   順番は表示開始ズームが小さいレイヤ（管渠→処理場→人孔・ます・取付管→注記）から。 */
+const loadQueue = [];
+let activeLoads = 0;
+function loadLayer(state) {
   state.loading = true;
+  state.error = false;
   state.noteEl.textContent = '（読み込み中…）';
   state.noteEl.className = 'layer-note loading';
-  try {
-    const res = await fetch(state.def.url);
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    state.data = await res.json();
-    state.layer = buildLayer(state.def, state.data);
-    state.error = false;
-  } catch (e) {
-    state.error = true;
-    state.noteEl.textContent = '（読み込み失敗：公開先に接続できません）';
-    state.noteEl.className = 'layer-note error';
-  } finally {
-    state.loading = false;
-    if (!state.error) refreshAll();
+  loadQueue.push(state);
+  loadQueue.sort((a, b) => a.def.minZoom - b.def.minZoom);
+  pumpLoadQueue();
+}
+function pumpLoadQueue() {
+  while (activeLoads < 2 && loadQueue.length) {
+    const state = loadQueue.shift();
+    activeLoads++;
+    fetchLayerWithRetry(state).finally(() => {
+      activeLoads--;
+      pumpLoadQueue();
+    });
+  }
+}
+async function fetchLayerWithRetry(state) {
+  const waits = [0, 1000, 2000, 4000];
+  for (let attempt = 0; attempt < waits.length; attempt++) {
+    if (waits[attempt]) {
+      state.noteEl.textContent = '（読み込み再試行中… ' + attempt + '/' + (waits.length - 1) + '）';
+      await new Promise(resolve => setTimeout(resolve, waits[attempt]));
+    }
+    try {
+      const res = await fetch(state.def.url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      state.data = await res.json();
+      state.layer = buildLayer(state.def, state.data);
+      state.error = false;
+      state.loading = false;
+      refreshAll();
+      return;
+    } catch (e) {
+      if (attempt === waits.length - 1) {
+        state.error = true;
+        state.loading = false;
+        state.noteEl.textContent = '（読み込み失敗：公開先に接続できません）';
+        state.noteEl.className = 'layer-note error';
+      }
+    }
   }
 }
 const zoomHint = document.getElementById('zoomHint');
