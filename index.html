@@ -6,6 +6,7 @@
 <title>あいおい農業集落排水マップ｜相生市農業集落排水 公開型GIS</title>
 <meta name="description" content="相生市農業集落排水図の公開データを、複製・保存せず公開先から直接参照して表示する個人運営・非公式の公開型GISです。">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -20,30 +21,57 @@
   <aside id="panel">
     <p class="notice"><strong>個人運営・非公式</strong>のサイトです。相生市とは無関係です。公式の施設情報ではありません。</p>
     <section>
-      <h2>背景地図</h2>
-      <div id="basemaps"></div>
-    </section>
-    <section>
-      <h2>レイヤ（農業集落排水）</h2>
-      <p class="hint">拡大すると、縮尺に応じてレイヤが読み込まれて表示されます。</p>
+      <h2>レイヤ</h2>
+      <p class="hint">拡大すると、縮尺に応じてレイヤが読み込まれて表示されます（最大zoom22）。背景地図は重ね合わせできます。</p>
       <div id="layerTree"></div>
     </section>
     <section>
       <h2>凡例</h2>
+      <h3>色分け（排除区分・供用施設）</h3>
       <ul class="legend">
-        <li><span class="sw line pressure"></span>管渠：圧送管（濃赤破線）</li>
-        <li><span class="sw line dotted"></span>管渠：供用施設以外（濃赤点線）</li>
-        <li><span class="sw line branch"></span>管渠：枝線（明るい赤実線）</li>
-        <li><span class="sw line trunk"></span>管渠：幹線（濃赤実線）</li>
-        <li><span class="sw line basin-line"></span>管渠：流域幹線（濃赤破線）</li>
-        <li><span class="sw line unknown"></span>管渠：幹枝不明（細い濃赤破線）</li>
-        <li><span class="sw symbol circle">Y</span>人孔（白塗り・濃赤縁、型式で形・中文字が変化）</li>
-        <li><span class="sw symbol filled"></span>ダミー人孔／公共汚水桝（濃赤塗り円）</li>
-        <li><span class="sw symbol cap">—</span>ます：キャップ止</li>
-        <li><span class="sw symbol square">×</span>ます：不明</li>
-        <li><span class="sw line lateral"></span>取付管（濃赤実線）</li>
+        <li><span class="sw line" style="border-top-color:rgb(190,0,0)"></span>分流式汚水</li>
+        <li><span class="sw line" style="border-top-color:rgb(50,50,200)"></span>分流式雨水</li>
+        <li><span class="sw line" style="border-top-color:rgb(160,160,0)"></span>合流式</li>
+      </ul>
+      <h3>色分け（使用状態・供用施設以外）</h3>
+      <ul class="legend">
+        <li><span class="sw line dotted" style="border-top-color:rgb(0,130,0)"></span>残置物件</li>
+        <li><span class="sw line dotted" style="border-top-color:rgb(190,190,190)"></span>撤去施設</li>
+        <li><span class="sw line dotted" style="border-top-color:rgb(0,160,160)"></span>排水設備</li>
+        <li><span class="sw line dotted" style="border-top-color:rgb(255,190,0)"></span>計画施設</li>
+      </ul>
+      <h3>管渠</h3>
+      <ul class="legend">
+        <li><span class="sw line pressure"></span>圧送管（濃赤破線、矢印は排除区分色）</li>
+        <li><span class="sw line dotted"></span>供用施設以外（使用状態色の点線）</li>
+        <li><span class="sw line"></span>枝線・幹線（排除区分色の実線）</li>
+        <li><span class="sw line basin-line"></span>流域幹線（排除区分色の破線）</li>
+        <li><span class="sw line unknown"></span>幹枝不明（細い破線）</li>
+        <li><span class="sw arrow">▶</span>流れ方向（終点の三角マーカー）</li>
+      </ul>
+      <h3>人孔（白塗り・条件色の縁、中文字あり）</h3>
+      <ul class="legend">
+        <li><span class="sw symbol circle">１</span>丸（Y・０〜７号、小口径、桝、その他、不明、特殊人孔（円形））</li>
+        <li><span class="sw symbol square">１</span>角（特１〜特４、特殊人孔（角形））</li>
+        <li><span class="sw symbol pentagon"></span>五角（短形渠）</li>
+        <li><span class="sw symbol oval"></span>小判（小判型）</li>
+        <li><span class="sw symbol triangles"></span>半三角×2（吐け口）</li>
+        <li><span class="sw symbol cap">—</span>線（キャップ止め）</li>
+        <li><span class="sw symbol decagon"></span>十角（属性変化点）</li>
+        <li><span class="sw symbol filled"></span>ダミー人孔（濃赤塗り円）</li>
+        <li>中文字：ポンプ＝P、特１〜４＝１〜４、不明＝XX、その他＝OT、桝人孔＝V2、小口径＝V3</li>
+      </ul>
+      <h3>ます・取付管・処理場・注記</h3>
+      <ul class="legend">
+        <li><span class="sw symbol filled"></span>ます：公共汚水桝（排除区分色の塗り円）</li>
+        <li><span class="sw symbol cap">—</span>ます：キャップ止（線）</li>
+        <li><span class="sw symbol square">×</span>ます：不明（四角＋×）</li>
+        <li><span class="sw line"></span>取付管：供用施設（排除区分色の実線）</li>
+        <li><span class="sw line dotted"></span>取付管：供用施設以外（使用状態色の点線状）</li>
         <li><span class="sw symbol treat">T</span>処理場</li>
         <li><span class="sw line leader"></span>引出線（黒細線）</li>
+        <li><span class="sw label-sample pump">ポンプ名称</span>注記：ポンプ名称（濃赤）</li>
+        <li><span class="sw label-sample gray">47.765</span>注記：地盤高・管径・管高・取付管注記（濃灰）</li>
       </ul>
     </section>
     <section class="about">
@@ -55,11 +83,12 @@
         <a href="https://city.himeji.gkan.jp/gkan/dataset/aioiruralsewerage" target="_blank" rel="noopener">元データ（カタログ）</a><br>
         <a href="https://www.geospatial.jp/ckan/dataset/b0b601cf-70cb-4dcd-be5f-7d1742dd8fc3/resource/5ab667ff-4e13-413d-8774-d292f312d4b0/download/rural-sewerage.qgz">QGISプロジェクト（Rural Sewerage.qgz）</a>
       </p>
-      <p>図式は同QGISプロジェクトのレイヤ構成・色・線種をWebで再現したものです。</p>
+      <p>図式は同QGISプロジェクトのレイヤ構成・条件色・線種・記号・注記をWebで再現したものです。</p>
     </section>
   </aside>
   <main>
     <div id="map" aria-label="相生市農業集落排水マップ"></div>
+    <div id="copyrightLabel">人孔の地盤高や'管渠の管高として表示する標高は、測地成果2024ではありません。<br>農業集落排水台帳図を、縮尺1000分の1よりも大きな縮尺で使用の場合は、参考図としてください。<br>レイヤパネルのフィルタアイコンをクリックして「プライベートレイヤを表示する」をチェックすると非表示設定の下層レイヤが表示されます。</div>
     <div id="zoomHint" hidden></div>
     <section id="attrPanel" hidden>
       <button id="attrClose" type="button" aria-label="属性パネルを閉じる">×</button>

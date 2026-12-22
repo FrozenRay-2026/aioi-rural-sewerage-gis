@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;color:#222}
+html,body{margin:0;height:100%;font-family:"Open Sans","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;color:#222}
 body{display:flex;flex-direction:column}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 14px;background:#a0001e;color:#fff}
 header h1{margin:0;font-size:20px;line-height:1.25}
@@ -9,6 +9,7 @@ header h1{margin:0;font-size:20px;line-height:1.25}
 #panel{width:300px;flex:0 0 300px;overflow-y:auto;padding:12px 14px;background:#fff;border-right:1px solid #ddd;font-size:13px}
 #panel h2{font-size:14px;margin:16px 0 8px;border-bottom:2px solid #a0001e;padding-bottom:3px}
 #panel section:first-of-type h2{margin-top:10px}
+#panel h3{font-size:12px;margin:10px 0 4px;color:#555}
 .notice{background:#fff3f5;border:1px solid #e5a3ae;border-radius:6px;padding:8px;margin:0}
 .hint{color:#555;margin:0 0 8px}
 main{flex:1;position:relative;min-width:0}
@@ -16,11 +17,14 @@ main{flex:1;position:relative;min-width:0}
 footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #ddd;color:#444}
 #basemaps label,.layer-row{display:block;padding:3px 0;cursor:pointer}
 .group{margin:8px 0}
-.group>label{font-weight:700}
+.group-head{display:flex;align-items:center;gap:2px}
+.group-head label{font-weight:700;cursor:pointer}
+.group-toggle{border:0;background:transparent;cursor:pointer;font-size:10px;padding:2px 3px;color:#555}
 .group-children{margin-left:18px;border-left:1px solid #e3e3e3;padding-left:8px}
 .layer-note{color:#777;font-size:11px;margin-left:4px}
 .layer-note.loading{color:#a0001e}
 .layer-note.error{color:#b00020}
+#copyrightLabel{position:absolute;right:8px;bottom:28px;z-index:800;max-width:min(520px,calc(100% - 16px));font-size:10px;line-height:1.45;color:#222;background:rgba(255,255,255,.78);padding:3px 6px;pointer-events:none}
 #zoomHint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:800;background:rgba(255,255,255,.94);border:1px solid #a0001e;color:#7a0016;border-radius:999px;padding:6px 14px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap}
 #attrPanel{position:absolute;right:12px;bottom:12px;z-index:900;width:min(360px,calc(100% - 24px));max-height:55%;overflow:auto;background:rgba(255,255,255,.97);border:1px solid #bbb;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.3);padding:10px 12px}
 #attrPanel h2{font-size:15px;margin:0 28px 8px 0;color:#a0001e}
@@ -42,26 +46,25 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
 .sw.symbol.treat{width:24px;height:24px;margin:0 5px}
 .sw.symbol.filled{border-radius:50%;background:#a0001e;width:14px;height:14px;margin:0 10px}
 .sw.symbol.square{border:2px solid #a0001e;background:#fff;width:18px;height:18px;margin:0 8px}
+.sw.line{border-top-color:rgb(190,0,0)}
+.sw.arrow{color:rgb(190,0,0);font-size:12px}
+.sw.symbol.pentagon{clip-path:polygon(50% 0,100% 38%,81% 100%,19% 100%,0 38%);background:#fff;box-shadow:inset 0 0 0 2px rgb(190,0,0);width:20px;margin:0 7px}
+.sw.symbol.oval{border:2px solid rgb(190,0,0);border-radius:50%;background:#fff;width:22px;height:16px;margin:0 6px}
+.sw.symbol.triangles{clip-path:polygon(50% 0,100% 100%,0 100%);background:#fff;box-shadow:inset 0 0 0 2px rgb(190,0,0);width:20px;margin:0 7px}
+.sw.symbol.decagon{clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);background:#fff;box-shadow:inset 0 0 0 2px rgb(190,0,0);width:20px;margin:0 7px}
+.sw.label-sample{flex-basis:auto;font-size:11px;justify-content:flex-start}
+.sw.label-sample.pump{color:#a0001e}
+.sw.label-sample.gray{color:#323232}
 .about p{line-height:1.55}
 .about a{color:#a0001e}
-/* divIcon symbols */
-.mh-wrap{background:transparent;border:0}
-.mh{display:flex;align-items:center;justify-content:center;width:18px;height:18px;background:#fff;border:2px solid #a0001e;color:#a0001e;font-size:10px;font-weight:700;line-height:1}
-.mh.circle{border-radius:50%}
-.mh.square{border-radius:1px}
-.mh.pentagon{clip-path:polygon(50% 0,100% 38%,81% 100%,19% 100%,0 38%);border:0;box-shadow:inset 0 0 0 2px #a0001e}
-.mh.oval{border-radius:50%;width:22px;height:15px}
-.mh.triangle{clip-path:polygon(50% 0,100% 100%,0 100%);border:0;padding-top:7px}
-.mh.line-symbol{height:3px;background:#a0001e;border:0}
-.mh.decagon{clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);border:0}
-.mh.dummy{border-radius:50%;background:#a0001e;width:13px;height:13px}
-.basin-filled{width:11px;height:11px;border-radius:50%;background:#a0001e;border:1px solid #a0001e}
-.basin-cap{width:16px;height:3px;background:#a0001e}
-.basin-unknown{display:flex;align-items:center;justify-content:center;width:14px;height:14px;background:transparent;border:2px solid #a0001e;color:#a0001e;font-size:11px;font-weight:700;line-height:1}
-.treat-symbol{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid #a0001e;color:#a0001e;font-size:16px;font-weight:700}
-.label-text{background:transparent;border:0;white-space:nowrap;font-size:11px;font-weight:600;text-shadow:1px 1px 0 #fff,-1px 1px 0 #fff,1px -1px 0 #fff,-1px -1px 0 #fff}
-.label-text.pump{color:#a0001e}
-.label-text.gray{color:#323232}
+/* divIcon symbols / labels */
+.sym-icon,.label-icon{background:transparent;border:0}
+.sym-wrap{position:relative}
+.sym-wrap svg{display:block}
+.mh-letter{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:"Open Sans",sans-serif;font-weight:400;line-height:1;white-space:nowrap;pointer-events:none}
+.map-label{position:absolute;left:0;top:0;font-family:"Open Sans",sans-serif;font-weight:400;line-height:1.2;white-space:nowrap;transform-origin:0 0;pointer-events:none}
+.pipe-arrow{width:100%;height:100%}
+.pipe-arrow svg{display:block}
 @media (max-width:768px){
   header h1{font-size:16px}
   #panelToggle{display:block}
