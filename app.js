@@ -4,8 +4,9 @@
    レイヤ構成・図式は QGISプロジェクト Rural Sewerage.qgz（project.qgs）を再現する。
    - 条件色（排除区分・使用状態のデータ定義プロパティ）、ルール未該当は非表示
    - 人孔中文字はラベル7ルール、回転は -sys_angle、quadOffset配置
-   - 注記・中文字の衝突回避はzoom18以下。zoom19以上は被っていても全表示
-   - 管渠・取付管は端部トリムせず人孔まで繋ぎ、流れ方向の矢印は常時表示
+   - 注記・引出線はzoom19以上でのみ表示し、被っていても全表示（zoom18以下は非表示）。人孔中文字は記号の一部として従来通り表示し、衝突回避はzoom18以下、zoom19以上は全表示
+   - 管渠・取付管は端部トリムせず人孔まで繋ぎ、流れ方向の矢印は常時表示。
+     矢印の先端は人孔中心ではなく人孔記号の端（縁）に接する位置に置く（人孔表示zoom17以上）
    - サイズ・線幅・文字は地図単位（m）をzoom換算し、最小/最大pxでクランプ
    - 凡例は地図と同じ記号・線・矢印の生成関数で描く */
 const BASE_COLOR = '#a0001e';        // rgb(160,0,30) 基本色
@@ -26,32 +27,32 @@ const url = (id, file) => BASE + id + '/download/' + file;
 
 /* 表示縮尺: QGIS minScale を緯度34.83°・96dpiでzoom換算
    管渠25000≒14.2→14 / 処理場10000≒15.5→16 / 人孔・ます・取付管2500≒17.5→17
-   引出線・注記1000≒18.8→18（1zoom早める。zoom19まで待つと注記がほぼ出ず使い勝手が悪いため）
+   引出線・注記1000≒18.8→19（zoom18以下は注記・引出線とも非表示。zoom19以上は被っていても全表示）
    地図自体はzoom22まで拡大可能（背景タイルはmaxNativeZoomで頭打ち、拡大表示）。 */
 const LAYERS = {
   manhole:       { name: '人孔', type: 'manhole', minZoom: 17, pane: 700,
     url: url('9c74d0c3-8b0d-458f-a011-9e31349ebd32', 'manhole.geojson') },
-  manholeLeader: { name: '人孔_引出線', type: 'leader', minZoom: 18, pane: 690,
+  manholeLeader: { name: '人孔_引出線', type: 'leader', minZoom: 19, pane: 690,
     url: url('4a9f4188-f7ef-421f-b703-cc7c1103fbc5', 'manholeleader.geojson') },
-  pumpName:      { name: '人孔_ポンプ名称', type: 'label', minZoom: 18, pane: 680, quad: 4, fontM: 0.8, color: BASE_COLOR, rotate: false,
+  pumpName:      { name: '人孔_ポンプ名称', type: 'label', minZoom: 19, pane: 680, quad: 4, fontM: 0.8, color: BASE_COLOR, rotate: false,
     url: url('0824df62-bd2e-43d7-af00-29488910a958', 'pumpname.geojson') },
-  manholeGround: { name: '人孔_地盤高(注意)', type: 'label', minZoom: 18, pane: 670, quad: 1, fontM: 1, color: 'rgb(50,50,50)', rotate: true,
+  manholeGround: { name: '人孔_地盤高(注意)', type: 'label', minZoom: 19, pane: 670, quad: 1, fontM: 1, color: 'rgb(50,50,50)', rotate: true,
     url: url('5e8342ca-180b-4fd8-8584-e2dea7857627', 'manholegroundlevel.geojson') },
   pipe:          { name: '管渠', type: 'pipe', minZoom: 14, pane: 660,
     url: url('5fc0d2f5-6e8b-47de-9cea-bacc7f746715', 'pipe.geojson') },
-  pipeLeader:    { name: '管渠_引出線', type: 'leader', minZoom: 18, pane: 650,
+  pipeLeader:    { name: '管渠_引出線', type: 'leader', minZoom: 19, pane: 650,
     url: url('fe3b257c-1414-4cf3-ac94-90ccb4cac540', 'pipeleader.geojson') },
-  pipeDiameter:  { name: '管渠_管径', type: 'label', minZoom: 18, pane: 640, quad: 1, fontM: 1, color: 'rgb(50,50,50)', rotate: true,
+  pipeDiameter:  { name: '管渠_管径', type: 'label', minZoom: 19, pane: 640, quad: 1, fontM: 1, color: 'rgb(50,50,50)', rotate: true,
     url: url('81ef9233-94cd-4c07-b435-32b6fabd066a', 'pipediameter.geojson') },
-  pipeUpper:     { name: '管渠_上管高(注意)', type: 'label', minZoom: 18, pane: 630, quad: 7, fontM: 1, color: 'rgb(50,50,50)', rotate: true,
+  pipeUpper:     { name: '管渠_上管高(注意)', type: 'label', minZoom: 19, pane: 630, quad: 7, fontM: 1, color: 'rgb(50,50,50)', rotate: true,
     url: url('f747923f-094d-4826-bbba-45a4e9c6d51e', 'pipeupperinvert.geojson') },
-  pipeLower:     { name: '管渠_下管高(注意)', type: 'label', minZoom: 18, pane: 620, quad: 7, fontM: 1, color: 'rgb(50,50,50)', rotate: true,
+  pipeLower:     { name: '管渠_下管高(注意)', type: 'label', minZoom: 19, pane: 620, quad: 7, fontM: 1, color: 'rgb(50,50,50)', rotate: true,
     url: url('729d9777-20bf-41cf-ba5e-c5321620644b', 'pipelowerinvert.geojson') },
   basin:         { name: 'ます', type: 'basin', minZoom: 17, pane: 610,
     url: url('b889b69f-38d3-49f0-a9ee-fbea12556a7b', 'basin.geojson') },
   lateral:       { name: '取付管', type: 'lateral', minZoom: 17, pane: 600,
     url: url('4f9f9782-98af-4ea3-a8f8-7870ad0a00a7', 'lateral.geojson') },
-  lateralAttr:   { name: '取付管注記属性', type: 'label', minZoom: 18, pane: 590, quad: 5, fontM: 1, color: 'rgb(50,50,50)', rotate: true,
+  lateralAttr:   { name: '取付管注記属性', type: 'label', minZoom: 19, pane: 590, quad: 5, fontM: 1, color: 'rgb(50,50,50)', rotate: true,
     url: url('c6f20918-223f-4aab-b140-7c6c1f70f8e6', 'lateralattribute.geojson') },
   treat:         { name: '処理場', type: 'treat', minZoom: 16, pane: 580,
     url: url('50d8b52d-b44a-4d85-8eed-622fc17d4aa2', 'treatplant.geojson') }
@@ -310,10 +311,29 @@ function treatSymbolHtml(scale, maxSize) {
   return { html, w, fontPx };
 }
 /* 流れ方向の三角マーカー。地図（Canvasポリゴン）と凡例（SVG）で同じ形の割合を使う。
-   先端が管渠終点（人孔）に接し、底辺が上流側に来る。 */
+   先端が人孔記号の端（縁）に接し、底辺が上流側に来る。 */
 function arrowPolygonPoints(size) {
   // viewBox 0 0 10 10 換算: 先端(10,5)、底辺(2,1)-(2,9)
   return [[size, size / 2], [size * 0.2, size * 0.1], [size * 0.2, size * 0.9]];
+}
+/* 矢印サイズ(px)。基本は地図単位換算（三角size＋縁≒0.845m／圧送管0.85m）。
+   ただし人孔記号は最小12pxにクランプされるため、矢印だけ地図単位換算のままだと
+   zoom19-20で矢印が人孔に対して小さくなりすぎる。そこで人孔の表示径
+   （1m記号の表示px）に対する比率（0.845／1）を下限とし、表示上の比率を全ズームで保つ。
+   zoom21以上は人孔・矢印ともクランプに当たらず実寸（地図単位換算そのまま）になる。 */
+function manholeDiameterPx(scale) {
+  return mPx(1, 12, 90, scale);
+}
+/* 矢印先端を管渠終点（人孔中心）から上流へ戻す距離(px)。
+   人孔記号が表示されるzoom17以上では、人孔の表示半径分戻して先端を記号の端（縁）に接させる。
+   zoom14-16は人孔記号が非表示（minZoom17）のため、戻すと線の終点との間に隙間だけが見える。
+   そのため人孔非表示ズームでは戻さず、先端を管渠終点に置く。 */
+function arrowTipOffsetPx(zoom, scale) {
+  return zoom >= LAYERS.manhole.minZoom ? manholeDiameterPx(scale) / 2 : 0;
+}
+function arrowSizePx(rule, scale) {
+  const sizeM = 0.825 + rule.arrowM;
+  return Math.max(mPx(sizeM, 8, 60, scale), manholeDiameterPx(scale) * sizeM);
 }
 function arrowSvg(color, size) {
   const pts = arrowPolygonPoints(size).map(pt => pt[0] + ',' + pt[1]).join(' ');
@@ -469,8 +489,9 @@ function buildLineLayer(def, data) {
   if (def.type === 'pipe') {
     /* 流れ方向の矢印: 管渠が表示される全ズームで常時表示する。
        間引き・衝突回避の対象にせず、表示範囲による省略もしない。
-       先端を管渠終点（人孔）に接する位置に置き、管渠と人孔を繋いで見せる。
-       Canvasポリゴンで描くので全件でも重くならない。 */
+       先端は人孔中心ではなく人孔記号の端（縁）に接する位置に置く
+       （管渠終点から上流へ人孔の表示半径分戻す。人孔非表示のzoom14-16では終点）。
+       管渠の線自体は人孔中心まで描画したまま。Canvasポリゴンで描くので全件でも重くならない。 */
     const arrowGroup = L.layerGroup();
     group.addLayer(arrowGroup);
     group._rebuildArrows = () => {
@@ -481,7 +502,7 @@ function buildLineLayer(def, data) {
           if (part.length < 2) continue;
           const end = part[part.length - 1], prev = part[part.length - 2];
           /* 三角マーカー: size0.02m＋縁0.825m。実質の大きさは縁幅分として描く */
-          const sizePx = mPx(0.825 + rule.arrowM, 8, 60);
+          const sizePx = arrowSizePx(rule);
           const sizeM = sizePx / scale;
           /* 進行方向の単位ベクトル（局所メートル座標） */
           const cosLat = Math.cos(end[1] * Math.PI / 180);
@@ -490,12 +511,14 @@ function buildLineLayer(def, data) {
           const len = Math.hypot(dx, dy);
           if (!len) continue;
           dx /= len; dy /= len;
-          /* arrowPolygonPoints の割合（先端が終点、底辺は上流側0.8size、幅0.8size） */
-          const tip = [end[1], end[0]];
-          const baseCx = -dx * sizeM * 0.8, baseCy = -dy * sizeM * 0.8;
+          /* arrowPolygonPoints の割合（底辺は先端から上流側0.8size、幅0.8size）。
+             先端は管渠終点（人孔中心）から上流へ人孔の表示半径分戻し、人孔記号の端（縁）に接させる */
+          const tipOffsetM = arrowTipOffsetPx(map.getZoom(), scale) / scale;
+          const tipMx = -dx * tipOffsetM, tipMy = -dy * tipOffsetM;
+          const baseCx = tipMx - dx * sizeM * 0.8, baseCy = tipMy - dy * sizeM * 0.8;
           const px = -dy * sizeM * 0.4, py = dx * sizeM * 0.4;
           const toLatLng = (mx, my) => [end[1] + my / 110540, end[0] + mx / (111320 * cosLat)];
-          const latlngs = [tip, toLatLng(baseCx + px, baseCy + py), toLatLng(baseCx - px, baseCy - py)];
+          const latlngs = [toLatLng(tipMx, tipMy), toLatLng(baseCx + px, baseCy + py), toLatLng(baseCx - px, baseCy - py)];
           arrowGroup.addLayer(L.polygon(latlngs, {
             pane, interactive: false,
             color: rule.arrowColor, weight: 1, opacity: 1, lineJoin: 'miter',
@@ -519,7 +542,7 @@ function buildPointLayer(def, data) {
       if (!c || !bounds.contains([c[1], c[0]])) continue;
       const marker = pointMarker(def, feature);
       if (!marker) continue;
-      /* QGIS maxNumLabels（2000）はzoom18以下だけ。zoom19以上は注記を全表示する */
+      /* 注記はzoom19以上のみ表示し、被っていても全表示する（上限なし） */
       if (def.type === 'label' && map.getZoom() < 19 && ++count > 2000) continue;
       marker.on('click', () => showAttributes(def.name, feature.properties));
       group.addLayer(marker);
@@ -656,7 +679,7 @@ function buildLegend() {
       legendItem(legendPipeLine(Object.assign({}, svc, { '幹枝区分': '幹線' })), '幹線（排除区分色の実線）'),
       legendItem(legendPipeLine(Object.assign({}, svc, { '幹枝区分': '流域幹線' })), '流域幹線（排除区分色の破線）'),
       legendItem(legendPipeLine(Object.assign({}, svc, { '幹枝区分': '' })), '幹枝不明（細い破線）'),
-      legendItem(arrowSvg(EXCLUSION_COLORS['分流式汚水'], 16), '流れ方向（終点の三角マーカー、人孔に接して常時表示）')
+      legendItem(arrowSvg(EXCLUSION_COLORS['分流式汚水'], 16), '流れ方向（終点の三角マーカー、人孔の端に接して常時表示）')
     ]],
     ['人孔（白塗り・条件色の縁、中文字あり）', [
       legendItem(mh('１号人孔'), '丸（Y・０〜７号、小口径、桝、その他、不明、特殊人孔（円形））'),
