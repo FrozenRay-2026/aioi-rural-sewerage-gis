@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>あいおい農業集落排水マップ｜相生市農業集落排水 公開型GIS</title>
+<meta name="description" content="相生市農業集落排水図の公開データを、複製・保存せず公開先から直接参照して表示する個人運営・非公式の公開型GISです。">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>あいおい農業集落排水マップ</h1>
+    <p class="subtitle">相生市農業集落排水 公開型GIS</p>
+  </div>
+  <button id="panelToggle" type="button" aria-expanded="true">レイヤ</button>
+</header>
+<div id="layout">
+  <aside id="panel">
+    <p class="notice"><strong>個人運営・非公式</strong>のサイトです。相生市とは無関係です。公式の施設情報ではありません。</p>
+    <section>
+      <h2>背景地図</h2>
+      <div id="basemaps"></div>
+    </section>
+    <section>
+      <h2>レイヤ（農業集落排水）</h2>
+      <p class="hint">拡大すると、縮尺に応じてレイヤが読み込まれて表示されます。</p>
+      <div id="layerTree"></div>
+    </section>
+    <section>
+      <h2>凡例</h2>
+      <ul class="legend">
+        <li><span class="sw line pressure"></span>管渠：圧送管（濃赤破線）</li>
+        <li><span class="sw line dotted"></span>管渠：供用施設以外（濃赤点線）</li>
+        <li><span class="sw line branch"></span>管渠：枝線（明るい赤実線）</li>
+        <li><span class="sw line trunk"></span>管渠：幹線（濃赤実線）</li>
+        <li><span class="sw line basin-line"></span>管渠：流域幹線（濃赤破線）</li>
+        <li><span class="sw line unknown"></span>管渠：幹枝不明（細い濃赤破線）</li>
+        <li><span class="sw symbol circle">Y</span>人孔（白塗り・濃赤縁、型式で形・中文字が変化）</li>
+        <li><span class="sw symbol filled"></span>ダミー人孔／公共汚水桝（濃赤塗り円）</li>
+        <li><span class="sw symbol cap">—</span>ます：キャップ止</li>
+        <li><span class="sw symbol square">×</span>ます：不明</li>
+        <li><span class="sw line lateral"></span>取付管（濃赤実線）</li>
+        <li><span class="sw symbol treat">T</span>処理場</li>
+        <li><span class="sw line leader"></span>引出線（黒細線）</li>
+      </ul>
+    </section>
+    <section class="about">
+      <h2>出典・ライセンス</h2>
+      <p>出典：相生市農業集落排水図（姫路市・播磨圏域連携中枢都市圏オープンデータカタログ）</p>
+      <p>ライセンス：公共データ利用規約第1.0版（PDL1.0）</p>
+      <p>データは複製・保存せず、公開先のGeoJSONをブラウザから直接参照して表示しています。表示される内容は公開先の最新データに従います。</p>
+      <p>
+        <a href="https://city.himeji.gkan.jp/gkan/dataset/aioiruralsewerage" target="_blank" rel="noopener">元データ（カタログ）</a><br>
+        <a href="https://www.geospatial.jp/ckan/dataset/b0b601cf-70cb-4dcd-be5f-7d1742dd8fc3/resource/5ab667ff-4e13-413d-8774-d292f312d4b0/download/rural-sewerage.qgz">QGISプロジェクト（Rural Sewerage.qgz）</a>
+      </p>
+      <p>図式は同QGISプロジェクトのレイヤ構成・色・線種をWebで再現したものです。</p>
+    </section>
+  </aside>
+  <main>
+    <div id="map" aria-label="相生市農業集落排水マップ"></div>
+    <div id="zoomHint" hidden></div>
+    <section id="attrPanel" hidden>
+      <button id="attrClose" type="button" aria-label="属性パネルを閉じる">×</button>
+      <h2 id="attrTitle">属性</h2>
+      <div id="attrBody"></div>
+    </section>
+  </main>
+</div>
+<footer>個人運営・非公式｜相生市とは無関係です｜出典：相生市農業集落排水図（PDL1.0）｜データは公開先を直接参照</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
