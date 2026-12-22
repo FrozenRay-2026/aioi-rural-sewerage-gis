@@ -1,10 +1,13 @@
 'use strict';
-/* あいおい農業集落排水マップ
+/* 【非公式】あいおい農業集落排水マップ
    データは複製・保存せず、公開先GeoJSONを直接参照する。
    レイヤ構成・図式は QGISプロジェクト Rural Sewerage.qgz（project.qgs）を再現する。
    - 条件色（排除区分・使用状態のデータ定義プロパティ）、ルール未該当は非表示
-   - 人孔中文字はラベル7ルール、回転は -sys_angle、quadOffset配置、衝突回避
-   - サイズ・線幅・文字は地図単位（m）をzoom換算し、最小/最大pxでクランプ */
+   - 人孔中文字はラベル7ルール、回転は -sys_angle、quadOffset配置
+   - 注記・中文字の衝突回避はzoom18以下。zoom19以上は被っていても全表示
+   - 管渠・取付管は端部トリムせず人孔まで繋ぎ、流れ方向の矢印は常時表示
+   - サイズ・線幅・文字は地図単位（m）をzoom換算し、最小/最大pxでクランプ
+   - 凡例は地図と同じ記号・線・矢印の生成関数で描く */
 const BASE_COLOR = '#a0001e';        // rgb(160,0,30) 基本色
 const BRANCH_BASE = '#b7484b';       // rgb(183,72,75) 枝線の基本色（条件色が無い場合）
 const EXCLUSION_COLORS = {           // 排除区分
@@ -88,8 +91,8 @@ L.control.scale({ imperial: false }).addTo(map);
 function pxPerMeter() {
   return Math.pow(2, map.getZoom()) / (156543.03392 * Math.cos(34.83 * Math.PI / 180));
 }
-function mPx(meters, min, max) {
-  const v = meters * pxPerMeter();
+function mPx(meters, min, max, scale) {
+  const v = meters * (scale === undefined ? pxPerMeter() : scale);
   return Math.max(min, Math.min(max, v));
 }
 function esc(s) {
@@ -163,60 +166,23 @@ function lateralRule(p) {
   if (STATUS_COLORS[p['使用状態']]) return { color: STATUS_COLORS[p['使用状態']], dashM: [0.00525, 0.3] };
   return null;
 }
-function dashPx(dashM) {
+function dashPx(dashM, scale) {
   if (!dashM) return null;
-  if (dashM === 'dot') return mPx(0.05, 1, 100) + ' ' + mPx(0.25, 3, 200);
-  return dashM.map(m => Math.max(0.5, m * pxPerMeter())).join(' ');
+  if (dashM === 'dot') return mPx(0.05, 1, 100, scale) + ' ' + mPx(0.25, 3, 200, scale);
+  const s = scale === undefined ? pxPerMeter() : scale;
+  return dashM.map(m => Math.max(0.5, m * s)).join(' ');
 }
-function lineStyle(rule) {
+function lineStyle(rule, scale) {
   return {
     color: rule.color, opacity: 1, lineCap: 'square', lineJoin: 'bevel',
-    weight: mPx(rule.widthM || 0.15, 1.2, 40), dashArray: dashPx(rule.dashM)
+    weight: mPx(rule.widthM || 0.15, 1.2, 40, scale), dashArray: dashPx(rule.dashM, scale)
   };
+}
+function leaderStyle() {
+  return { color: '#000', weight: 0.4, opacity: 1, lineCap: 'square', lineJoin: 'bevel' }; // 0.1mm≒0.38px
 }
 
-/* ---------- 線の端部トリム ---------- */
-function haversine(a, b) {
-  const R = 6371000, rad = Math.PI / 180;
-  const dLat = (b[1] - a[1]) * rad, dLon = (b[0] - a[0]) * rad;
-  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin(dLon / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(s));
-}
-function trimPart(coords, startM, endM) {
-  if (!coords || coords.length < 2) return null;
-  const segs = [];
-  let total = 0;
-  for (let i = 1; i < coords.length; i++) { const d = haversine(coords[i - 1], coords[i]); segs.push(d); total += d; }
-  if (total <= startM + endM) return null;
-  const pointAt = (dist) => {
-    let acc = 0;
-    for (let i = 0; i < segs.length; i++) {
-      if (acc + segs[i] >= dist) {
-        const t = segs[i] === 0 ? 0 : (dist - acc) / segs[i];
-        return [coords[i][0] + (coords[i + 1][0] - coords[i][0]) * t,
-                coords[i][1] + (coords[i + 1][1] - coords[i][1]) * t];
-      }
-      acc += segs[i];
-    }
-    return coords[coords.length - 1];
-  };
-  const out = [pointAt(startM)];
-  let acc = 0;
-  for (let i = 1; i < coords.length - 1; i++) {
-    acc += segs[i - 1];
-    if (acc > startM && acc < total - endM) out.push(coords[i]);
-  }
-  out.push(pointAt(total - endM));
-  return out;
-}
-function trimmedGeometry(geom, startM, endM) {
-  if (!geom) return null;
-  const parts = geom.type === 'LineString' ? [geom.coordinates]
-    : geom.type === 'MultiLineString' ? geom.coordinates : [];
-  const trimmed = parts.map(c => trimPart(c, startM, endM)).filter(Boolean);
-  if (!trimmed.length) return null;
-  return { type: 'MultiLineString', coordinates: trimmed };
-}
+/* 管渠・取付管は端部トリムしない（人孔と離れて見えるため、終点までそのまま繋ぐ） */
 function lineParts(geom) {
   if (!geom) return [];
   if (geom.type === 'LineString') return [geom.coordinates];
@@ -264,10 +230,15 @@ function polygonPoints(n, cx, cy, r, rotDeg) {
   }
   return pts.join(' ');
 }
-/* SVG記号。sizeM=直径(m)、outlineM=縁幅(m) */
-function symbolSvg(shape, color, sizeM, outlineM, fill) {
-  const size = mPx(sizeM, 12, 90);
-  const ow = Math.max(1, outlineM * pxPerMeter());
+/* SVG記号。sizeM=直径(m)、outlineM=縁幅(m)。
+   地図と凡例で共用する。凡例は scale（px/m）を固定して同じ形・色・縁で描く。
+   proportionalOutline=true のとき、サイズ上限で縮めた分だけ縁幅も比例させる（凡例の処理場用）。 */
+function symbolSvg(shape, color, sizeM, outlineM, fill, options) {
+  const opts = options || {};
+  const scale = opts.scale === undefined ? pxPerMeter() : opts.scale;
+  const size = mPx(sizeM, opts.minSize === undefined ? 12 : opts.minSize,
+                   opts.maxSize === undefined ? 90 : opts.maxSize, scale);
+  const ow = Math.max(1, outlineM * (opts.proportionalOutline ? size / sizeM : scale));
   const pad = ow / 2 + 1;
   const w = size + pad * 2, cx = w / 2, cy = w / 2, r = size / 2;
   const common = 'fill="' + fill + '" stroke="' + color + '" stroke-width="' + ow + '" stroke-linejoin="bevel"';
@@ -300,6 +271,55 @@ function rotationOf(p) {
   const a = Number(p.sys_angle);
   return Number.isFinite(a) ? -a : 0;
 }
+/* ---------- 記号HTML（地図と凡例で共用。凡例専用の近似描画は作らない） ---------- */
+function manholeSymbolHtml(p, scale) {
+  const shape = manholeShape(p);
+  if (!shape) return null;
+  const color = manholeColor(p);
+  const sizeM = shape === 'dummy' ? 0.8 : shape === 'decagon' ? 0.5 : shape === 'line' ? 0.7 : 1;
+  const fill = shape === 'dummy' ? BASE_COLOR : '#fff';
+  const { svg, w } = symbolSvg(shape, color, sizeM, 0.0825, fill, { scale });
+  const letter = manholeLetter(p);
+  const fontPx = mPx(0.825, 8, 60, scale);
+  const angle = shape === 'dummy' ? 0 : rotationOf(p);
+  const html = '<div class="sym-wrap" style="width:' + w + 'px;height:' + w + 'px;transform:rotate(' + angle + 'deg)">' + svg +
+    (letter ? '<span class="mh-letter" style="color:' + color + ';font-size:' + fontPx + 'px">' + esc(letter) + '</span>' : '') + '</div>';
+  return { html, w, shape, color, letter, fontPx, angle };
+}
+function basinSymbolHtml(p, scale) {
+  if (p['使用状態'] !== '供用施設') return null;
+  const cls = p['ます分類'];
+  const color = exclusionColor(p, BASE_COLOR);
+  let shape, sizeM, fill;
+  if (cls === '公共汚水桝') { shape = 'circle'; sizeM = 0.7; fill = color; }
+  else if (cls === 'キャップ止') { shape = 'line'; sizeM = 0.5; fill = 'none'; }
+  else if (cls === '不明') { shape = 'crossSquare'; sizeM = 0.7; fill = 'none'; }
+  else return null;
+  const outlineM = cls === '公共汚水桝' ? 0.2 : 0.1;
+  const { svg, w } = symbolSvg(shape, color, sizeM, outlineM, fill, { scale });
+  const angle = cls === '公共汚水桝' ? 0 : rotationOf(p);
+  const html = '<div class="sym-wrap" style="width:' + w + 'px;height:' + w + 'px;transform:rotate(' + angle + 'deg)">' + svg + '</div>';
+  return { html, w, shape, color, angle };
+}
+function treatSymbolHtml(scale, maxSize) {
+  const { svg, w } = symbolSvg('circle', BASE_COLOR, 5, 0.5, '#fff',
+    { scale, maxSize, proportionalOutline: maxSize !== undefined });
+  const fontPx = Math.min(mPx(4, 12, 90, scale), w * 0.8);
+  const html = '<div class="sym-wrap" style="width:' + w + 'px;height:' + w + 'px">' + svg +
+    '<span class="mh-letter" style="color:' + BASE_COLOR + ';font-size:' + fontPx + 'px">T</span></div>';
+  return { html, w, fontPx };
+}
+/* 流れ方向の三角マーカー。地図（Canvasポリゴン）と凡例（SVG）で同じ形の割合を使う。
+   先端が管渠終点（人孔）に接し、底辺が上流側に来る。 */
+function arrowPolygonPoints(size) {
+  // viewBox 0 0 10 10 換算: 先端(10,5)、底辺(2,1)-(2,9)
+  return [[size, size / 2], [size * 0.2, size * 0.1], [size * 0.2, size * 0.9]];
+}
+function arrowSvg(color, size) {
+  const pts = arrowPolygonPoints(size).map(pt => pt[0] + ',' + pt[1]).join(' ');
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '">' +
+    '<polygon points="' + pts + '" fill="' + color + '" stroke="' + color + '" stroke-linejoin="miter"/></svg>';
+}
 
 /* ---------- ラベル候補（衝突回避用） ---------- */
 let labelCandidates = [];
@@ -326,6 +346,11 @@ function labelBox(c) {
   return { x0, y0, x1: x0 + w, y1: y0 + h };
 }
 function resolveLabelCollisions() {
+  /* zoom19以上は注記・人孔中文字を被っていても全表示する（間引かない） */
+  if (map.getZoom() >= 19) {
+    for (const c of labelCandidates) if (c.el) c.el.style.visibility = '';
+    return;
+  }
   const sorted = [...labelCandidates].sort((a, b) => a.order - b.order);
   const placed = [];
   for (const c of sorted) {
@@ -350,17 +375,9 @@ function pointMarker(def, feature) {
   const c = feature.geometry.coordinates;
   const latlng = [c[1], c[0]];
   if (def.type === 'manhole') {
-    const shape = manholeShape(p);
-    if (!shape) return null;
-    const color = manholeColor(p);
-    const sizeM = shape === 'dummy' ? 0.8 : shape === 'decagon' ? 0.5 : shape === 'line' ? 0.7 : 1;
-    const fill = shape === 'dummy' ? BASE_COLOR : '#fff';
-    const { svg, w } = symbolSvg(shape, color, sizeM, 0.0825, fill);
-    const letter = manholeLetter(p);
-    const fontPx = mPx(0.825, 8, 60);
-    const angle = shape === 'dummy' ? 0 : rotationOf(p);
-    const html = '<div class="sym-wrap" style="width:' + w + 'px;height:' + w + 'px;transform:rotate(' + angle + 'deg)">' + svg +
-      (letter ? '<span class="mh-letter" style="color:' + color + ';font-size:' + fontPx + 'px">' + esc(letter) + '</span>' : '') + '</div>';
+    const sym = manholeSymbolHtml(p);
+    if (!sym) return null;
+    const { html, w, letter, fontPx, angle } = sym;
     const marker = L.marker(latlng, {
       icon: L.divIcon({ className: 'sym-icon', html, iconSize: [w, w], iconAnchor: [w / 2, w / 2] }),
       pane: 'pane-' + def.pane, keyboard: false
@@ -371,28 +388,16 @@ function pointMarker(def, feature) {
     return marker;
   }
   if (def.type === 'basin') {
-    if (p['使用状態'] !== '供用施設') return null;
-    const cls = p['ます分類'];
-    const color = exclusionColor(p, BASE_COLOR);
-    let shape, sizeM, fill;
-    if (cls === '公共汚水桝') { shape = 'circle'; sizeM = 0.7; fill = color; }
-    else if (cls === 'キャップ止') { shape = 'line'; sizeM = 0.5; fill = 'none'; }
-    else if (cls === '不明') { shape = 'crossSquare'; sizeM = 0.7; fill = 'none'; }
-    else return null;
-    const outlineM = cls === '公共汚水桝' ? 0.2 : 0.1;
-    const { svg, w } = symbolSvg(shape, color, sizeM, outlineM, fill);
-    const angle = cls === '公共汚水桝' ? 0 : rotationOf(p);
-    const html = '<div class="sym-wrap" style="width:' + w + 'px;height:' + w + 'px;transform:rotate(' + angle + 'deg)">' + svg + '</div>';
+    const sym = basinSymbolHtml(p);
+    if (!sym) return null;
+    const { html, w } = sym;
     return L.marker(latlng, {
       icon: L.divIcon({ className: 'sym-icon', html, iconSize: [w, w], iconAnchor: [w / 2, w / 2] }),
       pane: 'pane-' + def.pane, keyboard: false
     });
   }
   if (def.type === 'treat') {
-    const { svg, w } = symbolSvg('circle', BASE_COLOR, 5, 0.5, '#fff');
-    const fontPx = mPx(4, 12, 90);
-    const html = '<div class="sym-wrap" style="width:' + w + 'px;height:' + w + 'px">' + svg +
-      '<span class="mh-letter" style="color:' + BASE_COLOR + ';font-size:' + fontPx + 'px">T</span></div>';
+    const { html, w, fontPx } = treatSymbolHtml();
     const marker = L.marker(latlng, {
       icon: L.divIcon({ className: 'sym-icon', html, iconSize: [w, w], iconAnchor: [w / 2, w / 2] }),
       pane: 'pane-' + def.pane, keyboard: false
@@ -434,30 +439,26 @@ function buildLineLayer(def, data) {
   const features = [];
   for (const feature of data.features || []) {
     const p = feature.properties || {};
-    let rule = null, geom = null;
+    let rule = null;
     if (def.type === 'pipe') {
       rule = pipeRule(p);
       if (!rule) continue;
-      geom = trimmedGeometry(feature.geometry, 0.6, 1.4);
     } else if (def.type === 'lateral') {
       rule = lateralRule(p);
       if (!rule) continue;
       rule = { color: rule.color, widthM: 0.15, dashM: rule.dashM };
-      geom = trimmedGeometry(feature.geometry, 0.1, 0);
     } else { // leader: 黒0.1mm実線
       rule = { color: '#000', widthM: 0, dashM: null };
-      geom = feature.geometry;
     }
-    if (!geom) continue;
-    features.push({ feature, rule, geom });
+    /* 端部トリムはしない。管渠・取付管は終点（人孔）までそのまま繋ぐ */
+    if (!feature.geometry) continue;
+    features.push({ feature, rule, geom: feature.geometry });
   }
   const geoLayer = L.geoJSON(
     { type: 'FeatureCollection', features: features.map(f => ({ type: 'Feature', properties: f.feature.properties, geometry: f.geom, _rule: f.rule })) },
     {
       pane,
-      style: (f) => def.type === 'leader'
-        ? { color: '#000', weight: 0.4, opacity: 1, lineCap: 'square', lineJoin: 'bevel' } // 0.1mm≒0.38px
-        : lineStyle(f._rule),
+      style: (f) => def.type === 'leader' ? leaderStyle() : lineStyle(f._rule),
       onEachFeature: (f, layer) => layer.on('click', () => showAttributes(def.name, f.properties))
     }
   );
@@ -466,29 +467,40 @@ function buildLineLayer(def, data) {
     if (def.type !== 'leader') geoLayer.setStyle((f) => lineStyle(f._rule));
   };
   if (def.type === 'pipe') {
+    /* 流れ方向の矢印: 管渠が表示される全ズームで常時表示する。
+       間引き・衝突回避の対象にせず、表示範囲による省略もしない。
+       先端を管渠終点（人孔）に接する位置に置き、管渠と人孔を繋いで見せる。
+       Canvasポリゴンで描くので全件でも重くならない。 */
     const arrowGroup = L.layerGroup();
     group.addLayer(arrowGroup);
     group._rebuildArrows = () => {
       arrowGroup.clearLayers();
-      const bounds = map.getBounds().pad(0.15);
+      const scale = pxPerMeter();
       for (const { feature, rule } of features) {
         for (const part of lineParts(feature.geometry)) {
           if (part.length < 2) continue;
           const end = part[part.length - 1], prev = part[part.length - 2];
-          if (!bounds.contains([end[1], end[0]])) continue;
-          const a = map.latLngToContainerPoint([prev[1], prev[0]]);
-          const b = map.latLngToContainerPoint([end[1], end[0]]);
-          const deg = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
           /* 三角マーカー: size0.02m＋縁0.825m。実質の大きさは縁幅分として描く */
-          const size = mPx(0.825 + rule.arrowM, 8, 60);
-          const html = '<div class="pipe-arrow" style="transform:rotate(' + deg + 'deg)">' +
-            '<svg width="' + size + '" height="' + size + '" viewBox="0 0 10 10">' +
-            '<polygon points="10,5 2,1 2,9" fill="' + rule.arrowColor + '" stroke="' + rule.arrowColor + '" stroke-linejoin="miter"/></svg></div>';
-          const marker = L.marker([end[1], end[0]], {
-            icon: L.divIcon({ className: 'sym-icon', html, iconSize: [size, size], iconAnchor: [size / 2, size / 2] }),
-            pane, keyboard: false, interactive: false
-          });
-          arrowGroup.addLayer(marker);
+          const sizePx = mPx(0.825 + rule.arrowM, 8, 60);
+          const sizeM = sizePx / scale;
+          /* 進行方向の単位ベクトル（局所メートル座標） */
+          const cosLat = Math.cos(end[1] * Math.PI / 180);
+          let dx = (end[0] - prev[0]) * 111320 * cosLat;
+          let dy = (end[1] - prev[1]) * 110540;
+          const len = Math.hypot(dx, dy);
+          if (!len) continue;
+          dx /= len; dy /= len;
+          /* arrowPolygonPoints の割合（先端が終点、底辺は上流側0.8size、幅0.8size） */
+          const tip = [end[1], end[0]];
+          const baseCx = -dx * sizeM * 0.8, baseCy = -dy * sizeM * 0.8;
+          const px = -dy * sizeM * 0.4, py = dx * sizeM * 0.4;
+          const toLatLng = (mx, my) => [end[1] + my / 110540, end[0] + mx / (111320 * cosLat)];
+          const latlngs = [tip, toLatLng(baseCx + px, baseCy + py), toLatLng(baseCx - px, baseCy - py)];
+          arrowGroup.addLayer(L.polygon(latlngs, {
+            pane, interactive: false,
+            color: rule.arrowColor, weight: 1, opacity: 1, lineJoin: 'miter',
+            fillColor: rule.arrowColor, fillOpacity: 1
+          }));
         }
       }
     };
@@ -507,7 +519,8 @@ function buildPointLayer(def, data) {
       if (!c || !bounds.contains([c[1], c[0]])) continue;
       const marker = pointMarker(def, feature);
       if (!marker) continue;
-      if (def.type === 'label' && ++count > 2000) continue; // QGIS maxNumLabels
+      /* QGIS maxNumLabels（2000）はzoom18以下だけ。zoom19以上は注記を全表示する */
+      if (def.type === 'label' && map.getZoom() < 19 && ++count > 2000) continue;
       marker.on('click', () => showAttributes(def.name, feature.properties));
       group.addLayer(marker);
     }
@@ -593,6 +606,85 @@ function updateZoomHint() {
   zoomHint.textContent = '拡大すると表示されます（次のレイヤは zoom' + next + ' から／最大zoom22）';
   zoomHint.hidden = false;
 }
+
+/* ---------- 凡例（地図と同じ生成関数で描く。凡例専用の近似描画は無い） ---------- */
+/* 凡例の表示倍率（px/m）。記号・線・矢印・色・線種は地図と全く同じ関数・同じルール判定で作る */
+const LEGEND_SCALE = 18;
+const LEGEND_LINE_SCALE = 10;
+function legendLineSvg(style, arrowColor) {
+  const w = 46, h = 16, y = h / 2;
+  const dash = style.dashArray ? ' stroke-dasharray="' + style.dashArray + '"' : '';
+  let arrow = '';
+  let x2 = w - 1;
+  if (arrowColor) {
+    const size = 14;
+    const pts = arrowPolygonPoints(size)
+      .map(pt => (pt[0] + w - 1 - size) + ',' + (pt[1] + y - size / 2)).join(' ');
+    arrow = '<polygon points="' + pts + '" fill="' + arrowColor + '" stroke="' + arrowColor + '" stroke-linejoin="miter"/>';
+    x2 = w - 1 - size * 0.8;
+  }
+  return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' +
+    '<line x1="1" y1="' + y + '" x2="' + x2 + '" y2="' + y + '" stroke="' + style.color +
+    '" stroke-width="' + style.weight + '" stroke-linecap="' + style.lineCap + '"' + dash + '/>' + arrow + '</svg>';
+}
+function legendPipeLine(p) {
+  const rule = pipeRule(p);
+  return legendLineSvg(lineStyle(rule, LEGEND_LINE_SCALE), rule.arrowColor);
+}
+function legendItem(symbolHtml, text) {
+  return '<li><span class="legend-sym">' + symbolHtml + '</span><span>' + esc(text) + '</span></li>';
+}
+function buildLegend() {
+  const svc = { '使用状態': '供用施設', '排除区分': '分流式汚水', sys_angle: 0 };
+  const mh = (type) => manholeSymbolHtml(Object.assign({}, svc, { '人孔型式': type, '人孔機能': '' }), LEGEND_SCALE).html;
+  const basin = (cls) => basinSymbolHtml(Object.assign({}, svc, { 'ます分類': cls }), LEGEND_SCALE).html;
+  const lateral = (p) => {
+    const r = lateralRule(p);
+    return legendLineSvg(lineStyle({ color: r.color, widthM: 0.15, dashM: r.dashM }, LEGEND_LINE_SCALE), null);
+  };
+  const labelSample = (def, text) => '<span class="legend-label" style="color:' + def.color +
+    ';font-size:' + mPx(def.fontM, 9, 60, 12) + 'px">' + esc(text) + '</span>';
+  const sections = [
+    ['色分け（排除区分・供用施設）', Object.keys(EXCLUSION_COLORS).map(name =>
+      legendItem(legendPipeLine({ '使用状態': '供用施設', '幹枝区分': '幹線', '排除区分': name }), name))],
+    ['色分け（使用状態・供用施設以外）', Object.keys(STATUS_COLORS).map(name =>
+      legendItem(legendPipeLine({ '使用状態': name }), name))],
+    ['管渠（流れ方向の矢印付き）', [
+      legendItem(legendPipeLine({ '管機能': '圧送管', '使用状態': '供用施設', '排除区分': '分流式汚水' }), '圧送管（濃赤破線、矢印は排除区分色）'),
+      legendItem(legendPipeLine({ '使用状態': '残置物件' }), '供用施設以外（使用状態色の点線）'),
+      legendItem(legendPipeLine(Object.assign({}, svc, { '幹枝区分': '枝線' })), '枝線（排除区分色の実線）'),
+      legendItem(legendPipeLine(Object.assign({}, svc, { '幹枝区分': '幹線' })), '幹線（排除区分色の実線）'),
+      legendItem(legendPipeLine(Object.assign({}, svc, { '幹枝区分': '流域幹線' })), '流域幹線（排除区分色の破線）'),
+      legendItem(legendPipeLine(Object.assign({}, svc, { '幹枝区分': '' })), '幹枝不明（細い破線）'),
+      legendItem(arrowSvg(EXCLUSION_COLORS['分流式汚水'], 16), '流れ方向（終点の三角マーカー、人孔に接して常時表示）')
+    ]],
+    ['人孔（白塗り・条件色の縁、中文字あり）', [
+      legendItem(mh('１号人孔'), '丸（Y・０〜７号、小口径、桝、その他、不明、特殊人孔（円形））'),
+      legendItem(mh('特１人孔'), '角（特１〜特４、特殊人孔（角形））'),
+      legendItem(mh('短形渠'), '五角（短形渠）'),
+      legendItem(mh('小判形'), '小判（小判型）'),
+      legendItem(mh('吐け口'), '半三角×2（吐け口）'),
+      legendItem(mh('キャップ止め'), '線（キャップ止め）'),
+      legendItem(mh('属性変化点'), '十角（属性変化点）'),
+      legendItem(mh('ダミー人孔'), 'ダミー人孔（濃赤塗り円）'),
+      '<li>中文字：ポンプ＝P、特１〜４＝１〜４、不明＝XX、その他＝OT、桝人孔＝V2、小口径＝V3</li>'
+    ]],
+    ['ます・取付管・処理場・注記', [
+      legendItem(basin('公共汚水桝'), 'ます：公共汚水桝（排除区分色の塗り円）'),
+      legendItem(basin('キャップ止'), 'ます：キャップ止（線）'),
+      legendItem(basin('不明'), 'ます：不明（四角＋×）'),
+      legendItem(lateral(svc), '取付管：供用施設（排除区分色の実線）'),
+      legendItem(lateral({ '使用状態': '残置物件' }), '取付管：供用施設以外（使用状態色の点線状）'),
+      legendItem(treatSymbolHtml(LEGEND_SCALE, 34).html, '処理場'),
+      legendItem(legendLineSvg(leaderStyle(), null), '引出線（注記線、黒細線）'),
+      legendItem(labelSample(LAYERS.pumpName, 'ポンプ名称'), '注記：ポンプ名称（濃赤）'),
+      legendItem(labelSample(LAYERS.manholeGround, '47.765'), '注記：地盤高・管径・管高・取付管注記（濃灰）')
+    ]]
+  ];
+  document.getElementById('legend').innerHTML = sections.map(([title, items]) =>
+    '<h3>' + esc(title) + '</h3><ul class="legend">' + items.join('') + '</ul>').join('');
+}
+buildLegend();
 
 /* ---------- レイヤパネル（QGISツリー） ---------- */
 const tree = document.getElementById('layerTree');

@@ -34,27 +34,10 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
 #attrBody th{width:38%;color:#555;font-weight:600}
 .legend{list-style:none;margin:0;padding:0}
 .legend li{display:flex;align-items:center;gap:8px;padding:3px 0}
-.sw{display:inline-flex;align-items:center;justify-content:center;flex:0 0 34px}
-.sw.line{height:0;border-top:3px solid #a0001e}
-.sw.line.pressure,.sw.line.basin-line{border-top-style:dashed}
-.sw.line.dotted{border-top-style:dotted}
-.sw.line.branch{border-top-color:#b7484b}
-.sw.line.unknown{border-top-width:2px;border-top-style:dashed}
-.sw.line.leader{border-top:1px solid #000}
-.sw.symbol{width:20px;height:20px;flex-basis:34px;color:#a0001e;font-size:11px;font-weight:700}
-.sw.symbol.circle,.sw.symbol.treat{border:2px solid #a0001e;border-radius:50%;background:#fff;width:20px;margin:0 7px}
-.sw.symbol.treat{width:24px;height:24px;margin:0 5px}
-.sw.symbol.filled{border-radius:50%;background:#a0001e;width:14px;height:14px;margin:0 10px}
-.sw.symbol.square{border:2px solid #a0001e;background:#fff;width:18px;height:18px;margin:0 8px}
-.sw.line{border-top-color:rgb(190,0,0)}
-.sw.arrow{color:rgb(190,0,0);font-size:12px}
-.sw.symbol.pentagon{clip-path:polygon(50% 0,100% 38%,81% 100%,19% 100%,0 38%);background:#fff;box-shadow:inset 0 0 0 2px rgb(190,0,0);width:20px;margin:0 7px}
-.sw.symbol.oval{border:2px solid rgb(190,0,0);border-radius:50%;background:#fff;width:22px;height:16px;margin:0 6px}
-.sw.symbol.triangles{clip-path:polygon(50% 0,100% 100%,0 100%);background:#fff;box-shadow:inset 0 0 0 2px rgb(190,0,0);width:20px;margin:0 7px}
-.sw.symbol.decagon{clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);background:#fff;box-shadow:inset 0 0 0 2px rgb(190,0,0);width:20px;margin:0 7px}
-.sw.label-sample{flex-basis:auto;font-size:11px;justify-content:flex-start}
-.sw.label-sample.pump{color:#a0001e}
-.sw.label-sample.gray{color:#323232}
+/* 凡例の記号は地図と同じSVG生成関数で描く（凡例専用の近似描画は無い） */
+.legend-sym{display:inline-flex;align-items:center;justify-content:center;flex:0 0 46px;min-height:16px}
+.legend-sym svg{display:block}
+.legend-label{font-family:"Open Sans",sans-serif;font-weight:400;line-height:1.2;white-space:nowrap}
 .about p{line-height:1.55}
 .about a{color:#a0001e}
 /* divIcon symbols / labels */
@@ -63,8 +46,6 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
 .sym-wrap svg{display:block}
 .mh-letter{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:"Open Sans",sans-serif;font-weight:400;line-height:1;white-space:nowrap;pointer-events:none}
 .map-label{position:absolute;left:0;top:0;font-family:"Open Sans",sans-serif;font-weight:400;line-height:1.2;white-space:nowrap;transform-origin:0 0;pointer-events:none}
-.pipe-arrow{width:100%;height:100%}
-.pipe-arrow svg{display:block}
 @media (max-width:768px){
   header h1{font-size:16px}
   #panelToggle{display:block}
