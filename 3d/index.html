@@ -152,7 +152,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
     <section>
       <h2>凡例</h2>
       <ul class="legend">
-        <li><span class="sw" style="background:#d42a1e"></span>管渠（普通管渠。濃いほど土被り＝管頂深が深い。太さは呼び径の実寸）</li>
+        <li><span class="sw" style="background:#d42a1e"></span>管渠（普通管渠。濃いほど土被り＝管頂深が深い。太さは呼び径の実寸、細い管は中心線も表示）</li>
         <li><span class="sw" style="background:#ff7f0e"></span>管渠（圧送管。太さは呼び径の実寸）</li>
         <li><span class="sw cyl" style="background:#1f77b4"></span>人孔（通常。青。大きさ・形状は型式とsys_sizeの実寸。蓋＝地盤高、下端＝人孔底高）</li>
         <li><span class="sw cyl" style="background:#8e44ad"></span>人孔（ポンプ。紫）</li>
@@ -185,7 +185,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
       </div>
       <div style="text-align:center;opacity:.85">管渠は濃いほど深い</div>
     </div>
-    <div id="status">読み込み中…</div>
+    <div id="status">管渠・人孔を読み込み中…</div>
   </main>
 </div>
 <footer>個人運営・非公式｜相生市とは無関係です｜出典：相生市農業集落排水図（PDL1.0）／地理院タイル／© OpenStreetMap contributors｜データは公開先を直接参照</footer>
@@ -223,26 +223,40 @@ const DEM5A_BIAS = 0.21; // dem5a標高 + 0.21 ≒ 地盤高（路面）
    同時取得は6件まで、キャッシュは400タイルまで。 */
 const demImageCache = new Map();
 let demFetchActive = 0;
-const demFetchQueue = [];
-function demFetchSlot() {
+const demFetchQueue = []; // {run, priority, seq}
+const demFetchPending = new Map(); // key -> queue entry（優先度の引き上げ用）
+let demFetchSeq = 0;
+/* DEM取得の優先度: 地形タイル描画(2) > 地形裏面(0) > 管・人孔の
+   DEM実測/建物プリズム(-1)。後者は数百タイルを一斉に要求するため、
+   FIFOだと初期表示の地形タイルが後ろに並んで読み込みが終わらない
+   （2026-12-23調査）。同じタイルを後から高優先度で要求されたら
+   待機中のエントリの優先度を引き上げる。 */
+function demFetchSlot(key, priority) {
   return new Promise(resolve => {
-    const run = () => {
-      if (demFetchActive < 6) { demFetchActive++; resolve(); }
-      else demFetchQueue.push(run);
-    };
-    run();
+    const entry = { priority, seq: demFetchSeq++, run: () => {
+      demFetchPending.delete(key);
+      demFetchActive++;
+      resolve();
+    } };
+    if (demFetchActive < 6) entry.run();
+    else { demFetchQueue.push(entry); demFetchPending.set(key, entry); }
   });
 }
 function demFetchRelease() {
   demFetchActive--;
-  const next = demFetchQueue.shift();
-  if (next) next();
+  if (!demFetchQueue.length) return;
+  demFetchQueue.sort((a, b) => b.priority - a.priority || a.seq - b.seq);
+  demFetchQueue.shift().run();
 }
-function loadDemImage(layer, z, x, y) {
+function loadDemImage(layer, z, x, y, priority) {
   const key = layer + '/' + z + '/' + x + '/' + y;
-  if (demImageCache.has(key)) return demImageCache.get(key);
+  if (demImageCache.has(key)) {
+    const entry = demFetchPending.get(key);
+    if (entry && (priority || 0) > entry.priority) entry.priority = priority || 0;
+    return demImageCache.get(key);
+  }
   const promise = (async () => {
-    await demFetchSlot();
+    await demFetchSlot(key, priority || 0);
     try {
       const res = await fetch('https://cyberjapandata.gsi.go.jp/xyz/' + key + '.png');
       if (!res.ok) return null;
@@ -267,10 +281,10 @@ function decodeDemPixel(data, i) {
 }
 /* フォールバックDEM画像。対象DEMの最大ズームを超える場合は
    親タイルの該当部分を切り出して256pxへ拡大する。 */
-async function fallbackDemImage(layer, maxZoom, z, x, y) {
-  if (z <= maxZoom) return loadDemImage(layer, z, x, y);
+async function fallbackDemImage(layer, maxZoom, z, x, y, priority) {
+  if (z <= maxZoom) return loadDemImage(layer, z, x, y, priority);
   const scale = Math.pow(2, z - maxZoom);
-  const parent = await loadDemImage(layer, maxZoom, Math.floor(x / scale), Math.floor(y / scale));
+  const parent = await loadDemImage(layer, maxZoom, Math.floor(x / scale), Math.floor(y / scale), priority);
   if (!parent) return null;
   const src = document.createElement('canvas');
   src.width = parent.width; src.height = parent.height;
@@ -296,6 +310,11 @@ async function fallbackDemImage(layer, maxZoom, z, x, y) {
    広いDEM10B領域（山地など）はそのまま残す。地盤高・管の表示式には
    触らない（地形タイルの見た目だけの修正）。 */
 function fixDem10bOutliers(heights, demSrc, width, height, z) {
+  let n10 = 0, nRef = 0;
+  for (let p = 0; p < demSrc.length; p++) {
+    if (demSrc[p] === 2) n10++; else if (demSrc[p] < 2) nRef++;
+  }
+  if (!n10 || nRef < 8) return; // 置換対象か参照画素がなければ走査しない
   const rad = Math.max(2, Math.min(16, Math.round(16 / Math.pow(2, 17 - z))));
   const stride = rad > 8 ? 2 : 1;
   const refs = [];
@@ -323,32 +342,44 @@ maplibregl.addProtocol('gsidem', async (params) => {
   const m = params.url.match(/gsidem:\/\/(\d+)\/(\d+)\/(\d+)/);
   if (!m) throw new Error('bad gsidem url');
   const z = +m[1], x = +m[2], y = +m[3];
-  const img = await loadDemImage('dem1a_png', z, x, y);
-  // フォールバックは必要になったときだけ取得する（dem5a → dem_png）
-  let fb5 = null, fb5Tried = false, fbP = null, fbPTried = false;
-  const getFb5 = async () => {
-    if (!fb5Tried) { fb5 = await fallbackDemImage('dem5a_png', 15, z, x, y); fb5Tried = true; }
-    return fb5;
-  };
-  const getFbP = async () => {
-    if (!fbPTried) { fbP = await fallbackDemImage('dem_png', 14, z, x, y); fbPTried = true; }
-    return fbP;
-  };
-  if (!img && !(await getFb5()) && !(await getFbP())) throw new Error('DEM tile unavailable');
+  const img = await loadDemImage('dem1a_png', z, x, y, 2);
   const width = img ? img.width : 256;
   const height = img ? img.height : 256;
-  // 標高と出典(0=DEM1A, 1=DEM5A, 2=DEM10B, 3=なし)を先に組み立てる
+  /* フォールバック画像は画素ループの前に一度だけ取得する。
+     以前は無効画素ごとに await getFb5()/getFbP() しており、1タイル
+     最大65,536回のawaitがマイクロタスクを占有して描画・読み込み完了を
+     遅らせていた（2026-12-23調査）。取得要否は先に走査して決める。 */
+  const anyInvalid = (im) => {
+    if (!im) return true;
+    for (let p = 0; p < width * height; p++) {
+      if (decodeDemPixel(im.data, p * 4) == null) return true;
+    }
+    return false;
+  };
+  let fb5 = null, fbP = null;
+  if (anyInvalid(img)) fb5 = await fallbackDemImage('dem5a_png', 15, z, x, y, 2);
+  if (!img && !fb5) fbP = await fallbackDemImage('dem_png', 14, z, x, y, 2);
+  else if (img || fb5) {
+    // DEM1A/5Aどちらでも埋まらない画素がある場合だけDEM10Bも取る
+    let needP = false;
+    for (let p = 0; p < width * height && !needP; p++) {
+      const i = p * 4;
+      if ((!img || decodeDemPixel(img.data, i) == null) &&
+          (!fb5 || decodeDemPixel(fb5.data, i) == null)) needP = true;
+    }
+    if (needP) fbP = await fallbackDemImage('dem_png', 14, z, x, y, 2);
+  }
+  if (!img && !fb5 && !fbP) throw new Error('DEM tile unavailable');
+  // 標高と出典(0=DEM1A, 1=DEM5A, 2=DEM10B, 3=なし)を同期ループで組み立てる
   const heights = new Float32Array(width * height);
   const demSrc = new Uint8Array(width * height);
   for (let p = 0; p < width * height; p++) {
     const i = p * 4;
     let h = img ? decodeDemPixel(img.data, i) : null;
     if (h != null) { heights[p] = h + DEM1A_BIAS; demSrc[p] = 0; continue; }
-    const f5 = await getFb5();
-    h = f5 ? decodeDemPixel(f5.data, i) : null;
+    h = fb5 ? decodeDemPixel(fb5.data, i) : null;
     if (h != null) { heights[p] = h + DEM5A_BIAS; demSrc[p] = 1; continue; }
-    const fp = await getFbP();
-    h = fp ? decodeDemPixel(fp.data, i) : null;
+    h = fbP ? decodeDemPixel(fbP.data, i) : null;
     if (h != null) { heights[p] = h; demSrc[p] = 2; }
     else { heights[p] = 0; demSrc[p] = 3; }
   }
@@ -526,7 +557,7 @@ function addPrism(pos, nor, col, outline, x, y, zBot, zTop, color) {
 }
 async function fetchJsonRetry(urlStr) {
   // 公開先(geospatial.jp)は503を返すことがあるため、1・2・4秒待って再試行する。
-  // 呼び出し側は直列に取得し、同時接続を1件に制限する。
+  // 呼び出し側は同時接続を2件までに制限する（管・人孔の並行取得）。
   let lastErr;
   for (const wait of [0, 1000, 2000, 4000]) {
     if (wait) await new Promise(r => setTimeout(r, wait));
@@ -569,6 +600,9 @@ function popupHtml(title, rows) {
 const DEM_OFFSET = 0; // DEM実測が取れない地点の代用（補正済みDEM1A≒地盤高）
 const ORIGIN = [134.442, 34.828];
 const sewer = { pipes: [], manholes: [], pipeExcluded: 0, manholeExcluded: 0 };
+/* 管・人孔の読み込み完了フラグ。建物プリズム・地形裏面・DEM実測・OSMは
+   これが立つまで開始せず、管・人孔の表示を最優先にする。 */
+let sewerReady = false;
 const view = { terrainOn: true, terrainEx: 1.4, underEx: 2, xray: true, pipeOn: true, manholeOn: true };
 /* 地上〜地下シームレス回転のオービット状態（常時有効）。
    elevation: カメラの仰角。負=地上（見下ろし）、0=地平線、正=地下
@@ -613,9 +647,9 @@ function tilePixel(lon, lat, z) {
   const yf = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n;
   return { x: Math.floor(xf), y: Math.floor(yf), fx: xf % 1, fy: yf % 1 };
 }
-async function sampleDemLayer(layer, z, lon, lat, bias) {
+async function sampleDemLayer(layer, z, lon, lat, bias, priority) {
   const p = tilePixel(lon, lat, z);
-  const img = await loadDemImage(layer, z, p.x, p.y);
+  const img = await loadDemImage(layer, z, p.x, p.y, priority);
   if (!img) return null;
   const px = Math.min(img.width - 1, Math.floor(p.fx * img.width));
   const py = Math.min(img.height - 1, Math.floor(p.fy * img.height));
@@ -638,28 +672,41 @@ async function sampleDemLayer(layer, z, lon, lat, bias) {
     + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy;
   return h + bias;
 }
-async function sampleDem(lon, lat) {
-  let h = await sampleDemLayer('dem1a_png', 17, lon, lat, DEM1A_BIAS);
+async function sampleDem(lon, lat, priority) {
+  let h = await sampleDemLayer('dem1a_png', 17, lon, lat, DEM1A_BIAS, priority);
   if (h != null) return h;
-  h = await sampleDemLayer('dem5a_png', 15, lon, lat, DEM5A_BIAS);
+  h = await sampleDemLayer('dem5a_png', 15, lon, lat, DEM5A_BIAS, priority);
   if (h != null) return h;
-  return sampleDemLayer('dem_png', 14, lon, lat, 0);
+  return sampleDemLayer('dem_png', 14, lon, lat, 0, priority);
 }
 let demAligned = false;
 async function alignToDem() {
-  if (demAligned) return;
+  /* 管端・人孔のDEM実測は地表基準の精密化で、無くても地盤高基準で
+     表示できる。実測点は管端約6,200＋人孔2,914で、DEM1A z17タイルは
+     全域で211枚ある。一斉に要求すると地形タイル取得（同時6件）を
+     占有して初期表示が終わらないため、管・人孔表示後に低優先度で、
+     タイル順に64点ずつ・描画へ譲りながら進める。 */
+  if (demAligned || !sewerReady) return;
   demAligned = true;
   const jobs = [];
   for (const pipe of sewer.pipes) {
     const a = pipe.pts[0], b = pipe.pts[pipe.pts.length - 1];
-    jobs.push(sampleDem(a[0], a[1]).then(v => { pipe.demUp = v; }));
-    jobs.push(sampleDem(b[0], b[1]).then(v => { pipe.demDown = v; }));
+    jobs.push({ lon: a[0], lat: a[1], set: v => { pipe.demUp = v; } });
+    jobs.push({ lon: b[0], lat: b[1], set: v => { pipe.demDown = v; } });
   }
   for (const mh of sewer.manholes) {
-    jobs.push(sampleDem(mh.lon, mh.lat).then(v => { mh.dem = v; }));
+    jobs.push({ lon: mh.lon, lat: mh.lat, set: v => { mh.dem = v; } });
   }
-  await Promise.all(jobs);
+  const tileKey = j => { const t = tilePixel(j.lon, j.lat, 17); return t.x * 1000000 + t.y; };
+  jobs.sort((a, b) => tileKey(a) - tileKey(b)); // 同じタイルの点を固める
+  for (let i = 0; i < jobs.length; i += 64) {
+    await Promise.all(jobs.slice(i, i + 64).map(j =>
+      sampleDem(j.lon, j.lat, -1).then(j.set)));
+    await new Promise(r => setTimeout(r, 0)); // 描画・操作へ譲る
+  }
   buildSewerMeshes();
+  updateOrbitSurface();
+  schedulePrebuild(true);
 }
 
 /* 円筒（p1→p2、半径r）を三角形列に追加。色は頂点カラー。 */
@@ -704,7 +751,7 @@ function addCylinder(pos, nor, col, p1, p2, r, sides, color, caps, color2) {
   return tris;
 }
 
-let threeScene = null, capScene = null, pipeMesh = null, manholeMesh = null, capMesh = null;
+let threeScene = null, capScene = null, pipeMesh = null, pipeLineMesh = null, manholeMesh = null, capMesh = null;
 let pipeTriMap = [], manholeTriMap = [];
 /* 深度テストは常時有効だが、地下施設を描く直前に深度バッファだけを
    クリアする（sewerLayer.render 参照）。理由:
@@ -724,12 +771,13 @@ const sewerMaterial = () => new THREE.MeshLambertMaterial({
 });
 function buildSewerMeshes() {
   if (!threeScene && !capScene) return;
-  for (const [scene, m] of [[threeScene, pipeMesh], [threeScene, manholeMesh], [capScene, capMesh]]) {
+  for (const [scene, m] of [[threeScene, pipeMesh], [threeScene, pipeLineMesh], [threeScene, manholeMesh], [capScene, capMesh]]) {
     if (scene && m) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
   }
-  pipeMesh = manholeMesh = capMesh = null; pipeTriMap = []; manholeTriMap = [];
+  pipeMesh = pipeLineMesh = manholeMesh = capMesh = null; pipeTriMap = []; manholeTriMap = [];
   if (threeScene && view.pipeOn && sewer.pipes.length) {
     const pos = [], nor = [], col = [];
+    const linePos = [], lineCol = [];
     let triCount = 0;
     sewer.pipes.forEach((pipe, idx) => {
       const start = triCount;
@@ -749,6 +797,9 @@ function buildSewerMeshes() {
         // 管頂が地表を超えることはない。溝影・発光の太い筒は実寸管を
         // 覆ってしまうため廃止した（2026-12-23 実寸化）。
         triCount += addCylinder(pos, nor, col, pts[i], pts[i + 1], pipe.radius, 8, pipe.color, false);
+        linePos.push(pts[i].x, pts[i].y, pts[i].z, pts[i + 1].x, pts[i + 1].y, pts[i + 1].z);
+        lineCol.push(pipe.color.r, pipe.color.g, pipe.color.b,
+                     pipe.color.r, pipe.color.g, pipe.color.b);
       }
       pipeTriMap.push({ start, end: triCount, index: idx });
     });
@@ -759,6 +810,20 @@ function buildSewerMeshes() {
     pipeMesh = new THREE.Mesh(g, sewerMaterial());
     pipeMesh.frustumCulled = false;
     threeScene.add(pipeMesh);
+    /* 実寸管（150mm）は初期ズーム16.2で約0.09pxしかなく見えない。
+       管の太さは実寸のまま、中心線だけを1pxの線で重ねて
+       ネットワークの存在が分かるようにする。深度テスト有効のため、
+       拡大して実寸管が画面を覆うと線は管の内側に隠れて消える。 */
+    const lg = new THREE.BufferGeometry();
+    lg.setAttribute('position', new THREE.Float32BufferAttribute(linePos, 3));
+    lg.setAttribute('color', new THREE.Float32BufferAttribute(lineCol, 3));
+    pipeLineMesh = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({
+      vertexColors: true, transparent: true, opacity: 0.55,
+      depthTest: true, depthWrite: false
+    }));
+    pipeLineMesh.frustumCulled = false;
+    pipeLineMesh.renderOrder = 3;
+    threeScene.add(pipeLineMesh);
   }
   if (threeScene && view.manholeOn && sewer.manholes.length) {
     const pos = [], nor = [], col = [];
@@ -811,6 +876,7 @@ function buildSewerMeshes() {
   }
   const showUnder = view.xray || under.blend > 0.02; // 地下側では透視OFFでも地下施設を見せる
   if (pipeMesh) pipeMesh.visible = showUnder && view.pipeOn;
+  if (pipeLineMesh) pipeLineMesh.visible = showUnder && view.pipeOn;
   if (manholeMesh) manholeMesh.visible = showUnder && view.manholeOn;
   map.triggerRepaint();
 }
@@ -960,40 +1026,15 @@ function profileSvg(pipe) {
 const fmt = (v, d) => v == null ? '欠測' : v.toFixed(d == null ? 2 : d);
 
 let plantMarkers = [];
-map.on('load', async () => {
-  applyHillshadeOpacity(0.35);
-
-  /* 建物: 地理院ベクトルタイル BldA を推定高さで立体化 */
-  map.addLayer({
-    id: 'buildings', type: 'fill-extrusion', source: 'gsiBuilding', 'source-layer': 'BldA', minzoom: 13,
-    paint: {
-      'fill-extrusion-color': '#cfd6dd',
-      'fill-extrusion-height': ['match', ['to-string', ['get', 'vt_code']],
-        '3102', 12, '3112', 4, '3111', 3, 6],
-      'fill-extrusion-base': 0,
-      'fill-extrusion-opacity': 0.92
-    }
-  });
-  map.addSource('osmBuildings', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-  map.addLayer({
-    id: 'osm-buildings', type: 'fill-extrusion', source: 'osmBuildings', minzoom: 13,
-    paint: {
-      'fill-extrusion-color': '#8fb7d9',
-      'fill-extrusion-height': ['get', '_h'],
-      'fill-extrusion-base': 0,
-      'fill-extrusion-opacity': 0.95
-    }
-  });
-  // 地下施設は背景・陰影起伏図の後で建物の前。蓋は地下施設より前に描き、
-  // 地形メッシュの深度テストを受ける（蓋は地表面のものなので、丘の裏の
-  // 蓋が前景地形を透けて空に浮いて見えないようにする。地下施設は
-  // その後で深度をクリアして透視表示する）。
-  map.addLayer(sewerLayer, 'buildings');
-  map.addLayer(capLayer, 'sewer-3d');
-  applyXray();
-
-  /* 管渠（地下配置）: 公開先への同時接続を避けるため直列に取得する */
-  setStatus('pipe', '管渠を読み込み中…');
+/* 管・人孔の取得は地図のload（地形タイル等）を待たずに即開始する。
+   以前は map.on('load') の中で管渠(4.8MB)→人孔(4.3MB)→処理場→OSMを
+   直列に await しており、実測ダウンロードだけでも約10秒、OSMが
+   詰まるとステータスの「読み込み中」が1分以上消えなかった
+   （2026-12-23調査）。管・人孔は同時2件まで（2D版で同時取得2件制限
+   ＋再試行により安定した実績のある範囲）で並行取得し、どちらか
+   届いた時点で描く。処理場・OSM・DEM実測・建物プリズム・地形裏面は
+   管・人孔表示後の背景処理にする。 */
+async function loadPipes() {
   try {
     const gj = await fetchJsonRetry(PIPE_URL);
     for (const f of gj.features) {
@@ -1041,15 +1082,12 @@ map.on('load', async () => {
         });
       }
     }
-    buildSewerMeshes();
-    setStatus('pipe', '管渠 ' + sewer.pipes.length.toLocaleString() + '区間を地下に表示中'
-      + (sewer.pipeExcluded ? '（管底高等の欠測 ' + sewer.pipeExcluded + '区間は除外）' : ''));
-  } catch (e) {
-    setStatus('pipe', '管渠データの取得に失敗しました（公開先に接続できません）。時間をおいて再読み込みしてください。');
-  }
+    buildSewerMeshes(); // 地図側の準備前ならレイヤ追加時に描かれる
+    return true;
+  } catch (e) { return false; }
 
-  /* 人孔（地盤高から人孔底高まで） */
-  setStatus('manhole', '人孔を読み込み中…');
+}
+async function loadManholes() {
   try {
     const gj = await fetchJsonRetry(MANHOLE_URL);
     for (const f of gj.features) {
@@ -1073,16 +1111,13 @@ map.on('load', async () => {
       });
     }
     buildSewerMeshes();
-    updateOrbitSurface(); schedulePrebuild();
-    setStatus('manhole', '人孔 ' + sewer.manholes.length.toLocaleString() + '基を地下に表示中（蓋＝地盤高）'
-      + (sewer.manholeExcluded ? '（欠測 ' + sewer.manholeExcluded + '基は除外）' : ''));
-  } catch (e) {
-    setStatus('manhole', '人孔データの取得に失敗しました（公開先に接続できません）。時間をおいて再読み込みしてください。');
-  }
+    return true;
+  } catch (e) { return false; }
 
-  alignToDem().then(() => { updateOrbitSurface(); schedulePrebuild(true); }); // DEM実測後に地表基準と裏面を合わせる
-
-  /* 処理場マーカー */
+}
+async function loadPlants() {
+  /* 処理場マーカー（地図のload後に付ける） */
+  if (!map.loaded()) await new Promise(r => map.once('load', r));
   try {
     const gj = await fetchJsonRetry(TREAT_URL);
     for (const f of gj.features) {
@@ -1104,8 +1139,10 @@ map.on('load', async () => {
     }
   } catch (e) { /* 処理場は補助表示のため失敗しても続行 */ }
 
-  /* 建物: OpenStreetMapで高さ・階数があるものだけ実値で重ねる */
-  setStatus('osm', '建物の高さ（OpenStreetMap）を読み込み中…');
+}
+async function loadOsmBuildings() {
+  /* 建物: OpenStreetMapで高さ・階数があるものだけ実値で重ねる。
+     補助表示のため取得中はステータスに出さず、管・人孔の表示を待たせない。 */
   try {
     const bbox = '(34.76,134.41,34.90,134.49)';
     const q = '[out:json][timeout:25];('
@@ -1115,20 +1152,20 @@ map.on('load', async () => {
     /* Overpassは混雑時に429（同時実行スロット不足）や504をすぐ返すことが
        あり、3エンドポイントとも即時失敗すると取得失敗の通知が出ていた。
        即時失敗だけなら6秒待って1周だけ再試行する（スロットが空くのを待つ）。
-       クライアント側の打ち切りはサーバーtimeout25秒＋待ち行列分で35秒。
+       クライアント側の打ち切りは15秒（背景取得のため長く待たない）。
        remark付き応答（クエリtimeout等の部分結果）は成功扱いしない。 */
     let data = null;
     const endpoints = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
     const startedAt = Date.now();
     for (let round = 0; round < 2 && !data; round++) {
       if (round > 0) {
-        if (Date.now() - startedAt > 20000) break; // 長く待った場合は再試行しない
-        await new Promise(r => setTimeout(r, 6000));
+        if (Date.now() - startedAt > 10000) break; // 長く待った場合は再試行しない
+        await new Promise(r => setTimeout(r, 4000));
       }
       for (const ep of endpoints) {
         try {
           const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), 35000);
+          const timer = setTimeout(() => ctrl.abort(), 15000);
           const res = await fetch(ep, {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -1170,15 +1207,78 @@ map.on('load', async () => {
         });
       }
     }
+    for (let i = 0; i < 120 && !map.getSource('osmBuildings'); i++) {
+      await new Promise(r => setTimeout(r, 500)); // 地図側のソース追加待ち
+    }
+    if (!map.getSource('osmBuildings')) return;
     map.getSource('osmBuildings').setData({ type: 'FeatureCollection', features: feats });
     schedulePrebuild(true); // 建物基礎プリズムにも実高さを反映する
-    setStatus('osm', feats.length
-      ? 'OpenStreetMapで高さ・階数がある建物 ' + feats.length + '棟を実値で表示中（他は推定高さ）'
-      : null);
+    if (feats.length) {
+      setStatus('osm', 'OpenStreetMapで高さ・階数がある建物 ' + feats.length + '棟を実値で表示中（他は推定高さ）');
+      setTimeout(() => setStatus('osm', null), 8000);
+    }
   } catch (e) {
     setStatus('osm', 'OpenStreetMap建物の取得に失敗しました。建物は地理院タイルの推定高さのみで表示しています。');
+    setTimeout(() => setStatus('osm', null), 8000);
   }
-  setTimeout(() => { setStatus('pipe', null); setStatus('manhole', null); setStatus('osm', null); }, 12000);
+}
+async function loadSewerData() {
+  setStatus('sewer', '管渠・人孔を読み込み中…');
+  const [pipeOk, mhOk] = await Promise.all([loadPipes(), loadManholes()]);
+  sewerReady = true;
+  buildSewerMeshes();
+  updateOrbitSurface();
+  if (pipeOk && mhOk) {
+    setStatus('sewer', '管渠 ' + sewer.pipes.length.toLocaleString() + '区間・人孔 '
+      + sewer.manholes.length.toLocaleString() + '基を地下に表示中'
+      + (sewer.pipeExcluded || sewer.manholeExcluded
+        ? '（欠測 管渠' + sewer.pipeExcluded + '区間・人孔' + sewer.manholeExcluded + '基は除外）' : ''));
+    setTimeout(() => setStatus('sewer', null), 8000); // OSM等の完了は待たない
+  } else {
+    setStatus('sewer', (!pipeOk ? '管渠データの取得に失敗しました。' : '')
+      + (!mhOk ? '人孔データの取得に失敗しました。' : '')
+      + '時間をおいて再読み込みしてください。');
+  }
+  schedulePrebuild(); // 地形裏面・建物プリズムはここから背景生成
+  alignToDem(); // DEM実測も背景（低優先度・分割実行）
+  loadPlants();
+  loadOsmBuildings();
+}
+loadSewerData();
+
+map.on('load', () => {
+  applyHillshadeOpacity(0.35);
+
+  /* 建物: 地理院ベクトルタイル BldA を推定高さで立体化 */
+  map.addLayer({
+    id: 'buildings', type: 'fill-extrusion', source: 'gsiBuilding', 'source-layer': 'BldA', minzoom: 13,
+    paint: {
+      'fill-extrusion-color': '#cfd6dd',
+      'fill-extrusion-height': ['match', ['to-string', ['get', 'vt_code']],
+        '3102', 12, '3112', 4, '3111', 3, 6],
+      'fill-extrusion-base': 0,
+      'fill-extrusion-opacity': 0.92
+    }
+  });
+  map.addSource('osmBuildings', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({
+    id: 'osm-buildings', type: 'fill-extrusion', source: 'osmBuildings', minzoom: 13,
+    paint: {
+      'fill-extrusion-color': '#8fb7d9',
+      'fill-extrusion-height': ['get', '_h'],
+      'fill-extrusion-base': 0,
+      'fill-extrusion-opacity': 0.95
+    }
+  });
+  // 地下施設は背景・陰影起伏図の後で建物の前。蓋は地下施設より前に描き、
+  // 地形メッシュの深度テストを受ける（蓋は地表面のものなので、丘の裏の
+  // 蓋が前景地形を透けて空に浮いて見えないようにする。地下施設は
+  // その後で深度をクリアして透視表示する）。
+  map.addLayer(sewerLayer, 'buildings');
+  map.addLayer(capLayer, 'sewer-3d');
+  applyXray();
+  buildSewerMeshes(); // 先に届いていた管・人孔をここで描く
+  if (sewerReady) schedulePrebuild();
 });
 
 /* クリックで属性（地下の管渠・人孔を優先）。
@@ -1425,11 +1525,12 @@ function applyOrbitVisuals() {
   setStatus('under', under.elevation > 2
     ? '地下視点：ドラッグで回転（上へドラッグし続けると地上へ戻ります）、ホイール／ピンチで距離、右ドラッグで注視点移動。管渠・人孔はクリックで属性が出ます。'
     : null);
-  if (!under.ready && under.blend > 0.02) {
-    setStatus('prebuild', '地形の裏面を準備中です（回転・ズームはそのまま使えます）。');
-  } else setStatus('prebuild', null);
+  /* 地形裏面・建物プリズムは背景生成で、管・人孔は先に見えるため
+     「準備中」ステータスは出さない（残り続けて読み込み未完了に
+     見えたため。2026-12-23調査）。 */
   const showUnder = view.xray || under.blend > 0.02;
   if (pipeMesh) pipeMesh.visible = showUnder && view.pipeOn;
+  if (pipeLineMesh) pipeLineMesh.visible = showUnder && view.pipeOn;
   if (manholeMesh) manholeMesh.visible = showUnder && view.manholeOn;
   if (under.group) {
     under.group.visible = under.blend > 0.01;
@@ -1444,7 +1545,7 @@ function applyOrbitVisuals() {
   }
   if (under.aboveBuildingMesh) {
     // 地上側の建物プリズム。地下へ回るほど薄くなり、基礎プリズムへ交代する
-    const op = (view.xray ? 0.45 : 1) * (1 - under.blend);
+    const op = (view.xray ? 0.32 : 1) * (1 - under.blend); // 透視時は管・人孔を洗い流さない濃さ
     under.aboveBuildingMesh.visible =
       document.getElementById('ckBuildings').checked && op > 0.01;
     under.aboveBuildingMesh.material.opacity = op;
@@ -1501,8 +1602,8 @@ function snapshotBuildings() {
 async function sampleGroundDem(lon, lat) {
   // 裏面・基礎用はDEM5A（z15）で十分で、タイル数が少なく速い。
   // 無効値の地点だけ通常のDEM1A→5A→10Bフォールバックに回す。
-  const h = await sampleDemLayer('dem5a_png', 15, lon, lat, DEM5A_BIAS);
-  return h != null ? h : sampleDem(lon, lat);
+  const h = await sampleDemLayer('dem5a_png', 15, lon, lat, DEM5A_BIAS, 0);
+  return h != null ? h : sampleDem(lon, lat, 0);
 }
 let prebuildTimer = 0, prebuilding = false, prebuildQueued = false;
 function desiredExtent() {
@@ -1521,6 +1622,7 @@ function needsPrebuild() {
   return ratio > 1.6 || ratio < 0.55;
 }
 function schedulePrebuild(force) {
+  if (!sewerReady) { if (force) under.prebuildForce = true; return; } // 管・人孔を最優先
   if (force) under.prebuildForce = true;
   clearTimeout(prebuildTimer);
   prebuildTimer = setTimeout(() => {
@@ -1556,7 +1658,11 @@ async function buildUnderSurface() {
         jobs.push(sampleGroundDem(lon, lat).then(dem => ({ x, y, dem })));
       }
     }
-    const grid = await Promise.all(jobs);
+    const grid = [];
+    for (let i = 0; i < jobs.length; i += 128) {
+      grid.push(...await Promise.all(jobs.slice(i, i + 128)));
+      await new Promise(r => setTimeout(r, 0));
+    }
     const centerDem = grid[Math.floor(N / 2) * N + Math.floor(N / 2)].dem;
     if (centerDem != null && Math.hypot(under.target.x - cx, under.target.y - cy) < extent * 0.4) {
       under.targetDem = centerDem;
@@ -1603,6 +1709,14 @@ async function buildUnderSurface() {
     }
     under.groundMesh = ground;
     under.group.add(ground);
+    /* 地形裏面ができたらreadyにする。建物プリズム（最大3,500棟の
+       DEM実測）はこの後も背景で続け、終わるまで「準備中」扱いに
+       しない。地下へ回っても管・人孔・地形裏面は先に見える。 */
+    under.extent = extent;
+    under.surfaceCenter = [cx, cy];
+    under.terrainKey = view.terrainOn + '/' + view.terrainEx;
+    under.ready = true;
+    applyOrbitVisuals();
 
     /* 建物プリズム（地上側＋地下側の基礎）。
        MapLibre fill-extrusion は輪郭の重心DEM標高で持ち上がり、屋根は
@@ -1615,7 +1729,7 @@ async function buildUnderSurface() {
          谷側でも地表に接して浮かず、山側は地形に隠れる基礎壁になる
        - 地下側の基礎プリズムは底面を最高DEM×誇張-2mまでに留め
          （浅い基礎）、地下施設と紛らわしい深い構造物にしない
-       DEMは輪郭頂点（最大10点に間引き）＋長辺の中点＋重心を
+       DEMは輪郭頂点（間引き）＋長辺の中点＋重心（合計最大8点）を
        DEM1A→5A→10Bで実測し、建物ごとにキャッシュする
        （誇張変更時は再実測せずジオメトリだけ作り直す）。 */
     const feats = under.buildingFeats
@@ -1632,15 +1746,15 @@ async function buildUnderSurface() {
       const key = f.centroid[0].toFixed(6) + ',' + f.centroid[1].toFixed(6) + ',' + f.pts.length;
       const cached = under.buildingDemCache.get(key);
       if (cached) return cached;
-      const step = Math.max(1, Math.ceil(f.pts.length / 10));
+      const step = Math.max(1, Math.ceil(f.pts.length / 6));
       const samplePts = [f.centroid];
       for (let i = 0; i < f.pts.length; i += step) samplePts.push(f.pts[i]);
-      for (let i = 0; i < f.pts.length && samplePts.length < 14; i++) {
+      for (let i = 0; i < f.pts.length && samplePts.length < 8; i++) {
         const a = f.pts[i], b = f.pts[(i + 1) % f.pts.length];
         const [ax, ay] = localXY(a[0], a[1]), [bx, by] = localXY(b[0], b[1]);
         if (Math.hypot(bx - ax, by - ay) > 15) samplePts.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
       }
-      const vals = (await Promise.all(samplePts.map(p => sampleDem(p[0], p[1]))))
+      const vals = (await Promise.all(samplePts.map(p => sampleDem(p[0], p[1], -1))))
         .filter(v => v != null);
       const stats = vals.length
         ? { min: Math.min(...vals), max: Math.max(...vals) }
@@ -1652,8 +1766,9 @@ async function buildUnderSurface() {
       return stats;
     };
     const statsList = [];
-    for (let i = 0; i < feats.length; i += 200) {
-      statsList.push(...await Promise.all(feats.slice(i, i + 200).map(demStats)));
+    for (let i = 0; i < feats.length; i += 40) {
+      statsList.push(...await Promise.all(feats.slice(i, i + 40).map(demStats)));
+      await new Promise(r => setTimeout(r, 0)); // 描画・操作へ譲る
     }
     const above = { pos: [], nor: [], col: [] };   // 地上側プリズム
     const found = { pos: [], nor: [], col: [] };   // 地下側の浅い基礎プリズム
