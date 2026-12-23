@@ -161,7 +161,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
       </div>
       <p><button id="underViewBtn2" type="button" aria-pressed="false">地下へ回る（地面の下の視点）</button></p>
       <p><button id="resetView" type="button">若狭野町付近へ戻る</button></p>
-      <p>操作：ドラッグ（スマホは1本指）でグルグル回転します。下へドラッグし続けると地平線を越えて地面の下へ潜り、管渠・人孔を見上げる視点までシームレスに回ります。上へドラッグすると地上へ戻ります。ホイール／ピンチで距離、右ドラッグ／Shift+ドラッグ（スマホは2本指ドラッグ）で注視点を移動。管渠・人孔・建物をクリックすると属性が出ます（建物の属性は地上側のみ）。</p>
+      <p>操作：一般的な地図アプリと同じです。1本指ドラッグ（PCは左ドラッグ）で地図の移動、2本指ピンチで拡大縮小、2本指回転で方位回転、2本指上下ドラッグで傾き変更（上へドラッグし続けると地平線を越えて地面の下へ潜り、管渠・人孔を見上げる視点までシームレスに回ります。下へドラッグすると地上へ戻ります）。ダブルタップで拡大、ダブルタップ後に上下ドラッグで片手ズーム（上へで拡大、下へで縮小）。PCは右ドラッグ／Ctrl+ドラッグで回転・傾き、ホイールで拡大縮小、ダブルクリックで拡大（Shift+ダブルクリックで縮小）。管渠・人孔・建物をタップ／クリックすると属性が出ます（建物の属性は地上側のみ）。</p>
     </section>
     <section>
       <h2>凡例</h2>
@@ -679,8 +679,10 @@ const under = {
   group: null, groundMesh: null, surfaceMesh: null, surfaceWire: null, surfaceSkirt: null, buildingMesh: null, aboveBuildingMesh: null,
   buildingFeats: [], buildingDemCache: new Map(),
   ready: false, surfaceCenter: null, terrainKey: '',
-  pointers: new Map(), velAz: 0, velEl: 0, inertiaId: 0, animId: 0,
-  lastPinch: 0, lastMid: null, downAt: 0, downPoint: null, moved: 0,
+  pointers: new Map(), velAz: 0, velEl: 0, velPanX: 0, velPanY: 0,
+  inertiaId: 0, animId: 0, zoomAnimId: 0, gesture: null, doubleTap: null,
+  lastTap: null, pickTimer: 0, lastPopup: null, lastMoveAt: 0,
+  downAt: 0, downPoint: null, moved: 0,
   syncingUntil: 0, skyMode: '', prebuildForce: false, buildingRetry: false,
   lastBuildingRetry: 0, lastPaintBlend: -1
 };
@@ -1673,7 +1675,7 @@ function handlePick(point, lngLat) {
       ['区間距離', p['区間距離'] ? p['区間距離'] + 'm' : ''],
       ['管材質', p['管材質']], ['処理区', p['処理区']]
     ]) + profileSvg(pipe);
-    new maplibregl.Popup({ maxWidth: '320px' }).setLngLat(lngLat).setHTML(html).addTo(map);
+    under.lastPopup = new maplibregl.Popup({ maxWidth: '320px' }).setLngLat(lngLat).setHTML(html).addTo(map);
     return;
   }
   if (picked && picked.kind === 'manhole') {
@@ -1685,7 +1687,7 @@ function handlePick(point, lngLat) {
       ['人孔底高', fmt(mh.ground - mh.depth, 3) + 'm'],
       ['ポンプ名称', p['ポンプ名称']], ['処理区', p['処理区']]
     ]);
-    new maplibregl.Popup().setLngLat(lngLat).setHTML(html).addTo(map);
+    under.lastPopup = new maplibregl.Popup().setLngLat(lngLat).setHTML(html).addTo(map);
     return;
   }
   if (under.blend >= 0.5) return; // 建物の属性は地上側のみ
@@ -1699,7 +1701,7 @@ function handlePick(point, lngLat) {
         ['表示高さ(m)', Math.round(f.properties._h * 10) / 10]
       ])
     : popupHtml('建物（地理院タイル）', [['高さ', '推定（種別による）']]);
-  new maplibregl.Popup().setLngLat(lngLat).setHTML(html).addTo(map);
+  under.lastPopup = new maplibregl.Popup().setLngLat(lngLat).setHTML(html).addTo(map);
 }
 
 /* ===== 地上〜地下シームレス回転（グルグル回して地面の下から見る） =====
@@ -1715,9 +1717,11 @@ function handlePick(point, lngLat) {
    （schedulePrebuild）、新しいメッシュができてから旧メッシュと差し替える
    ため、回転中に生成待ちで止まらない。生成は蓋・建物と同じsampleDem（DEM1A→5A→10B）で33×33グリッドを実測する軽量版にし、旧方式（DEM1Aで
    45×45＋建物ごとの実測、切替時に生成）が1分以上かかった問題を解消した。
-   操作: 1本指/左ドラッグで回転（下へドラッグで地平線を越えて潜る）、
-   ホイール/ピンチで距離、右ドラッグ/Shift+ドラッグ/2本指ドラッグで
-   注視点移動、慣性あり。管渠・人孔のクリック属性は地下側でも有効
+   操作: 一般的な地図アプリと同じ（1本指/左ドラッグで移動、ピンチで
+   拡大縮小、2本指回転で方位回転、2本指上下ドラッグで傾き変更し
+   上へドラッグで地平線を越えて潜る、ダブルタップ拡大と片手ズーム、
+   右ドラッグ/Ctrl+ドラッグで回転・傾き、慣性あり）。
+   管渠・人孔のクリック属性は地下側でも有効
    （レイキャストは混合後の行列を使う）。建物の属性は地上側のみ。
    ボタンは仰角をアニメーションで地下（+35度）/地上（-30度）へ回す
    ショートカットで、Escでも地上へ回る。 */
@@ -1894,7 +1898,7 @@ function applyOrbitVisuals() {
   updateUnderButtons();
   // 地下側の案内は地下にいるときだけ出し、地上へ戻ると必ず消す
   setStatus('under', under.elevation > 2
-    ? '地下視点：ドラッグで回転（上へドラッグし続けると地上へ戻ります）、ホイール／ピンチで距離、右ドラッグで注視点移動。管渠・人孔はクリックで属性が出ます。'
+    ? '地下視点：1本指ドラッグで移動、2本指ピンチで拡大縮小、2本指回転で方位回転、2本指下ドラッグで地上へ戻ります。管渠・人孔はタップで属性が出ます。'
     : null);
   /* 地形裏面・建物プリズムは背景生成で、管・人孔は先に見えるため
      「準備中」ステータスは出さない（残り続けて読み込み未完了に
@@ -2487,6 +2491,15 @@ document.addEventListener('keydown', e => {
 });
 
 /* オービット操作（マウス・タッチ共通のPointer Events、常時有効）。
+   一般的な地図アプリ（Googleマップ／MapLibre標準）の操作に合わせる:
+   - 1本指ドラッグ／左ドラッグ: 地図の移動（パン、慣性あり）
+   - 2本指ピンチ: 拡大縮小。2本指回転: 方位回転
+   - 2本指上下ドラッグ: 傾き変更（上へドラッグで傾きが増し、
+     地平線を越えてそのまま地下へ回る。下へドラッグで地上へ戻る）
+   - ダブルタップ: 拡大。ダブルタップ後に上下ドラッグ: 片手ズーム
+     （上へドラッグで拡大、下へドラッグで縮小）
+   - PC: 右ドラッグ／Ctrl+ドラッグで回転・傾き、ホイールで拡大縮小、
+     ダブルクリックで拡大（Shift+ダブルクリックで縮小）
    MapLibre側のドラッグ/ズームハンドラは無効化し、地上側では
    syncMapFromOrbit でMapLibreカメラを追従させる。 */
 (function setupOrbitControls() {
@@ -2495,52 +2508,142 @@ document.addEventListener('keydown', e => {
                    'doubleClickZoom', 'touchZoomRotate', 'touchPitch']) {
     if (map[h] && map[h].disable) map[h].disable();
   }
-  function panTarget(dx, dy) {
-    // 注視点を地表面に沿って移動（ドラッグ方向へ地図が付いてくる向き）
+  // 画面ピクセルのドラッグ量を注視点の移動量（m）に換算する。
+  // ドラッグ方向へ地図が付いてくる向き（注視点は逆向きに動く）。
+  function panDelta(dx, dy, dist) {
     const az = under.azimuth * Math.PI / 180;
     const right = [-Math.cos(az), Math.sin(az)]; // 画面右方向（水平成分）
     const fwd = [-Math.sin(az), -Math.cos(az)]; // カメラから注視点への水平方向
     const h = canvas.clientHeight || 800;
-    const scale = under.distance * 2 * Math.tan(ORBIT_FOV * Math.PI / 360) / h;
-    under.target.x += (right[0] * -dx + fwd[0] * -dy) * scale;
-    under.target.y += (right[1] * -dx + fwd[1] * -dy) * scale;
+    const scale = (dist || under.distance) * 2 * Math.tan(ORBIT_FOV * Math.PI / 360) / h;
+    // 傾いた視点では地表面が縦に潰れて見えるため、縦ドラッグの
+    // 移動量を補正して地図が指に付いてくるようにする
+    const elRad = under.elevation * Math.PI / 180;
+    const fwdScale = scale / Math.max(0.3, Math.min(1, Math.abs(Math.sin(elRad))));
+    return [right[0] * -dx * scale + fwd[0] * -dy * fwdScale,
+            right[1] * -dx * scale + fwd[1] * -dy * fwdScale];
+  }
+  function panTarget(dx, dy) {
+    const [mx, my] = panDelta(dx, dy);
+    under.target.x += mx;
+    under.target.y += my;
     updateOrbitSurface();
+  }
+  // 画面中心からずれた点を中心に寄せながら拡大縮小する（ピンチ・
+  // ダブルタップ・ホイールで触った場所が逃げないようにする近似）。
+  function zoomToward(offsetX, offsetY, factor) {
+    const from = under.distance;
+    under.distance = clampDist(under.distance * factor);
+    const f = 1 - under.distance / from;
+    if (f !== 0) {
+      const [mx, my] = panDelta(-offsetX * f, -offsetY * f, under.distance);
+      under.target.x += mx;
+      under.target.y += my;
+      updateOrbitSurface();
+    }
   }
   function changed() {
     syncMapFromOrbit();
     applyOrbitVisuals();
     schedulePrebuild();
   }
+  function animateZoom(offsetX, offsetY, factor) {
+    cancelAnimationFrame(under.zoomAnimId);
+    const from = under.distance, to = clampDist(from * factor);
+    const startX = under.target.x, startY = under.target.y;
+    const f = 1 - to / from;
+    const [mx, my] = panDelta(-offsetX * f, -offsetY * f, to);
+    const started = performance.now(), dur = 260;
+    const step = now => {
+      const t = Math.min(1, (now - started) / dur);
+      const e = 1 - Math.pow(1 - t, 3);
+      under.distance = from * Math.pow(to / from, e);
+      under.target.x = startX + mx * e;
+      under.target.y = startY + my * e;
+      updateOrbitSurface();
+      changed();
+      if (t < 1) under.zoomAnimId = requestAnimationFrame(step);
+    };
+    under.zoomAnimId = requestAnimationFrame(step);
+  }
   function startInertia() {
     cancelAnimationFrame(under.inertiaId);
     const step = () => {
+      if (under.velPanX || under.velPanY) panTarget(under.velPanX, under.velPanY);
       under.azimuth += under.velAz;
       const el = clampEl(under.elevation + under.velEl);
       if (el === under.elevation) under.velEl = 0;
       under.elevation = el;
+      under.velPanX *= 0.92; under.velPanY *= 0.92;
       under.velAz *= 0.92; under.velEl *= 0.92;
+      if (Math.abs(under.velPanX) < 0.1) under.velPanX = 0;
+      if (Math.abs(under.velPanY) < 0.1) under.velPanY = 0;
       changed();
-      if (Math.abs(under.velAz) > 0.02 || Math.abs(under.velEl) > 0.02) {
+      if (under.velPanX || under.velPanY ||
+          Math.abs(under.velAz) > 0.02 || Math.abs(under.velEl) > 0.02) {
         under.inertiaId = requestAnimationFrame(step);
       }
     };
     under.inertiaId = requestAnimationFrame(step);
   }
-  canvas.addEventListener('pointerdown', e => {
+  function stopMotion() {
     cancelAnimationFrame(under.inertiaId);
     cancelAnimationFrame(under.animId);
-    under.velAz = 0; under.velEl = 0;
+    cancelAnimationFrame(under.zoomAnimId);
+    under.velAz = 0; under.velEl = 0; under.velPanX = 0; under.velPanY = 0;
+  }
+  const angleOf = pts => Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+  const angleDeltaDeg = (a, b) => {
+    let d = (a - b) * 180 / Math.PI;
+    while (d > 180) d -= 360;
+    while (d < -180) d += 360;
+    return d;
+  };
+  function beginTwoFinger() {
+    const pts = [...under.pointers.values()];
+    under.gesture = {
+      mode: null, // 動きの向きで 'pitch'（傾き）か 'pinch'（拡大縮小・回転・移動）に決める
+      startPinch: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
+      startAngle: angleOf(pts),
+      startMid: { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 },
+      startDist: under.distance, startAz: under.azimuth, startEl: under.elevation,
+      startTarget: { x: under.target.x, y: under.target.y },
+      lastEl: under.elevation, lastAz: under.azimuth, lastAt: performance.now()
+    };
+  }
+  canvas.addEventListener('pointerdown', e => {
+    stopMotion();
     canvas.setPointerCapture(e.pointerId);
-    under.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, shift: e.shiftKey });
+    const isTouch = e.pointerType === 'touch' || e.pointerType === 'pen';
+    under.pointers.set(e.pointerId, {
+      x: e.clientX, y: e.clientY, button: e.button, touch: isTouch,
+      rotate: e.button === 2 || e.ctrlKey || e.metaKey || e.shiftKey
+    });
     if (under.pointers.size === 1) {
       under.downAt = Date.now();
       under.downPoint = { x: e.clientX, y: e.clientY };
       under.moved = 0;
-    }
-    if (under.pointers.size === 2) {
-      const pts = [...under.pointers.values()];
-      under.lastPinch = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-      under.lastMid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+      under.lastMoveAt = performance.now();
+      under.doubleTap = null;
+      // ダブルタップ判定（タッチのみ。マウスはdblclickで扱う）
+      if (isTouch && under.lastTap &&
+          Date.now() - under.lastTap.at < 350 &&
+          Math.hypot(e.clientX - under.lastTap.x, e.clientY - under.lastTap.y) < 48) {
+        clearTimeout(under.pickTimer); // 1回目のタップの属性表示を取り消す
+        under.lastTap = null;
+        under.doubleTap = {
+          startY: e.clientY, startDist: under.distance, zooming: false,
+          offsetX: e.clientX - (canvas.getBoundingClientRect().left + canvas.clientWidth / 2),
+          offsetY: e.clientY - (canvas.getBoundingClientRect().top + canvas.clientHeight / 2)
+        };
+      }
+    } else if (under.pointers.size === 2) {
+      clearTimeout(under.pickTimer);
+      under.doubleTap = null;
+      under.moved = 999; // 2本指のあとの1本指でタップ扱いしない
+      beginTwoFinger();
+    } else {
+      under.gesture = null; // 3本目以降は操作しない
     }
     e.preventDefault();
   });
@@ -2548,58 +2651,173 @@ document.addEventListener('keydown', e => {
     if (!under.pointers.has(e.pointerId)) return;
     const prev = under.pointers.get(e.pointerId);
     const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
-    under.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: prev.button, shift: prev.shift });
+    under.pointers.set(e.pointerId, { ...prev, x: e.clientX, y: e.clientY });
     under.moved += Math.abs(dx) + Math.abs(dy);
-    if (under.pointers.size === 2) {
+    const now = performance.now();
+    const dt = Math.max(1, now - (under.lastMoveAt || now));
+    under.lastMoveAt = now;
+    if (under.pointers.size === 2 && under.gesture) {
+      const g = under.gesture;
       const pts = [...under.pointers.values()];
       const pinch = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
-      if (under.lastPinch > 0 && pinch > 0) {
-        under.distance = clampDist(under.distance * under.lastPinch / pinch);
+      const mdx = mid.x - g.startMid.x, mdy = mid.y - g.startMid.y;
+      const pinchRatio = g.startPinch > 0 ? pinch / g.startPinch : 1;
+      const rotDeg = angleDeltaDeg(angleOf(pts), g.startAngle);
+      if (!g.mode) {
+        // 上下ドラッグが主で、ピンチ・回転が小さいときだけ傾きにする
+        if (Math.abs(mdy) > 14 && Math.abs(mdy) > Math.abs(mdx) * 2 &&
+            Math.abs(pinchRatio - 1) < 0.06 && Math.abs(rotDeg) < 6) {
+          g.mode = 'pitch';
+        } else if (Math.abs(mdx) > 8 || Math.abs(pinchRatio - 1) > 0.04 ||
+                   Math.abs(rotDeg) > 4 || Math.abs(mdy) > 28) {
+          g.mode = 'pinch';
+        } else {
+          return; // 向きが決まるまで動かさない（誤動作防止）
+        }
       }
-      if (under.lastMid) panTarget(mid.x - under.lastMid.x, mid.y - under.lastMid.y);
-      under.lastPinch = pinch;
-      under.lastMid = mid;
+      if (g.mode === 'pitch' && Math.abs(pinchRatio - 1) > 0.25) {
+        // 傾きの途中で大きくピンチしたら拡大縮小へ切り替える
+        beginTwoFinger();
+        under.gesture.mode = 'pinch';
+        return;
+      }
+      if (g.mode === 'pitch') {
+        // 上へドラッグで傾きが増し、地平線を越えて地下へ回る
+        // （判定に使った最初の14px分は引いて跳ばないようにする）
+        const eff = mdy - Math.sign(mdy) * 14;
+        under.elevation = clampEl(g.startEl - eff * 0.30);
+        under.velEl = (under.elevation - g.lastEl) * 16 / Math.max(8, now - g.lastAt);
+        g.lastEl = under.elevation;
+      } else {
+        under.distance = clampDist(g.startDist / Math.max(0.05, pinchRatio));
+        // 指を時計回りに回すと地図も時計回りに回る
+        under.azimuth = g.startAz - rotDeg;
+        under.velAz = (under.azimuth - g.lastAz) * 16 / Math.max(8, now - g.lastAt);
+        g.lastAz = under.azimuth;
+        const rect = canvas.getBoundingClientRect();
+        const offX = g.startMid.x - (rect.left + canvas.clientWidth / 2);
+        const offY = g.startMid.y - (rect.top + canvas.clientHeight / 2);
+        const f = 1 - under.distance / g.startDist;
+        const [px, py] = panDelta(mdx, mdy, under.distance);
+        const [zx, zy] = panDelta(-offX * f, -offY * f, under.distance);
+        under.target.x = g.startTarget.x + px + zx;
+        under.target.y = g.startTarget.y + py + zy;
+        updateOrbitSurface();
+      }
+      g.lastAt = now;
       changed();
       return;
     }
-    if (prev.button === 2 || prev.shift) {
-      panTarget(dx, dy);
-    } else {
+    if (under.pointers.size !== 1) return;
+    if (under.afterGesture &&
+        Math.hypot(e.clientX - under.afterGesture.x,
+                   e.clientY - under.afterGesture.y) > 12) {
+      under.afterGesture = null;
+    }
+    if (under.doubleTap) {
+      // ダブルタップ＋上下ドラッグ（片手ズーム）。上へで拡大、下へで縮小
+      const ddy = e.clientY - under.doubleTap.startY;
+      if (Math.abs(ddy) > 8) under.doubleTap.zooming = true;
+      if (under.doubleTap.zooming) {
+        const target = clampDist(under.doubleTap.startDist * Math.exp(ddy * 0.006));
+        zoomToward(under.doubleTap.offsetX, under.doubleTap.offsetY,
+          target / under.distance);
+        changed();
+      }
+      return;
+    }
+    if (prev.rotate) {
+      // 右ドラッグ／Ctrl+ドラッグ: 回転・傾き（上へドラッグで傾きが増す）
       under.azimuth -= dx * 0.35;
-      under.elevation = clampEl(under.elevation + dy * 0.30); // 下へドラッグで潜る
-      under.velAz = -dx * 0.35;
-      under.velEl = dy * 0.30;
+      under.elevation = clampEl(under.elevation - dy * 0.30);
+      under.velAz = -dx * 0.35 * 16 / Math.max(8, dt);
+      under.velEl = -dy * 0.30 * 16 / Math.max(8, dt);
+    } else {
+      // 1本指／左ドラッグ: 地図の移動
+      panTarget(dx, dy);
+      under.velPanX = dx * 16 / Math.max(8, dt);
+      under.velPanY = dy * 16 / Math.max(8, dt);
     }
     changed();
   });
   const endPointer = e => {
     if (!under.pointers.has(e.pointerId)) return;
     const wasSingle = under.pointers.size === 1;
+    const prev = under.pointers.get(e.pointerId);
     under.pointers.delete(e.pointerId);
-    if (under.pointers.size === 0 && wasSingle) {
-      const dt = Date.now() - under.downAt;
-      if (under.moved < 6 && dt < 500 && e.button === 0) {
-        const rect = canvas.getBoundingClientRect();
-        const point = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-        handlePick(point, map.unproject([point.x, point.y]));
-      } else if (Math.abs(under.velAz) > 0.2 || Math.abs(under.velEl) > 0.2) {
-        startInertia(); // グルグル回る慣性（地平線もそのまま越える）
+    if (under.pointers.size === 1) {
+      // 2本指から1本指へ戻ったら、残った指の位置から移動を続ける。
+      // すぐ両指が離れた場合は回転・傾きの慣性を引き継ぐ
+      const rest = [...under.pointers.values()][0];
+      under.afterGesture = { x: rest.x, y: rest.y, at: Date.now(),
+        velAz: under.velAz, velEl: under.velEl };
+      under.gesture = null;
+      under.moved = 999;
+      under.doubleTap = null;
+      under.velAz = 0; under.velEl = 0;
+      return;
+    }
+    if (under.pointers.size !== 0 || !wasSingle) { under.gesture = null; return; }
+    const dt = Date.now() - under.downAt;
+    if (under.doubleTap) {
+      const d = under.doubleTap;
+      under.doubleTap = null;
+      if (!d.zooming && under.moved < 12 && dt < 400) {
+        animateZoom(d.offsetX, d.offsetY, 0.5); // ダブルタップで拡大
       }
+      return;
+    }
+    if (under.moved < 8 && dt < 500 && e.button === 0 && !prev.rotate) {
+      const rect = canvas.getBoundingClientRect();
+      const point = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      const pick = () => handlePick(point, map.unproject([point.x, point.y]));
+      if (prev.touch) {
+        // ダブルタップ拡大と区別するため、タッチの属性表示は少し待つ
+        under.lastTap = { at: Date.now(), x: e.clientX, y: e.clientY };
+        clearTimeout(under.pickTimer);
+        under.pickTimer = setTimeout(pick, 300);
+      } else {
+        pick();
+      }
+    } else if (under.afterGesture && Date.now() - under.afterGesture.at < 200 &&
+               (Math.abs(under.afterGesture.velAz) > 0.2 ||
+                Math.abs(under.afterGesture.velEl) > 0.2)) {
+      under.velAz = under.afterGesture.velAz;
+      under.velEl = under.afterGesture.velEl;
+      under.afterGesture = null;
+      startInertia();
+    } else if (performance.now() - (under.lastMoveAt || 0) < 90 &&
+               (Math.abs(under.velPanX) > 0.5 || Math.abs(under.velPanY) > 0.5 ||
+                Math.abs(under.velAz) > 0.2 || Math.abs(under.velEl) > 0.2)) {
+      startInertia(); // 移動・回転の慣性（傾きは地平線もそのまま越える）
     }
   };
   canvas.addEventListener('pointerup', endPointer);
-  canvas.addEventListener('pointercancel', endPointer);
+  canvas.addEventListener('pointercancel', e => {
+    under.pointers.delete(e.pointerId);
+    under.gesture = null;
+    under.doubleTap = null;
+    under.velAz = 0; under.velEl = 0; under.velPanX = 0; under.velPanY = 0;
+  });
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
-    cancelAnimationFrame(under.animId);
-    under.distance = clampDist(under.distance * Math.exp(e.deltaY * 0.0012));
+    stopMotion();
+    const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? canvas.clientHeight : 1;
+    const rect = canvas.getBoundingClientRect();
+    zoomToward(e.clientX - (rect.left + canvas.clientWidth / 2),
+      e.clientY - (rect.top + canvas.clientHeight / 2),
+      Math.exp(e.deltaY * unit * 0.0012));
     changed();
   }, { passive: false });
   canvas.addEventListener('dblclick', e => {
     e.preventDefault();
-    under.distance = clampDist(under.distance * 0.6);
-    changed();
+    stopMotion();
+    if (under.lastPopup) { under.lastPopup.remove(); under.lastPopup = null; }
+    const rect = canvas.getBoundingClientRect();
+    animateZoom(e.clientX - (rect.left + canvas.clientWidth / 2),
+      e.clientY - (rect.top + canvas.clientHeight / 2),
+      e.shiftKey ? 2 : 0.5);
   });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   // ナビコントロールやキーボードでMapLibre側が動いたらオービットへ取り込む
