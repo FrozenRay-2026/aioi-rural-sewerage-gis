@@ -932,14 +932,44 @@ const sewerMaterial = () => new THREE.MeshLambertMaterial({
    フェード・地表面直下のフェードを掛け、くっきりした立体として
    地表より上に立って見えないようにする。地下視点（uGhost=0）では
    不透明の本来の色に戻る。aDepth は地表面からの表示深さ(m)。 */
-const sewerUniforms = {
+/* 管と人孔筒で同じシェーダを使うが、uniforms はマテリアルごとに
+   独立させる（共有オブジェクトだと片方の dispose/再生成と更新順に
+   依存し、筒だけゴーストが掛からない状態を切り分けられない）。
+   人孔筒は管と違い直径1m超の大きな平面で、正面を向いた面は
+   輪郭フェードが効かず、管と同じ alpha 0.68・土色寄せ0.58では
+   濃い種類色が全長残って杭に見えた（2026-12-23目視: 管は地表下と
+   読めるが筒だけ濃いまま）。前景の筒は地表面メッシュより手前に
+   あり面のベールも掛からないため、筒側はシェーダ自体の
+   半透明化・土色寄せ・直下フェードを強くする。 */
+const sewerUniformSets = [];
+const sewerUniforms = { // 互換用に最新セットを指す（実更新は全セット）
   uGhost: { value: 1 }, uUnder: { value: 0 },
   uCamPos: { value: new THREE.Vector3(0, 0, 1000) },
   uFogColor: { value: new THREE.Color(0xe8eef2) },
   uFogNear: { value: 1e7 }, uFogFar: { value: 2e7 }
 };
-const undergroundMaterial = () => new THREE.ShaderMaterial({
-  uniforms: sewerUniforms, side: THREE.DoubleSide, transparent: true,
+function makeSewerUniforms(kind) {
+  const manhole = kind === 'manhole';
+  const u = {
+    uGhost: { value: sewerUniforms.uGhost.value },
+    uUnder: { value: sewerUniforms.uUnder.value },
+    uCamPos: { value: sewerUniforms.uCamPos.value.clone() },
+    uFogColor: { value: new THREE.Color(0xe8eef2) },
+    uFogNear: { value: sewerUniforms.uFogNear.value },
+    uFogFar: { value: sewerUniforms.uFogFar.value },
+    // ゴースト時の上限alpha / 土色寄せ / 輪郭最小 / 直下フェード
+    uGhostAlpha: { value: manhole ? 0.34 : 0.68 },
+    uGhostMix: { value: manhole ? 0.85 : 0.58 },
+    uEdgeMin: { value: manhole ? 0.12 : 0.30 },
+    uNearMin: { value: manhole ? 0.18 : 0.45 },
+    uNearRange: { value: manhole ? 1.6 : 0.6 },
+    uDepthEarth: { value: manhole ? 0.55 : 0.38 }
+  };
+  sewerUniformSets.push(u);
+  return u;
+}
+const undergroundMaterial = (kind) => new THREE.ShaderMaterial({
+  uniforms: makeSewerUniforms(kind), side: THREE.DoubleSide, transparent: true,
   depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth,
   vertexShader: `
     attribute float aDepth;
@@ -951,6 +981,9 @@ const undergroundMaterial = () => new THREE.ShaderMaterial({
   fragmentShader: `
     uniform float uGhost; uniform float uUnder; uniform vec3 uCamPos;
     uniform vec3 uFogColor; uniform float uFogNear; uniform float uFogFar;
+    uniform float uGhostAlpha; uniform float uGhostMix;
+    uniform float uEdgeMin; uniform float uNearMin; uniform float uNearRange;
+    uniform float uDepthEarth;
     varying vec3 vColor; varying vec3 vNormal; varying vec3 vWorld; varying float vDepth;
     void main() {
       vec3 n = normalize(vNormal);
@@ -959,13 +992,13 @@ const undergroundMaterial = () => new THREE.ShaderMaterial({
       vec3 col = vColor * (0.66 + 0.52 * diff + 0.45 * underDiff);
       vec3 earth = vec3(0.46, 0.39, 0.31);
       float grey = dot(col, vec3(0.299, 0.587, 0.114));
-      col = mix(col, mix(vec3(grey), earth, 0.55) * 0.82, uGhost * 0.58);
-      col = mix(col, earth * 0.72, uGhost * clamp(vDepth / 14.0, 0.0, 0.38));
+      col = mix(col, mix(vec3(grey), earth, 0.55) * 0.82, uGhost * uGhostMix);
+      col = mix(col, earth * 0.72, uGhost * clamp(vDepth / 14.0, 0.0, uDepthEarth));
       vec3 viewDir = normalize(uCamPos - vWorld);
       float ndv = abs(dot(n, viewDir));
-      float edge = mix(0.30, 1.0, pow(ndv, 0.65));
-      float nearFade = mix(0.45, 1.0, smoothstep(0.0, 0.6, vDepth));
-      float alpha = mix(1.0, 0.68 * edge * nearFade, uGhost);
+      float edge = mix(uEdgeMin, 1.0, pow(ndv, 0.65));
+      float nearFade = mix(uNearMin, 1.0, smoothstep(0.0, uNearRange, vDepth));
+      float alpha = mix(1.0, uGhostAlpha * edge * nearFade, uGhost);
       float fogF = smoothstep(uFogNear, uFogFar, distance(uCamPos, vWorld));
       col = mix(col, uFogColor, fogF);
       gl_FragColor = vec4(col, alpha);
@@ -978,6 +1011,7 @@ function buildSewerMeshes() {
     if (scene && m) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
   }
   pipeMesh = pipeLineMesh = manholeMesh = capMesh = capShadowMesh = null; pipeTriMap = []; manholeTriMap = [];
+  sewerUniformSets.length = 0; // 旧マテリアルのuniformsを更新対象から外す
   if (threeScene && view.pipeOn && sewer.pipes.length) {
     const pos = [], nor = [], col = [], dep = [];
     const linePos = [], lineCol = [];
@@ -1024,7 +1058,7 @@ function buildSewerMeshes() {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.setAttribute('aDepth', new THREE.Float32BufferAttribute(dep, 1));
-    pipeMesh = new THREE.Mesh(g, undergroundMaterial());
+    pipeMesh = new THREE.Mesh(g, undergroundMaterial('pipe'));
     pipeMesh.frustumCulled = false;
     threeScene.add(pipeMesh);
     /* 実寸管（150mm）は初期ズーム16.2で約0.09pxしかなく見えない。
@@ -1065,7 +1099,7 @@ function buildSewerMeshes() {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.setAttribute('aDepth', new THREE.Float32BufferAttribute(dep, 1));
-    manholeMesh = new THREE.Mesh(g, undergroundMaterial());
+    manholeMesh = new THREE.Mesh(g, undergroundMaterial('manhole'));
     manholeMesh.frustumCulled = false;
     threeScene.add(manholeMesh);
   }
@@ -1793,12 +1827,12 @@ function applyBlendPaint() {
   const prismReady = !!under.aboveBuildingMesh;
   if (map.getLayer('buildings')) {
     map.setPaintProperty('buildings', 'fill-extrusion-opacity',
-      (prismReady ? 0 : (x ? 0.35 : 1)) * (1 - blend)); // プリズム生成後は重心基準の段差を出さない
+      (prismReady ? 0 : 0.92) * (1 - blend)); // プリズム生成後は重心基準の段差を出さない。生成前も透視で半透明にしない（底面が透けて浮いて見える）
     map.setPaintProperty('buildings', 'fill-extrusion-color', x ? '#c4b6a2' : '#cfd6dd');
   }
   if (map.getLayer('osm-buildings')) {
     map.setPaintProperty('osm-buildings', 'fill-extrusion-opacity',
-      (prismReady ? 0 : (x ? 0.4 : 1)) * (1 - blend));
+      (prismReady ? 0 : 0.95) * (1 - blend));
     map.setPaintProperty('osm-buildings', 'fill-extrusion-color', x ? '#a9c2d4' : '#8fb7d9');
   }
   applyHillshadeOpacity(parseFloat(document.getElementById('hillOpacity').value) * (x ? 0.8 : 1));
@@ -1855,12 +1889,21 @@ function applyOrbitVisuals() {
     }
   }
   if (under.aboveBuildingMesh) {
-    // 地上側の建物プリズム。地下へ回るほど薄くなり、基礎プリズムへ交代する
-    const op = (view.xray ? 0.88 : 1) * (1 - smooth01((under.elevation + 2) / 10)); // 真横でも建物は不透明のまま地表面に接地して見せ、地下へ入るにつれ基礎へ交代
+    // 地上側の建物プリズム。透視ONでも不透明（建物は地表のもので、
+    // 半透明にすると裏壁と地表下スカートの下端まで透けて底面が
+    // 見え、浮いて見えた。2026-12-23目視）。地下へ回る交代の
+    // フェード中だけ半透明にする。
+    const op = 1 - smooth01((under.elevation + 2) / 10);
     under.aboveBuildingMesh.visible =
       document.getElementById('ckBuildings').checked && op > 0.01;
-    under.aboveBuildingMesh.material.opacity = op;
-    under.aboveBuildingMesh.material.depthWrite = op > 0.5;
+    const bm = under.aboveBuildingMesh.material;
+    bm.opacity = op;
+    bm.depthWrite = op > 0.5;
+    const wantTransparent = op < 0.999;
+    if (bm.transparent !== wantTransparent) {
+      bm.transparent = wantTransparent;
+      bm.needsUpdate = true;
+    }
   }
   // 接地影は地上側だけ。地下へ回るほど薄くし、裏面では邪魔にしない
   if (capShadowMesh) {
@@ -1895,6 +1938,14 @@ function applyOrbitVisuals() {
       sewerUniforms.uFogNear.value = under.distance * 2.2;
       sewerUniforms.uFogFar.value = under.distance * 7;
     } else { sewerUniforms.uFogNear.value = 1e7; sewerUniforms.uFogFar.value = 2e7; }
+    // 管・人孔筒それぞれのマテリアルへ確実に同じ値を配る
+    for (const u of sewerUniformSets) {
+      u.uGhost.value = sewerUniforms.uGhost.value;
+      u.uUnder.value = sewerUniforms.uUnder.value;
+      u.uCamPos.value.copy(sewerUniforms.uCamPos.value);
+      u.uFogNear.value = sewerUniforms.uFogNear.value;
+      u.uFogFar.value = sewerUniforms.uFogFar.value;
+    }
     if (pipeLineMesh) pipeLineMesh.material.opacity = view.xray ? 0.34 + 0.21 * (1 - surfaceVeilFactor()) : 0.55;
     if (under.surfaceSkirt) {
       under.surfaceSkirt.visible = view.xray && surfaceVeilFactor() > 0.01;
