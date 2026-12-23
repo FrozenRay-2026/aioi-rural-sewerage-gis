@@ -81,7 +81,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
     <p class="notice"><strong>個人運営・非公式</strong>のサイトです。相生市とは無関係です。管渠・人孔は道路の下（地下）に、土被り（管頂深）・管底高・人孔深に基づいて配置しています。透視モードでは地表を半透明にして地下を見せます。深さと太さは見やすくするため誇張できます。公式の施設情報ではありません。</p>
     <section>
       <h2>レイヤ</h2>
-      <label><input type="checkbox" id="ckTerrain" checked> 3D地形（国土地理院DEM）</label>
+      <label><input type="checkbox" id="ckTerrain" checked> 3D地形（国土地理院DEM1A・1mメッシュ）</label>
       <label><input type="checkbox" id="ckHillshade" checked> 陰影起伏図（半透明）</label>
       <label><input type="checkbox" id="ckBuildings" checked> 建物（立体）</label>
       <label><input type="checkbox" id="ckXray" checked> 透視モード（地表を半透明にして地下を見る）</label>
@@ -128,8 +128,8 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
     <section class="about">
       <h2>出典・高さの扱い</h2>
       <p>下水データ：相生市農業集落排水図（姫路市・播磨圏域連携中枢都市圏オープンデータカタログ、PDL1.0）。管渠は呼び径・管頂深・上流／下流管底高、人孔は人孔深・地盤高の属性を使い、公開先GeoJSONを直接参照しています（複製・保存なし）。</p>
-      <p>地形・陰影：国土地理院 標高タイル（DEM）から3D地形と陰影起伏図を生成。背景・建物輪郭：地理院タイル（淡色地図・全国最新写真・最適化ベクトルタイル建物）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。</p>
-      <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒、人孔は地盤高（蓋）から人孔底高までの円柱として地下に配置しています。地下の深さ誇張は地盤高を基準に土被り・人孔深だけを倍率で伸ばすもので、標高そのものは誇張しません（地形誇張とは別）。管の半径は呼び径連動で見えるよう誇張し（最小半径0.35m）、人孔の太さも実寸より大きくしています。地表の基準は地点ごとにDEM標高を実測して地形に合わせています（DEMと地盤高の差は場所により若狭野付近で約+2.8m、全域中央値+0.54m）。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
+      <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図・全国最新写真・最適化ベクトルタイル建物）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。</p>
+      <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒、人孔は地盤高（蓋）から人孔底高までの円柱として地下に配置しています。地下の深さ誇張は地盤高を基準に土被り・人孔深だけを倍率で伸ばすもので、標高そのものは誇張しません（地形誇張とは別）。管の半径は呼び径連動で見えるよう誇張し（最小半径0.35m）、人孔の太さも実寸より大きくしています。地表の基準は地点ごとにDEM1A標高を実測して地形に合わせています。人孔地盤高との串刺し検証（有効2,914基）でDEM1A−地盤高は中央値−0.17m（p5〜p95で−0.30〜−0.06m）のため、+0.17m補正して路面（地盤高）に合わせています。DEM1Aが取れない地点はDEM5A（+0.21m補正）で代用します。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
       <p><a href="../">2Dマップ（図式再現版）</a>／<a href="https://city.himeji.gkan.jp/gkan/dataset/aioiruralsewerage" target="_blank" rel="noopener">元データ（カタログ）</a></p>
     </section>
   </aside>
@@ -156,28 +156,117 @@ function setStatus(key, text) {
   statusEl.innerHTML = Object.values(statusLines).join('<br>');
 }
 
-/* 国土地理院 標高タイル(dem_png) → Terrain-RGB 変換プロトコル */
-maplibregl.addProtocol('gsidem', async (params, abortController) => {
+/* 国土地理院 標高タイル(dem1a_png, DEM1A 1mメッシュ) → Terrain-RGB 変換。
+   串刺し検証（有効人孔2,914基全数、2026-12-23）。地盤高は本来DEM表面と
+   同じ高さになるはずで、ずれの主因はDEMの粗さだった:
+   - dem_png(DEM10B,z14)−地盤高: 中央値+0.39m、|差|>2mが919基(32%)、最大+11.45m
+   - dem5a_png(DEM5A,z15)−地盤高: 中央値−0.21m、p5−0.72/p95+0.16、|差|>2mは1基
+   - dem1a_png(DEM1A,z17)−地盤高: 中央値−0.17m、p5−0.30/p95−0.06、|差|>2mは1基。
+     ただし取得できたのは2,057基(70.6%)で、残り857基は提供範囲外・無効値。
+   DEM1Aを使い中央値分をバイアス補正して路面（地盤高）に合わせる。
+   取得不可・無効値の地点は dem5a_png → dem_png の順にフォールバックする
+   （各DEMのバイアスは実測中央値から個別に決める。dem_pngは補正なし）。 */
+const DEM1A_BIAS = 0.17; // dem1a標高 + 0.17 ≒ 地盤高（路面）
+const DEM5A_BIAS = 0.21; // dem5a標高 + 0.21 ≒ 地盤高（路面）
+/* DEMタイル画像の共有キャッシュ（地形描画と地点実測で共用し取得量を抑える）。
+   同時取得は6件まで、キャッシュは400タイルまで。 */
+const demImageCache = new Map();
+let demFetchActive = 0;
+const demFetchQueue = [];
+function demFetchSlot() {
+  return new Promise(resolve => {
+    const run = () => {
+      if (demFetchActive < 6) { demFetchActive++; resolve(); }
+      else demFetchQueue.push(run);
+    };
+    run();
+  });
+}
+function demFetchRelease() {
+  demFetchActive--;
+  const next = demFetchQueue.shift();
+  if (next) next();
+}
+function loadDemImage(layer, z, x, y) {
+  const key = layer + '/' + z + '/' + x + '/' + y;
+  if (demImageCache.has(key)) return demImageCache.get(key);
+  const promise = (async () => {
+    await demFetchSlot();
+    try {
+      const res = await fetch('https://cyberjapandata.gsi.go.jp/xyz/' + key + '.png');
+      if (!res.ok) return null;
+      const bmp = await createImageBitmap(await res.blob());
+      const c = document.createElement('canvas');
+      c.width = bmp.width; c.height = bmp.height;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(bmp, 0, 0);
+      return ctx.getImageData(0, 0, bmp.width, bmp.height);
+    } catch (e) { return null; } finally { demFetchRelease(); }
+  })();
+  demImageCache.set(key, promise);
+  promise.then(v => { if (!v && demImageCache.get(key) === promise) demImageCache.delete(key); });
+  while (demImageCache.size > 400) demImageCache.delete(demImageCache.keys().next().value);
+  return promise;
+}
+function decodeDemPixel(data, i) {
+  const r = data[i], g = data[i + 1], b = data[i + 2];
+  if (r === 128 && g === 0 && b === 0) return null; // 無効値
+  const v = r * 65536 + g * 256 + b;
+  return (v < 8388608 ? v : v - 16777216) * 0.01;
+}
+/* フォールバックDEM画像。対象DEMの最大ズームを超える場合は
+   親タイルの該当部分を切り出して256pxへ拡大する。 */
+async function fallbackDemImage(layer, maxZoom, z, x, y) {
+  if (z <= maxZoom) return loadDemImage(layer, z, x, y);
+  const scale = Math.pow(2, z - maxZoom);
+  const parent = await loadDemImage(layer, maxZoom, Math.floor(x / scale), Math.floor(y / scale));
+  if (!parent) return null;
+  const src = document.createElement('canvas');
+  src.width = parent.width; src.height = parent.height;
+  src.getContext('2d').putImageData(parent, 0, 0);
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(src, (x % scale) * parent.width / scale, (y % scale) * parent.height / scale,
+    parent.width / scale, parent.height / scale, 0, 0, 256, 256);
+  return ctx.getImageData(0, 0, 256, 256);
+}
+maplibregl.addProtocol('gsidem', async (params) => {
   const m = params.url.match(/gsidem:\/\/(\d+)\/(\d+)\/(\d+)/);
   if (!m) throw new Error('bad gsidem url');
-  const tileUrl = 'https://cyberjapandata.gsi.go.jp/xyz/dem_png/' + m[1] + '/' + m[2] + '/' + m[3] + '.png';
-  const res = await fetch(tileUrl, { signal: abortController.signal });
-  if (!res.ok) throw new Error('DEM tile ' + res.status);
-  const blob = await res.blob();
-  const bmp = await createImageBitmap(blob);
+  const z = +m[1], x = +m[2], y = +m[3];
+  const img = await loadDemImage('dem1a_png', z, x, y);
+  // フォールバックは必要になったときだけ取得する（dem5a → dem_png）
+  let fb5 = null, fb5Tried = false, fbP = null, fbPTried = false;
+  const getFb5 = async () => {
+    if (!fb5Tried) { fb5 = await fallbackDemImage('dem5a_png', 15, z, x, y); fb5Tried = true; }
+    return fb5;
+  };
+  const getFbP = async () => {
+    if (!fbPTried) { fbP = await fallbackDemImage('dem_png', 14, z, x, y); fbPTried = true; }
+    return fbP;
+  };
+  if (!img && !(await getFb5()) && !(await getFbP())) throw new Error('DEM tile unavailable');
+  const width = img ? img.width : 256;
+  const height = img ? img.height : 256;
   const c = document.createElement('canvas');
-  c.width = bmp.width; c.height = bmp.height;
+  c.width = width; c.height = height;
   const ctx = c.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(bmp, 0, 0);
-  const img = ctx.getImageData(0, 0, c.width, c.height);
-  const d = img.data;
+  const out = ctx.createImageData(width, height);
+  const d = out.data;
   for (let i = 0; i < d.length; i += 4) {
-    const r = d[i], g = d[i + 1], b = d[i + 2];
-    let h;
-    if (r === 128 && g === 0 && b === 0) h = 0; // 無効値
+    let h = img ? decodeDemPixel(img.data, i) : null;
+    if (h != null) h += DEM1A_BIAS;
     else {
-      const v = r * 65536 + g * 256 + b;
-      h = (v < 8388608 ? v : v - 16777216) * 0.01;
+      const f5 = await getFb5();
+      h = f5 ? decodeDemPixel(f5.data, i) : null;
+      if (h != null) h += DEM5A_BIAS;
+      else {
+        const fp = await getFbP();
+        h = fp ? decodeDemPixel(fp.data, i) : null;
+        if (h == null) h = 0;
+      }
     }
     const enc = Math.max(0, Math.round((h + 10000) * 10));
     d[i] = Math.floor(enc / 65536);
@@ -185,9 +274,9 @@ maplibregl.addProtocol('gsidem', async (params, abortController) => {
     d[i + 2] = enc % 256;
     d[i + 3] = 255;
   }
-  ctx.putImageData(img, 0, 0);
-  const out = await new Promise(resolve => c.toBlob(resolve, 'image/png'));
-  return { data: await out.arrayBuffer() };
+  ctx.putImageData(out, 0, 0);
+  const blob = await new Promise(resolve => c.toBlob(resolve, 'image/png'));
+  return { data: await blob.arrayBuffer() };
 });
 
 const map = new maplibregl.Map({
@@ -201,8 +290,15 @@ const map = new maplibregl.Map({
       dem: {
         type: 'raster-dem',
         tiles: ['gsidem://{z}/{x}/{y}'],
-        tileSize: 256, maxzoom: 14, encoding: 'mapbox',
-        attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（標高タイル）</a>'
+        tileSize: 256, maxzoom: 17, encoding: 'mapbox',
+        attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（標高タイルDEM1A）</a>'
+      },
+      // 陰影起伏図は同じDEM1Aだが、タイル取得量と変換負荷を抑えるためmaxzoom15
+      demHill: {
+        type: 'raster-dem',
+        tiles: ['gsidem://{z}/{x}/{y}'],
+        tileSize: 256, maxzoom: 15, encoding: 'mapbox',
+        attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（標高タイルDEM1A）</a>'
       },
       pale: {
         type: 'raster',
@@ -228,7 +324,7 @@ const map = new maplibregl.Map({
       { id: 'pale', type: 'raster', source: 'pale' },
       { id: 'photo', type: 'raster', source: 'photo', layout: { visibility: 'none' } },
       {
-        id: 'hillshade', type: 'hillshade', source: 'dem',
+        id: 'hillshade', type: 'hillshade', source: 'demHill',
         paint: {
           'hillshade-exaggeration': 0.55,
           'hillshade-shadow-color': '#3a2f28',
@@ -300,14 +396,16 @@ function popupHtml(title, rows) {
    - 土被り = 管頂深（地表面から管頂まで）
    - 管頂高 = 管底高 + 呼び径(m)、管頂高 + 管頂深 = 地盤高
    - 人孔深 = 地盤高 - 人孔底高（人孔底は最下流管底に一致）
-   表示Z: 地表基準 = その地点のDEM標高 * 地形誇張（地形メッシュと一致させる）
+   表示Z: 地表基準 = その地点のDEM1A標高(+0.17m補正済み) * 地形誇張
           地下の点 = 地表基準 - (地盤高 - その点の標高) * 地下誇張
-   DEM標高と地盤高の差は場所で違う（若狭野付近で約+2.8m、全域中央値+0.54m）。
-   一律補正にすると若狭野以外で管が地形より上に出て宙に浮くため、
-   管端・人孔ごとにDEMタイルを実測して地表基準にする（2026-12-23修正）。
-   DEM取得前・失敗時は全域中央値+0.54mで代用する。
+   DEMはdem1a_png(DEM1A、1mメッシュ)。串刺し検証でDEM1A−地盤高は
+   中央値−0.17mのため+0.17m補正すると地表基準が路面（地盤高）に一致する。
+   管端・人孔ごとにDEM1Aを実測して地表基準にする。提供範囲外・無効値の
+   地点（人孔の約29%）はdem5a(+0.21m補正)→dem_pngの順に代用し、それも
+   取れない場合は地盤高そのものを地表基準にする。
+   （旧dem_pngは地盤高と数mずれる地点が32%あり、管が宙に浮く原因だった）
    地形OFF時は地表を0とし、深さだけを地下誇張で下げる。 */
-const DEM_OFFSET = 0.54; // DEM実測が取れない地点の代用（全域中央値）
+const DEM_OFFSET = 0; // DEM実測が取れない地点の代用（補正済みDEM1A≒地盤高）
 const ORIGIN = [134.442, 34.828];
 const sewer = { pipes: [], manholes: [], pipeExcluded: 0, manholeExcluded: 0 };
 const view = { terrainOn: true, terrainEx: 1.4, underEx: 2, xray: true, pipeOn: true, manholeOn: true };
@@ -322,41 +420,32 @@ function undergroundZ(ground, elev, dem) {
   return surfaceZ(ground, dem) - (ground - elev) * view.underEx;
 }
 
-/* DEMタイル(z14)を地点ごとに実測する。地形メッシュ標高と地表基準を一致させ、
-   管・人孔が地形より上に出ないようにするため。タイルはキャッシュする。 */
-const demTileCache = new Map();
-function demTile(z, x, y) {
-  const key = z + '/' + x + '/' + y;
-  if (!demTileCache.has(key)) {
-    demTileCache.set(key, (async () => {
-      try {
-        const res = await fetch('https://cyberjapandata.gsi.go.jp/xyz/dem_png/' + key + '.png');
-        if (!res.ok) return null;
-        const bmp = await createImageBitmap(await res.blob());
-        const cv = document.createElement('canvas');
-        cv.width = bmp.width; cv.height = bmp.height;
-        const ctx = cv.getContext('2d', { willReadFrequently: true });
-        ctx.drawImage(bmp, 0, 0);
-        return ctx.getImageData(0, 0, bmp.width, bmp.height);
-      } catch (e) { return null; }
-    })());
-  }
-  return demTileCache.get(key);
-}
-async function sampleDem(lon, lat) {
-  const z = 14, n = Math.pow(2, z);
+/* DEM1A(z17)を地点ごとに実測する。地形メッシュ標高と地表基準を一致させ、
+   蓋が路面に乗り、管が地形より上に出ないようにするため。
+   取得不可・無効値の地点はdem5a(z15)→dem_png(z14)の順に代用する。
+   タイル取得は地形描画とキャッシュ・同時取得制限を共有する。 */
+function tilePixel(lon, lat, z) {
+  const n = Math.pow(2, z);
   const xf = (lon + 180) / 360 * n;
   const latRad = lat * Math.PI / 180;
   const yf = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n;
-  const img = await demTile(z, Math.floor(xf), Math.floor(yf));
+  return { x: Math.floor(xf), y: Math.floor(yf), fx: xf % 1, fy: yf % 1 };
+}
+async function sampleDemLayer(layer, z, lon, lat, bias) {
+  const p = tilePixel(lon, lat, z);
+  const img = await loadDemImage(layer, z, p.x, p.y);
   if (!img) return null;
-  const px = Math.min(img.width - 1, Math.floor((xf % 1) * img.width));
-  const py = Math.min(img.height - 1, Math.floor((yf % 1) * img.height));
-  const i = (py * img.width + px) * 4;
-  const r = img.data[i], g = img.data[i + 1], b = img.data[i + 2];
-  if (r === 128 && g === 0 && b === 0) return null; // 無効値
-  const x = r * 65536 + g * 256 + b;
-  return x < 8388608 ? x * 0.01 : (x - 16777216) * 0.01;
+  const px = Math.min(img.width - 1, Math.floor(p.fx * img.width));
+  const py = Math.min(img.height - 1, Math.floor(p.fy * img.height));
+  const h = decodeDemPixel(img.data, (py * img.width + px) * 4);
+  return h == null ? null : h + bias;
+}
+async function sampleDem(lon, lat) {
+  let h = await sampleDemLayer('dem1a_png', 17, lon, lat, DEM1A_BIAS);
+  if (h != null) return h;
+  h = await sampleDemLayer('dem5a_png', 15, lon, lat, DEM5A_BIAS);
+  if (h != null) return h;
+  return sampleDemLayer('dem_png', 14, lon, lat, 0);
 }
 let demAligned = false;
 async function alignToDem() {
