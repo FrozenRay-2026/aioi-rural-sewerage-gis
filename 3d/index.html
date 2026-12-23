@@ -550,15 +550,18 @@ function addCylinder(pos, nor, col, p1, p2, r, sides, color, caps) {
 
 let threeScene = null, capScene = null, pipeMesh = null, manholeMesh = null, capMesh = null;
 let pipeTriMap = [], manholeTriMap = [];
-/* 深度テストは透視ON/OFFによらず常時有効。
-   MapLibreの背景ラスタ・陰影起伏図は幾何学的な深度を書かない
-   (depthModeForSublayer が depthRange をレイヤごとの定数に潰し、
-    3Dレイヤ用の depthRangeFor3D より常に奥の値になる)ため、
-   地下施設を地表より後に描くと深度テスト有効でも地表の上に見える。
-   対策として地下施設レイヤを背景ラスタより前に置き、地表側を
-   後から重ねる: 透視OFFは不透明な地表が地下を覆い、透視ONは
-   半透明な地表越しに地下が見える。建物(fill-extrusion)は幾何学的
-   深度を書くので、地下施設・蓋とも建物との前後は深度で決まる。 */
+/* 深度テストは常時有効だが、地下施設を描く直前に深度バッファだけを
+   クリアする（sewerLayer.render 参照）。理由:
+   terrain有効時、背景・背景ラスタ・陰影起伏図はrender-to-textureで
+   地形メッシュにドレープされ、そのメッシュが幾何学的な深度を書く。
+   地下施設は地表より下にあるため、誇張を下げる（1.0倍・0倍）と
+   地表メッシュの深度に負けて管渠・人孔が消える（2026-12-23指摘）。
+   誇張1.4倍で見えていたのは、斜面の増幅で視線が前景地表をかわす
+   画素が多かったためで、表示Z式自体は誇張によらず地表下で一定。
+   対策: 地下施設レイヤを背景・陰影の後（建物の前）に置き、描画前に
+   深度だけクリアして透視表示する。地下施設同士の前後は深度テストで
+   決まり、建物は後から半透明で重なる。透視OFFでは地下メッシュ自体を
+   非表示にし、深度クリアもしない（蓋だけ残す）。 */
 const sewerMaterial = () => new THREE.MeshLambertMaterial({
   vertexColors: true, side: THREE.DoubleSide,
   depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth
@@ -671,7 +674,7 @@ function makeScene() {
   scene.add(sun);
   return scene;
 }
-function renderThree(layer, scene, gl, matrix) {
+function renderThree(layer, scene, gl, matrix, clearDepth) {
   const mc = maplibregl.MercatorCoordinate.fromLngLat(ORIGIN, 0);
   const sc = mc.meterInMercatorCoordinateUnits();
   // ローカル座標: x=東(m), y=北(m), z=標高(m)。メルカトルは y=南向きのため -sc。
@@ -681,10 +684,18 @@ function renderThree(layer, scene, gl, matrix) {
   layer.projectionMatrix = layer.camera.projectionMatrix;
   const renderer = ensureRenderer(map, gl);
   renderer.resetState(); // MapLibreが変えたGL状態をThree.jsに忘れさせる
+  if (clearDepth) {
+    // 地表メッシュの深度だけを消し、地下施設を透視表示する。
+    // 色は消さないので半透明の背景・陰影の上に管渠・人孔が乗る。
+    gl.clearDepth(1);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+  }
   renderer.render(scene, layer.camera);
 }
-/* 地下施設: 背景ラスタ・陰影・建物より前に描く(理由はsewerMaterialの注記)。
-   renderingMode:'3d' で深度バッファを建物と共有する。 */
+/* 地下施設: 背景・陰影起伏図の後、建物の前に描く。
+   透視ONで地下メッシュが見えるときだけ描画前に深度をクリアし、
+   地形誇張0倍・1.0倍でも地表メッシュに隠れないようにする
+   (理由はsewerMaterialの注記)。透視OFFではクリアしない。 */
 const sewerLayer = {
   id: 'sewer-3d', type: 'custom', renderingMode: '3d',
   onAdd(mapArg, gl) {
@@ -693,10 +704,14 @@ const sewerLayer = {
     ensureRenderer(mapArg, gl);
     buildSewerMeshes();
   },
-  render(gl, matrix) { renderThree(this, threeScene, gl, matrix); }
+  render(gl, matrix) {
+    const clearDepth = view.xray && ((pipeMesh && pipeMesh.visible) || (manholeMesh && manholeMesh.visible));
+    renderThree(this, threeScene, gl, matrix, clearDepth);
+  }
 };
 /* 人孔の蓋: 地表・建物より後に描く。深度テスト有効なので
-   建物の裏や丘の裏の蓋は隠れる。 */
+   建物の裏の蓋は隠れる（透視ONでは地表深度をクリア済みのため
+   丘の裏の蓋も透けて見える場合がある）。 */
 const capLayer = {
   id: 'manhole-caps', type: 'custom', renderingMode: '3d',
   onAdd(mapArg, gl) {
@@ -787,8 +802,8 @@ map.on('load', async () => {
       'fill-extrusion-opacity': 0.95
     }
   });
-  // 地下施設は背景ラスタより前、蓋は建物より後(深度の注記参照)
-  map.addLayer(sewerLayer, 'pale');
+  // 地下施設は背景・陰影起伏図の後で建物の前、蓋は建物より後(深度の注記参照)
+  map.addLayer(sewerLayer, 'buildings');
   map.addLayer(capLayer);
   applyXray();
 
@@ -1018,11 +1033,10 @@ map.on('click', e => {
 function setVis(ids, on) {
   for (const id of ids) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
 }
-/* 透視モード: 地下施設は地表より先に描かれているため、地表（背景・陰影・
-   建物）の不透明度だけで透視を切り替える。深度テストは常時有効で、
-   地下施設同士・建物との前後は深度で決まる(丘の裏の管は手前の管や
-   建物に隠れ、半透明の地表越しにだけ見える)。
-   OFF: 地表・建物が不透明で地下を覆い、人孔の蓋だけ見える。 */
+/* 透視モード: 地下施設は背景・陰影の後に描き、描画前に深度だけ
+   クリアするため、地形誇張0倍・1.0倍でも地表メッシュに隠れない。
+   地下施設同士の前後は深度テストで決まり、建物は後から半透明で重なる。
+   OFF: 地下メッシュ自体を非表示にし、人孔の蓋だけ見える。 */
 function applyXray() {
   const x = view.xray;
   /* 地形ドレープの描画順では不透明地表で地下を確実に覆えないため、
