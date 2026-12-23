@@ -901,6 +901,22 @@ function sewerVisible() { return view.xray || under.elevation >= 8; }
    ベールはカメラが実際に地表より下へ入るまで（仰角0度まで）全開にし、
    地下へ入り切る+8度で消す。 */
 function smooth01(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+/* 地表面メッシュは有限範囲の正方形のため、そのまま描くと縁が直線状の
+   境界として画面を横切り、内側だけ管渠がベールで薄くなる
+   （2026-12-24目視: 画面中央を斜めに横切る緑灰色シート）。
+   頂点属性 aFade（中心1→縁0）で外周を滑らかに消し、境界を作らない。 */
+function edgeFadeMaterial(mat) {
+  mat.onBeforeCompile = shader => {
+    shader.vertexShader = 'attribute float aFade; varying float vFade;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\n vFade = aFade;');
+    shader.fragmentShader = 'varying float vFade;\n' +
+      shader.fragmentShader.replace('#include <color_fragment>',
+        '#include <color_fragment>\n diffuseColor.a *= vFade;');
+  };
+  mat.customProgramCacheKey = () => 'edge-fade';
+  return mat;
+}
 function surfaceVeilFactor() { return 1 - smooth01(under.elevation / 8); }
 function updateSewerVisibility() {
   const show = sewerVisible();
@@ -1948,12 +1964,12 @@ function applyOrbitVisuals() {
     // 透視OFFでも深度だけは書いて建物・蓋の下部を地表下に隠す。
     // 地下視点では消す（裏面メッシュが担う）。
     under.surfaceMesh.visible = surfaceVeilFactor() > 0.01;
-    under.surfaceMesh.material.opacity = (view.xray ? 0.34 : 0.02) * surfaceVeilFactor(); // 管が見える濃さに抑える（0.62では管が消えた、2026-12-23指摘）。真横でも全開、地下へ入り切ってから消す
+    under.surfaceMesh.material.opacity = (view.xray ? 0.22 : 0.02) * surfaceVeilFactor(); // 管が見える濃さに抑える（0.62では管が消えた、2026-12-23指摘。0.34でも有限範囲の縁がシート状に見えたため0.22＋外周フェード、2026-12-24）。真横でも全開、地下へ入り切ってから消す
     under.surfaceMesh.material.depthWrite = surfaceVeilFactor() > 0.5;
   }
   if (under.surfaceWire) {
     under.surfaceWire.visible = view.xray && surfaceVeilFactor() > 0.01;
-    under.surfaceWire.material.opacity = 0.22 * surfaceVeilFactor();
+    under.surfaceWire.material.opacity = 0.12 * surfaceVeilFactor();
   }
   // 地上からの透視では地下施設の色を落として地表面の下にあると読ませ、
   // 地下視点（blend→1）では本来の色に戻す
@@ -1977,7 +1993,10 @@ function applyOrbitVisuals() {
     }
     if (pipeLineMesh) pipeLineMesh.material.opacity = view.xray ? 0.90 : 0.55; // 初期表示のネットワークは中心線が担う。薄いと管渠が見えない（2026-12-23指摘）
     if (under.surfaceSkirt) {
-      under.surfaceSkirt.visible = view.xray && surfaceVeilFactor() > 0.01;
+      // 土断面の壁は真横付近でだけ出す。見下ろし視点では有限範囲の
+      // 南縁の壁が直線状のシート境界に見えるため（2026-12-24目視）
+      under.surfaceSkirt.visible = view.xray && surfaceVeilFactor() > 0.01 &&
+        under.elevation > -25;
       under.surfaceSkirt.material.uniforms.uAlpha.value = 0.30 * surfaceVeilFactor();
     }
   }
@@ -2039,7 +2058,10 @@ let prebuildTimer = 0, prebuilding = false, prebuildQueued = false;
 function desiredExtent() {
   // 地表面メッシュは接地の見え方を決めるため、注視点近くを細かく覆う。
   // 拡大時（距離小）は範囲を狭めて格子間隔を約3〜4mに保つ。
-  return Math.max(90, Math.min(700, under.distance * 0.8));
+  // 初期表示（距離約2,460m・pitch60）では画面下端の地表が注視点の
+  // 約1,030m手前、上端は約3,860m先まで写る。範囲700mでは南縁が
+  // 画面中央を横切ったため広げ、外周は aFade で消して境界を作らない。
+  return Math.max(90, Math.min(1800, under.distance * 1.0));
 }
 function needsPrebuild() {
   if (!threeScene || !under.target) return false;
@@ -2079,7 +2101,7 @@ async function buildUnderSurface() {
       else if (document.getElementById('ckBuildings').checked) under.buildingRetry = true;
     }
     const cx = under.target.x, cy = under.target.y;
-    const extent = desiredExtent(), N = 121; // 格子間隔は拡大時約1.5m、初期表示約12m（地表面の補間差で筒が突き出さない細かさ）
+    const extent = desiredExtent(), N = 121; // 格子間隔は拡大時約1.5m、初期表示約30m（外周フェード付き）（地表面の補間差で筒が突き出さない細かさ）
     const jobs = [];
     for (let iy = 0; iy < N; iy++) {
       for (let ix = 0; ix < N; ix++) {
@@ -2113,6 +2135,14 @@ async function buildUnderSurface() {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    { // 外周フェード（中心付近1、外側38%で0へ）
+      const fade = new Float32Array(N * N);
+      grid.forEach((g, i) => {
+        const r = Math.max(Math.abs(g.x - cx), Math.abs(g.y - cy)) / extent;
+        fade[i] = 1 - smooth01((r - 0.62) / 0.38);
+      });
+      geo.setAttribute('aFade', new THREE.BufferAttribute(fade, 1));
+    }
     geo.setIndex(idx);
     geo.computeVertexNormals();
     // 地表面の面として読めるよう、標高と斜面の向きで色を付ける
@@ -2133,10 +2163,10 @@ async function buildUnderSurface() {
       geo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
     }
     const ground = new THREE.Group();
-    const groundMat = new THREE.MeshLambertMaterial({
+    const groundMat = edgeFadeMaterial(new THREE.MeshLambertMaterial({
       color: 0xd8c9a8, transparent: true, opacity: 0,
       side: THREE.DoubleSide, depthWrite: false
-    });
+    }));
     groundMat.userData.baseOpacity = 0.38;
     const groundMesh = new THREE.Mesh(geo, groundMat);
     groundMesh.frustumCulled = false;
@@ -2175,18 +2205,28 @@ async function buildUnderSurface() {
       under.surfaceSkirt = null;
     }
     if (surfaceScene) {
-      const surfMat = new THREE.MeshLambertMaterial({
-        vertexColors: true, transparent: true, opacity: 0.62,
+      const surfMat = edgeFadeMaterial(new THREE.MeshLambertMaterial({
+        vertexColors: true, transparent: true, opacity: 0.22,
         side: THREE.DoubleSide, depthWrite: true
-      });
+      }));
       under.surfaceMesh = new THREE.Mesh(geo, surfMat);
       under.surfaceMesh.frustumCulled = false;
       surfaceScene.add(under.surfaceMesh);
       // 地表面の縁・面が読めるよう格子線を薄く重ねる（真横視点で
       // 地表面のラインが分かり、地下施設がその下にあると読める）
+      const wireGeo = new THREE.WireframeGeometry(geo);
+      { // 格子線も同じ外周フェード（位置から中心距離で計算）
+        const wp = wireGeo.getAttribute('position');
+        const wf = new Float32Array(wp.count);
+        for (let i = 0; i < wp.count; i++) {
+          const r = Math.max(Math.abs(wp.getX(i) - cx), Math.abs(wp.getY(i) - cy)) / extent;
+          wf[i] = 1 - smooth01((r - 0.62) / 0.38);
+        }
+        wireGeo.setAttribute('aFade', new THREE.BufferAttribute(wf, 1));
+      }
       under.surfaceWire = new THREE.LineSegments(
-        new THREE.WireframeGeometry(geo),
-        new THREE.LineBasicMaterial({ color: 0x6b5a3a, transparent: true, opacity: 0.22, depthWrite: false }));
+        wireGeo,
+        edgeFadeMaterial(new THREE.LineBasicMaterial({ color: 0x6b5a3a, transparent: true, opacity: 0.12, depthWrite: false })));
       under.surfaceWire.frustumCulled = false;
       under.surfaceWire.renderOrder = 2;
       surfaceScene.add(under.surfaceWire);
@@ -2471,13 +2511,22 @@ function animateOrbitElevation(to) {
   cancelAnimationFrame(under.inertiaId);
   cancelAnimationFrame(under.animId);
   const from = under.elevation, started = performance.now(), dur = 900;
+  /* syncMapFromOrbit は pitch を上限80度（仰角-10度）で止めるため、
+     その jumpTo の moveend をオービットへ取り込むと仰角が-10度へ
+     引き戻され、ボタンでは地平線すれすれまでしか傾かなかった
+     （2026-12-24目視）。アニメーション中と終了直後は moveend を
+     無視する（moveend 側でも仰角>-10.5度なら取り込まない）。 */
+  under.animating = true;
+  under.syncingUntil = Date.now() + dur + 600;
   const step = now => {
     const t = Math.min(1, (now - started) / dur);
     const e = t * t * (3 - 2 * t);
     under.elevation = from + (to - from) * e;
+    under.syncingUntil = Date.now() + 600;
     syncMapFromOrbit();
     applyOrbitVisuals();
     if (t < 1) under.animId = requestAnimationFrame(step);
+    else { under.animating = false; under.syncingUntil = Date.now() + 600; }
   };
   under.animId = requestAnimationFrame(step);
 }
@@ -2590,6 +2639,7 @@ document.addEventListener('keydown', e => {
     cancelAnimationFrame(under.inertiaId);
     cancelAnimationFrame(under.animId);
     cancelAnimationFrame(under.zoomAnimId);
+    under.animating = false;
     under.velAz = 0; under.velEl = 0; under.velPanX = 0; under.velPanY = 0;
   }
   const angleOf = pts => Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
@@ -2822,7 +2872,11 @@ document.addEventListener('keydown', e => {
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   // ナビコントロールやキーボードでMapLibre側が動いたらオービットへ取り込む
   map.on('moveend', () => {
-    if (Date.now() < under.syncingUntil || under.pointers.size || under.blend >= 0.5) return;
+    // 仰角>-10.5度はMapLibreのpitch上限80度では表せないため、
+    // その状態のmoveendは自前のsync由来であり取り込まない
+    // （取り込むと仰角が-10度へ戻り地下へ回れなかった。2026-12-24）
+    if (under.animating || under.elevation > -10.5 ||
+        Date.now() < under.syncingUntil || under.pointers.size || under.blend >= 0.5) return;
     initOrbitFromMap();
     applyOrbitVisuals();
     schedulePrebuild();
