@@ -475,11 +475,15 @@ document.getElementById('panelToggle').addEventListener('click', () => document.
    hillshade の影・光の色にアルファを持たせて調整する */
 function applyHillshadeOpacity(v) {
   if (!map.getLayer('hillshade')) return;
-  v = v * (1 - (typeof under !== 'undefined' ? under.blend || 0 : 0)); // 地下へ回るほど薄く
-  const under = document.body.classList.contains('underground');
-  map.setPaintProperty('hillshade', 'hillshade-shadow-color', under ? 'rgba(96,76,56,' + Math.min(1, v * 0.9) + ')' : 'rgba(58,47,40,' + v + ')');
-  map.setPaintProperty('hillshade', 'hillshade-highlight-color', under ? 'rgba(255,246,230,' + (v * 0.6) + ')' : 'rgba(255,255,255,' + (v * 0.85) + ')');
-  map.setPaintProperty('hillshade', 'hillshade-accent-color', under ? 'rgba(148,122,94,' + (v * 0.6) + ')' : 'rgba(107,90,74,' + (v * 0.7) + ')');
+  /* ローカル変数名を under にしないこと。オービット状態のグローバル
+     const under を覆い、宣言前参照（TDZ）で ReferenceError になる。
+     実際に map.on('load') 先頭のこの呼び出しで例外が出て、管渠・人孔の
+     カスタムレイヤ追加まで到達せず全く描画されなかった（2026-12-23）。 */
+  v = v * (1 - (under.blend || 0)); // 地下へ回るほど薄く
+  const xrayMode = document.body.classList.contains('underground');
+  map.setPaintProperty('hillshade', 'hillshade-shadow-color', xrayMode ? 'rgba(96,76,56,' + Math.min(1, v * 0.9) + ')' : 'rgba(58,47,40,' + v + ')');
+  map.setPaintProperty('hillshade', 'hillshade-highlight-color', xrayMode ? 'rgba(255,246,230,' + (v * 0.6) + ')' : 'rgba(255,255,255,' + (v * 0.85) + ')');
+  map.setPaintProperty('hillshade', 'hillshade-accent-color', xrayMode ? 'rgba(148,122,94,' + (v * 0.6) + ')' : 'rgba(107,90,74,' + (v * 0.7) + ')');
 }
 
 const num = v => { const n = parseFloat(v); return isFinite(n) ? n : null; };
@@ -1233,7 +1237,7 @@ async function loadSewerData() {
       + sewer.manholes.length.toLocaleString() + '基を地下に表示中'
       + (sewer.pipeExcluded || sewer.manholeExcluded
         ? '（欠測 管渠' + sewer.pipeExcluded + '区間・人孔' + sewer.manholeExcluded + '基は除外）' : ''));
-    setTimeout(() => setStatus('sewer', null), 8000); // OSM等の完了は待たない
+    setTimeout(() => setStatus('sewer', null), 4000); // 到着後はすぐ消す（OSM等の完了は待たない）
   } else {
     setStatus('sewer', (!pipeOk ? '管渠データの取得に失敗しました。' : '')
       + (!mhOk ? '人孔データの取得に失敗しました。' : '')
