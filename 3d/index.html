@@ -1033,7 +1033,13 @@ function buildSewerMeshes() {
         const dem = pipe.demUp != null && pipe.demDown != null
           ? pipe.demUp + (pipe.demDown - pipe.demUp) * t : (pipe.demUp != null ? pipe.demUp : pipe.demDown);
         const [x, y] = localXY(lon, lat);
-        return new THREE.Vector3(x, y, undergroundZ(ground, invert + pipe.diaM / 2, dem));
+        // 管頂がDEM面（描画地形メッシュ面）より確実に下に来るよう、
+        // 土被りがほぼ0の区間でも管頂を地表基準の0.15m下までに抑える
+        // （地点DEM実測とメッシュ面の差が最大+0.20m表示換算あるため。
+        // 実測では中心付近60区間中1区間だけ管頂がメッシュ面+0.08mだった）
+        const z = Math.min(undergroundZ(ground, invert + pipe.diaM / 2, dem),
+          surfaceZ(ground, dem) - pipe.radius - 0.15);
+        return new THREE.Vector3(x, y, z);
       });
       const ptDepths = pipe.pts.map((_, i) => {
         const t = pipe.cum[i] / pipe.totalLen;
@@ -1125,11 +1131,13 @@ function buildSewerMeshes() {
           pos.push(pt[0], pt[1], pt[2]); nor.push(0, 0, 1);
           col.push(CAP_TOP_COLOR.r, CAP_TOP_COLOR.g, CAP_TOP_COLOR.b); // 蓋上面は鉄色
         }
-        // 蓋の側面を地表下0.08mまで伸ばす。地表面メッシュとの数cm〜
-        // 数十cmの差が拡大時に隙間として見えないよう、側面が地表面を
-        // 貫いて接地して見える形にする（下部は地表面の面に隠れる）。
+        // 蓋の側面を地表下0.4mまで伸ばす。地点DEM実測（1m画素双線形）と
+        // 描画地形メッシュ（z17タイル・頂点間隔約2mの三角形補間）の差は
+        // 実測で表示換算-0.36〜+0.20m（誇張1.4、中心付近40基）あり、
+        // 蓋上面がメッシュ面より上に出る地点でも側面が地表面を貫いて
+        // 隙間を作らないようにする（下部は地表面の面に隠れる）。
         const a = pts[1], b = pts[2];
-        const quad = [a, b, [b[0], b[1], b[2] - 0.08], a, [b[0], b[1], b[2] - 0.08], [a[0], a[1], a[2] - 0.08]];
+        const quad = [a, b, [b[0], b[1], b[2] - 0.4], a, [b[0], b[1], b[2] - 0.4], [a[0], a[1], a[2] - 0.4]];
         for (const pt of quad) {
           pos.push(pt[0], pt[1], pt[2]); nor.push(0, 0, 1);
           col.push(CAP_TOP_COLOR.r, CAP_TOP_COLOR.g, CAP_TOP_COLOR.b);
@@ -1200,8 +1208,25 @@ function makeScene() {
 function renderThree(layer, scene, gl, matrix, clearDepth) {
   const mc = maplibregl.MercatorCoordinate.fromLngLat(ORIGIN, 0);
   const sc = mc.meterInMercatorCoordinateUnits();
+  /* 【浮きの主因・2026-12-23実測】MapLibreの地形メッシュは
+     modelViewProjectionMatrix で z を「標高×誇張 − 中心標高」
+     （transform.elevation = 地図中心のDEM標高×地形誇張）として描くが、
+     カスタムレイヤへ渡る mercatorMatrix にはこの中心標高の引き算が
+     含まれていない（maplibre-gl 4.7.1 _calcMatrices で確認。
+     queryTerrainElevation が「地点標高−transform.elevation」を返すのも
+     同じ理由）。そのため標高そのままのZで描いたThree側の建物・蓋・
+     管・人孔・地表面メッシュは全て、描画される地形面より中心標高ぶん
+     （初期表示: 中心DEM31.64m×誇張1.4＝44.30m、拡大して中心標高
+     3.9mの集落でも5.5m）実際に浮いていた。見え方の問題ではなく
+     幾何学的なずれで、中心標高が高い場所・誇張を上げるほど大きくなる。
+     対策: ローカルZから transform.elevation を差し引いてから
+     メルカトルZへ換算し、地形メッシュと同じ基準に乗せる。
+     地形OFF時は transform.elevation=0 で従来どおり。
+     地下オービット行列はローカル座標そのまま（注視点Z=地表基準）で
+     基準が一致するため、blend補間でも跳ばない。 */
+  const centerElev = (map.transform && map.transform.elevation) || 0;
   // ローカル座標: x=東(m), y=北(m), z=標高(m)。メルカトルは y=南向きのため -sc。
-  const l = new THREE.Matrix4().makeTranslation(mc.x, mc.y, mc.z)
+  const l = new THREE.Matrix4().makeTranslation(mc.x, mc.y, mc.z - centerElev * sc)
     .multiply(new THREE.Matrix4().makeScale(sc, -sc, sc));
   const mapMatrix = new THREE.Matrix4().fromArray(matrix).multiply(l);
   const blend = under.blend || 0;
