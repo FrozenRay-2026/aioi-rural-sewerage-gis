@@ -449,14 +449,29 @@ map.on('load', async () => {
   /* 建物: OpenStreetMapで高さ・階数があるものだけ実値で重ねる */
   setStatus('osm', '建物の高さ（OpenStreetMap）を読み込み中…');
   try {
-    const q = '[out:json][timeout:60];(way["building"](34.76,134.41,34.90,134.49);relation["building"](34.76,134.41,34.90,134.49););out geom;';
-    const res = await fetch('https://overpass-api.de/api/interpreter', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: 'data=' + encodeURIComponent(q)
-    });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
+    const bbox = '(34.76,134.41,34.90,134.49)';
+    const q = '[out:json][timeout:25];('
+      + 'way["building"]["height"]' + bbox + ';way["building"]["building:levels"]' + bbox + ';'
+      + 'relation["building"]["height"]' + bbox + ';relation["building"]["building:levels"]' + bbox + ';'
+      + ');out geom;';
+    let data = null;
+    for (const ep of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter']) {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 30000);
+        const res = await fetch(ep, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: 'data=' + encodeURIComponent(q),
+          signal: ctrl.signal
+        });
+        clearTimeout(timer);
+        if (!res.ok) continue;
+        data = await res.json();
+        break;
+      } catch (e) { /* 次のエンドポイントへ */ }
+    }
+    if (!data) throw new Error('overpass failed');
     const feats = [];
     for (const el of data.elements) {
       const tags = el.tags || {};
