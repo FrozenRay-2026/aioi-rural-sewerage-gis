@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3Dビューワー｜【非公式】あいおい農業集落排水マップ</title>
+<meta name="description" content="相生市農業集落排水の管渠・人孔を、国土地理院DEMの3D地形・陰影起伏図・建物の立体表示の上に発生させる個人運営・非公式の3D地図ビューワーです。データは複製・保存せず公開先を直接参照します。">
+<link rel="canonical" href="https://frozenray-2026.github.io/aioi-rural-sewerage-gis/3d/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="【非公式】あいおい農業集落排水マップ">
+<meta property="og:title" content="3Dビューワー｜【非公式】あいおい農業集落排水マップ">
+<meta property="og:description" content="相生市農業集落排水の管渠・人孔を、DEM 3D地形・陰影起伏図・建物の立体表示の上に発生させる非公式3D地図ビューワーです。">
+<meta property="og:url" content="https://frozenray-2026.github.io/aioi-rural-sewerage-gis/3d/">
+<meta property="og:locale" content="ja_JP">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "3Dビューワー｜【非公式】あいおい農業集落排水マップ", "description": "相生市農業集落排水の管渠・人孔をDEM 3D地形・陰影起伏図・建物の立体表示の上に発生させる非公式3D地図ビューワーです。", "url": "https://frozenray-2026.github.io/aioi-rural-sewerage-gis/3d/", "inLanguage": "ja", "isPartOf": {"@type": "WebSite", "name": "【非公式】あいおい農業集落排水マップ", "url": "https://frozenray-2026.github.io/aioi-rural-sewerage-gis/"}}</script>
+<link rel="preconnect" href="https://www.googletagmanager.com">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-4SHRYDQ8MY"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-4SHRYDQ8MY');
+</script>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;color:#222}
+body{display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 14px;background:#a0001e;color:#fff}
+header h1{margin:0;font-size:19px;line-height:1.25}
+.subtitle{margin:2px 0 0;font-size:12px;opacity:.92}
+header a{color:#fff;font-size:13px;white-space:nowrap}
+#layout{flex:1;display:flex;min-height:0;position:relative}
+#panel{width:292px;flex:0 0 292px;overflow-y:auto;padding:12px 14px;background:#fff;border-right:1px solid #ddd;font-size:13px;z-index:5}
+#panel h2{font-size:14px;margin:16px 0 8px;border-bottom:2px solid #a0001e;padding-bottom:3px}
+#panel section:first-of-type h2{margin-top:2px}
+.notice{background:#fff3f5;border:1px solid #e5a3ae;border-radius:6px;padding:8px;margin:0 0 10px;line-height:1.5}
+#panel label{display:block;padding:3px 0;cursor:pointer}
+#panel input[type=range]{width:100%}
+.slider-row{margin:8px 0}
+.slider-row .val{color:#a0001e;font-weight:700}
+select{width:100%;padding:5px;font-size:13px}
+button{padding:6px 12px;border:1px solid #a0001e;background:#fff;color:#a0001e;border-radius:6px;cursor:pointer;font-size:13px}
+.legend{list-style:none;margin:0;padding:0}
+.legend li{display:flex;align-items:center;gap:8px;padding:3px 0}
+.sw{flex:0 0 26px;height:10px;border-radius:2px}
+.sw.cyl{flex-basis:14px;height:16px;border-radius:50%/22%}
+.about p{line-height:1.55}
+.about a{color:#a0001e}
+main{flex:1;position:relative;min-width:0}
+#map{position:absolute;inset:0}
+#status{position:absolute;left:10px;bottom:34px;z-index:6;max-width:min(440px,calc(100% - 20px));background:rgba(255,255,255,.94);border:1px solid #ccc;border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.5;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+#status:empty{display:none}
+#panelToggle{display:none}
+footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #ddd;color:#444}
+.plant-marker{background:#7a0016;color:#fff;border:2px solid #fff;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 1px 5px rgba(0,0,0,.4);cursor:pointer}
+.maplibregl-popup-content{font-size:12px;line-height:1.55;max-width:300px}
+.maplibregl-popup-content h3{margin:0 0 4px;font-size:13px;color:#a0001e}
+@media (max-width:768px){
+  header h1{font-size:16px}
+  #panelToggle{display:block;border-color:#fff;color:#fff;background:transparent}
+  #panel{position:absolute;left:0;top:0;bottom:0;width:min(84vw,300px);box-shadow:4px 0 18px rgba(0,0,0,.25);transition:transform .25s}
+  body.panel-closed #panel{transform:translateX(-105%)}
+  footer{font-size:10px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>【非公式】あいおい農業集落排水マップ 3Dビューワー</h1>
+    <p class="subtitle">DEM地形・陰影起伏図・建物の上に、管渠と人孔を3Dで発生表示</p>
+  </div>
+  <div>
+    <button id="panelToggle" type="button">レイヤ</button>
+    <a href="../">← 2Dマップへ戻る</a>
+  </div>
+</header>
+<div id="layout">
+  <aside id="panel">
+    <p class="notice"><strong>個人運営・非公式</strong>のサイトです。相生市とは無関係です。管渠・人孔は実際は地下にありますが、この画面では地表の上に立体化して見せています（深さ・太さは誇張表示）。公式の施設情報ではありません。</p>
+    <section>
+      <h2>レイヤ</h2>
+      <label><input type="checkbox" id="ckTerrain" checked> 3D地形（国土地理院DEM）</label>
+      <label><input type="checkbox" id="ckHillshade" checked> 陰影起伏図（半透明）</label>
+      <label><input type="checkbox" id="ckBuildings" checked> 建物（立体）</label>
+      <label><input type="checkbox" id="ckPipe" checked> 管渠（3D）</label>
+      <label><input type="checkbox" id="ckManhole" checked> 人孔（円柱）</label>
+      <label><input type="checkbox" id="ckPlant" checked> 処理場</label>
+      <div class="slider-row">
+        <label for="baseSelect">背景地図</label>
+        <select id="baseSelect">
+          <option value="pale" selected>地理院淡色地図</option>
+          <option value="photo">地理院全国最新写真</option>
+        </select>
+      </div>
+    </section>
+    <section>
+      <h2>立体感の調整</h2>
+      <div class="slider-row">
+        <label for="terrainEx">地形の誇張 <span class="val" id="terrainExVal">1.4倍</span></label>
+        <input type="range" id="terrainEx" min="0" max="3" step="0.1" value="1.4">
+      </div>
+      <div class="slider-row">
+        <label for="hillOpacity">陰影起伏図の不透明度 <span class="val" id="hillOpacityVal">35%</span></label>
+        <input type="range" id="hillOpacity" min="0" max="0.85" step="0.05" value="0.35">
+      </div>
+      <div class="slider-row">
+        <label for="depthEx">人孔の深さ誇張 <span class="val" id="depthExVal">2.5倍</span></label>
+        <input type="range" id="depthEx" min="0.5" max="6" step="0.5" value="2.5">
+      </div>
+      <p><button id="resetView" type="button">若狭野町付近へ戻る</button></p>
+      <p>操作：ドラッグで移動、右ドラッグ（スマホは2本指）で傾き・回転、ホイール／ピンチで拡大縮小。管渠・人孔・建物をクリックすると属性が出ます。</p>
+    </section>
+    <section>
+      <h2>凡例</h2>
+      <ul class="legend">
+        <li><span class="sw" style="background:#d42a1e"></span>管渠（普通管渠。濃いほど管頂深が深い）</li>
+        <li><span class="sw" style="background:#ff7f0e"></span>管渠（圧送管）</li>
+        <li><span class="sw cyl" style="background:#a0001e"></span>人孔（円柱の高さ＝人孔深×誇張）</li>
+        <li><span class="sw cyl" style="background:#ff7f0e"></span>人孔（ポンプ）</li>
+        <li><span class="sw cyl" style="background:#1e6fd4"></span>人孔（吐け口）</li>
+        <li><span class="sw" style="background:#cfd6dd"></span>建物（高さは推定。下記参照）</li>
+        <li><span class="sw" style="background:#8fb7d9"></span>建物（OpenStreetMapに高さ・階数あり）</li>
+      </ul>
+    </section>
+    <section class="about">
+      <h2>出典・高さの扱い</h2>
+      <p>下水データ：相生市農業集落排水図（姫路市・播磨圏域連携中枢都市圏オープンデータカタログ、PDL1.0）。管渠は呼び径・管頂深・上流／下流管底高、人孔は人孔深・地盤高の属性を使い、公開先GeoJSONを直接参照しています（複製・保存なし）。</p>
+      <p>地形・陰影：国土地理院 標高タイル（DEM）から3D地形と陰影起伏図を生成。背景・建物輪郭：地理院タイル（淡色地図・全国最新写真・最適化ベクトルタイル建物）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。</p>
+      <p>管渠の太さは呼び径の約4倍（最小0.8m）、人孔の太さも実寸より大きく誇張しています。地盤高・管底高は測地成果2024ではありません。</p>
+      <p><a href="../">2Dマップ（図式再現版）</a>／<a href="https://city.himeji.gkan.jp/gkan/dataset/aioiruralsewerage" target="_blank" rel="noopener">元データ（カタログ）</a></p>
+    </section>
+  </aside>
+  <main>
+    <div id="map" aria-label="【非公式】相生市農業集落排水 3Dビューワー"></div>
+    <div id="status">読み込み中…</div>
+  </main>
+</div>
+<footer>個人運営・非公式｜相生市とは無関係です｜出典：相生市農業集落排水図（PDL1.0）／地理院タイル／© OpenStreetMap contributors｜データは公開先を直接参照</footer>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+'use strict';
+const BASE = 'https://www.geospatial.jp/ckan/dataset/b0b601cf-70cb-4dcd-be5f-7d1742dd8fc3/resource/';
+const url = (id, file) => BASE + id + '/download/' + file;
+const PIPE_URL = url('5fc0d2f5-6e8b-47de-9cea-bacc7f746715', 'pipe.geojson');
+const MANHOLE_URL = url('9c74d0c3-8b0d-458f-a011-9e31349ebd32', 'manhole.geojson');
+const TREAT_URL = url('50d8b52d-b44a-4d85-8eed-622fc17d4aa2', 'treatplant.geojson');
+const HOME = { center: [134.442, 34.828], zoom: 16.2, pitch: 60, bearing: -18 };
+const statusEl = document.getElementById('status');
+const statusLines = {};
+function setStatus(key, text) {
+  if (text) statusLines[key] = text; else delete statusLines[key];
+  statusEl.innerHTML = Object.values(statusLines).join('<br>');
+}
+
+/* 国土地理院 標高タイル(dem_png) → Terrain-RGB 変換プロトコル */
+maplibregl.addProtocol('gsidem', async (params, abortController) => {
+  const m = params.url.match(/gsidem:\/\/(\d+)\/(\d+)\/(\d+)/);
+  if (!m) throw new Error('bad gsidem url');
+  const tileUrl = 'https://cyberjapandata.gsi.go.jp/xyz/dem_png/' + m[1] + '/' + m[2] + '/' + m[3] + '.png';
+  const res = await fetch(tileUrl, { signal: abortController.signal });
+  if (!res.ok) throw new Error('DEM tile ' + res.status);
+  const blob = await res.blob();
+  const bmp = await createImageBitmap(blob);
+  const c = document.createElement('canvas');
+  c.width = bmp.width; c.height = bmp.height;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(bmp, 0, 0);
+  const img = ctx.getImageData(0, 0, c.width, c.height);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    let h;
+    if (r === 128 && g === 0 && b === 0) h = 0; // 無効値
+    else {
+      const v = r * 65536 + g * 256 + b;
+      h = (v < 8388608 ? v : v - 16777216) * 0.01;
+    }
+    const enc = Math.max(0, Math.round((h + 10000) * 10));
+    d[i] = Math.floor(enc / 65536);
+    d[i + 1] = Math.floor(enc / 256) % 256;
+    d[i + 2] = enc % 256;
+    d[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  const out = await new Promise(resolve => c.toBlob(resolve, 'image/png'));
+  return { data: await out.arrayBuffer() };
+});
+
+const map = new maplibregl.Map({
+  container: 'map',
+  center: HOME.center, zoom: HOME.zoom, pitch: HOME.pitch, bearing: HOME.bearing,
+  maxPitch: 80, maxZoom: 19,
+  attributionControl: { compact: true },
+  style: {
+    version: 8,
+    sources: {
+      dem: {
+        type: 'raster-dem',
+        tiles: ['gsidem://{z}/{x}/{y}'],
+        tileSize: 256, maxzoom: 14, encoding: 'mapbox',
+        attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（標高タイル）</a>'
+      },
+      pale: {
+        type: 'raster',
+        tiles: ['https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png'],
+        tileSize: 256, maxzoom: 18,
+        attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>'
+      },
+      photo: {
+        type: 'raster',
+        tiles: ['https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg'],
+        tileSize: 256, maxzoom: 18,
+        attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>'
+      },
+      gsiBuilding: {
+        type: 'vector',
+        tiles: ['https://cyberjapandata.gsi.go.jp/xyz/optimal_bvmap-v1/{z}/{x}/{y}.pbf'],
+        minzoom: 10, maxzoom: 16,
+        attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（最適化ベクトルタイル）</a>'
+      }
+    },
+    layers: [
+      { id: 'bg', type: 'background', paint: { 'background-color': '#dfe9ef' } },
+      { id: 'pale', type: 'raster', source: 'pale' },
+      { id: 'photo', type: 'raster', source: 'photo', layout: { visibility: 'none' } },
+      {
+        id: 'hillshade', type: 'hillshade', source: 'dem',
+        paint: {
+          'hillshade-exaggeration': 0.55,
+          'hillshade-shadow-color': '#3a2f28',
+          'hillshade-highlight-color': '#ffffff',
+          'hillshade-accent-color': '#6b5a4a',
+          'hillshade-illumination-direction': 315,
+          'hillshade-illumination-anchor': 'map'
+        }
+      }
+    ],
+    sky: {
+      'sky-color': '#8ec9e8', 'horizon-color': '#eef6fb', 'fog-color': '#eef6fb',
+      'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.4,
+      'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 12, 0.4, 16, 0]
+    },
+    terrain: { source: 'dem', exaggeration: 1.4 }
+  }
+});
+map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
+if (window.innerWidth <= 768) document.body.classList.add('panel-closed');
+document.getElementById('panelToggle').addEventListener('click', () => document.body.classList.toggle('panel-closed'));
+
+/* hillshade の半透明化: レイヤ自体に opacity が無いため、背景ラスタ側ではなく
+   hillshade の影・光の色にアルファを持たせて調整する */
+function applyHillshadeOpacity(v) {
+  if (!map.getLayer('hillshade')) return;
+  map.setPaintProperty('hillshade', 'hillshade-shadow-color', 'rgba(58,47,40,' + v + ')');
+  map.setPaintProperty('hillshade', 'hillshade-highlight-color', 'rgba(255,255,255,' + (v * 0.85) + ')');
+  map.setPaintProperty('hillshade', 'hillshade-accent-color', 'rgba(107,90,74,' + (v * 0.7) + ')');
+}
+
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : null; };
+const M_PER_DEG_LAT = 111320;
+function offsetPoint(lon, lat, dxM, dyM) {
+  return [lon + dxM / (M_PER_DEG_LAT * Math.cos(lat * Math.PI / 180)), lat + dyM / M_PER_DEG_LAT];
+}
+/* 線 → 幅のあるリボンポリゴン（管渠の3D化） */
+function ribbon(coords, widthM) {
+  if (coords.length < 2) return null;
+  const left = [], right = [];
+  for (let i = 0; i < coords.length; i++) {
+    const a = coords[Math.max(0, i - 1)], b = coords[Math.min(coords.length - 1, i + 1)];
+    let dx = (b[0] - a[0]) * Math.cos(coords[i][1] * Math.PI / 180), dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy) || 1e-9;
+    dx /= len; dy /= len;
+    left.push(offsetPoint(coords[i][0], coords[i][1], -dy * widthM / 2, dx * widthM / 2));
+    right.push(offsetPoint(coords[i][0], coords[i][1], dy * widthM / 2, -dx * widthM / 2));
+  }
+  const ring = left.concat(right.reverse());
+  ring.push(ring[0]);
+  return ring;
+}
+function circle(lon, lat, radiusM, n) {
+  const ring = [];
+  for (let i = 0; i < (n || 14); i++) {
+    const t = i / (n || 14) * Math.PI * 2;
+    ring.push(offsetPoint(lon, lat, Math.cos(t) * radiusM, Math.sin(t) * radiusM));
+  }
+  ring.push(ring[0]);
+  return ring;
+}
+function depthColor(depth) {
+  // 管頂深 0.5m=明るい赤 → 3m以上=濃い赤
+  const t = Math.max(0, Math.min(1, ((depth == null ? 1.2 : depth) - 0.5) / 2.5));
+  const r = Math.round(238 - 110 * t), g = Math.round(90 - 70 * t), b = Math.round(60 - 40 * t);
+  return 'rgb(' + r + ',' + g + ',' + b + ')';
+}
+async function fetchJsonRetry(urlStr, tries) {
+  let lastErr;
+  for (let i = 0; i < (tries || 3); i++) {
+    try {
+      const res = await fetch(urlStr);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    } catch (e) {
+      lastErr = e;
+      await new Promise(r => setTimeout(r, 800 * (i + 1)));
+    }
+  }
+  throw lastErr;
+}
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function popupHtml(title, rows) {
+  return '<h3>' + esc(title) + '</h3>' + rows.filter(r => r[1] !== '' && r[1] != null)
+    .map(r => esc(r[0]) + '：' + esc(r[1])).join('<br>');
+}
+
+let plantMarkers = [];
+map.on('load', async () => {
+  applyHillshadeOpacity(0.35);
+
+  /* 建物: 地理院ベクトルタイル BldA を推定高さで立体化 */
+  map.addLayer({
+    id: 'buildings', type: 'fill-extrusion', source: 'gsiBuilding', 'source-layer': 'BldA', minzoom: 13,
+    paint: {
+      'fill-extrusion-color': '#cfd6dd',
+      'fill-extrusion-height': ['match', ['to-string', ['get', 'vt_code']],
+        '3102', 12, '3112', 4, '3111', 3, 6],
+      'fill-extrusion-base': 0,
+      'fill-extrusion-opacity': 0.92
+    }
+  });
+  map.addSource('osmBuildings', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({
+    id: 'osm-buildings', type: 'fill-extrusion', source: 'osmBuildings', minzoom: 13,
+    paint: {
+      'fill-extrusion-color': '#8fb7d9',
+      'fill-extrusion-height': ['get', '_h'],
+      'fill-extrusion-base': 0,
+      'fill-extrusion-opacity': 0.95
+    }
+  });
+  map.addSource('pipes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({
+    id: 'pipes', type: 'fill-extrusion', source: 'pipes',
+    paint: {
+      'fill-extrusion-color': ['get', '_color'],
+      'fill-extrusion-height': ['get', '_h'],
+      'fill-extrusion-base': 0,
+      'fill-extrusion-opacity': 0.96
+    }
+  });
+  map.addSource('manholes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({
+    id: 'manholes', type: 'fill-extrusion', source: 'manholes',
+    paint: {
+      'fill-extrusion-color': ['get', '_color'],
+      'fill-extrusion-height': ['*', ['get', '_depth'], 2.5],
+      'fill-extrusion-base': 0,
+      'fill-extrusion-opacity': 0.97
+    }
+  });
+
+  /* 管渠 */
+  setStatus('pipe', '管渠を読み込み中…');
+  try {
+    const gj = await fetchJsonRetry(PIPE_URL);
+    const feats = [];
+    for (const f of gj.features) {
+      const p = f.properties || {};
+      const dia = num(p['呼び径']);
+      const widthM = Math.max(0.8, Math.min(2.5, (dia || 150) / 1000 * 4));
+      const depth = num(p['上流管頂深']);
+      const lines = f.geometry.type === 'MultiLineString' ? f.geometry.coordinates
+        : f.geometry.type === 'LineString' ? [f.geometry.coordinates] : [];
+      for (const line of lines) {
+        const ring = ribbon(line, widthM);
+        if (!ring) continue;
+        feats.push({
+          type: 'Feature',
+          geometry: { type: 'Polygon', coordinates: [ring] },
+          properties: {
+            _color: p['管機能'] === '圧送管' ? '#ff7f0e' : depthColor(depth),
+            _h: 0.9 + widthM * 0.5,
+            '施設番号': p['施設番号'], '管機能': p['管機能'], '呼び径(mm)': p['呼び径'],
+            '上流管頂深(m)': p['上流管頂深'], '下流管頂深(m)': p['下流管頂深'],
+            '上流管底高(m)': p['上流管底高'], '下流管底高(m)': p['下流管底高'],
+            '管材質': p['管材質'], '処理区': p['処理区']
+          }
+        });
+      }
+    }
+    map.getSource('pipes').setData({ type: 'FeatureCollection', features: feats });
+    setStatus('pipe', '管渠 ' + gj.features.length.toLocaleString() + '区間を3D表示中');
+  } catch (e) {
+    setStatus('pipe', '管渠データの取得に失敗しました（公開先に接続できません）。時間をおいて再読み込みしてください。');
+  }
+
+  /* 人孔 */
+  setStatus('manhole', '人孔を読み込み中…');
+  try {
+    const gj = await fetchJsonRetry(MANHOLE_URL);
+    const feats = [];
+    for (const f of gj.features) {
+      const p = f.properties || {};
+      if (p['人孔機能'] === 'ダミー') continue;
+      const [lon, lat] = f.geometry.coordinates;
+      const radiusM = Math.max(0.45, Math.min(1.1, (num(p.sys_size) || 1000) / 1000 * 0.55));
+      const depth = num(p['人孔深']) || 1.5;
+      feats.push({
+        type: 'Feature',
+        geometry: { type: 'Polygon', coordinates: [circle(lon, lat, radiusM)] },
+        properties: {
+          _color: p['人孔機能'] === 'ポンプ' ? '#ff7f0e' : p['人孔機能'] === '吐け口' ? '#1e6fd4' : '#a0001e',
+          _depth: depth,
+          '施設番号': p['施設番号'], '人孔機能': p['人孔機能'], '人孔型式': p['人孔型式'],
+          '人孔深(m)': p['人孔深'], '地盤高(m)': p['地盤高'], 'ポンプ名称': p['ポンプ名称'],
+          '処理区': p['処理区']
+        }
+      });
+    }
+    map.getSource('manholes').setData({ type: 'FeatureCollection', features: feats });
+    setStatus('manhole', '人孔 ' + feats.length.toLocaleString() + '基を円柱表示中（高さ＝人孔深×誇張）');
+  } catch (e) {
+    setStatus('manhole', '人孔データの取得に失敗しました（公開先に接続できません）。時間をおいて再読み込みしてください。');
+  }
+
+  /* 処理場マーカー */
+  try {
+    const gj = await fetchJsonRetry(TREAT_URL);
+    for (const f of gj.features) {
+      const el = document.createElement('div');
+      el.className = 'plant-marker';
+      el.textContent = f.properties['施設名称'] || '処理場';
+      const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+        .setLngLat(f.geometry.coordinates).addTo(map);
+      el.addEventListener('click', () => {
+        new maplibregl.Popup().setLngLat(f.geometry.coordinates)
+          .setHTML(popupHtml(f.properties['施設名称'], [
+            ['設置場所', f.properties['設置場所']],
+            ['処理方式', f.properties['処理方式']],
+            ['計画人口', f.properties['計画人口（人）'] + '人']
+          ])).addTo(map);
+      });
+      plantMarkers.push(marker);
+    }
+  } catch (e) { /* 処理場は補助表示のため失敗しても続行 */ }
+
+  /* 建物: OpenStreetMapで高さ・階数があるものだけ実値で重ねる */
+  setStatus('osm', '建物の高さ（OpenStreetMap）を読み込み中…');
+  try {
+    const q = '[out:json][timeout:60];(way["building"](34.76,134.41,34.90,134.49);relation["building"](34.76,134.41,34.90,134.49););out geom;';
+    const res = await fetch('https://overpass-api.de/api/interpreter', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'data=' + encodeURIComponent(q)
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const feats = [];
+    for (const el of data.elements) {
+      const tags = el.tags || {};
+      let h = num(tags.height);
+      if (h == null && num(tags['building:levels']) != null) h = num(tags['building:levels']) * 3.2;
+      if (h == null || h <= 0) continue;
+      const rings = [];
+      if (el.type === 'way' && el.geometry) rings.push(el.geometry.map(g => [g.lon, g.lat]));
+      if (el.type === 'relation' && el.members) {
+        for (const m of el.members) {
+          if (m.role === 'outer' && m.geometry) rings.push(m.geometry.map(g => [g.lon, g.lat]));
+        }
+      }
+      for (const ring of rings) {
+        if (ring.length < 4) continue;
+        feats.push({
+          type: 'Feature',
+          geometry: { type: 'Polygon', coordinates: [ring] },
+          properties: {
+            _h: h, name: tags.name || '',
+            height: tags.height || '', levels: tags['building:levels'] || ''
+          }
+        });
+      }
+    }
+    map.getSource('osmBuildings').setData({ type: 'FeatureCollection', features: feats });
+    setStatus('osm', feats.length
+      ? 'OpenStreetMapで高さ・階数がある建物 ' + feats.length + '棟を実値で表示中（他は推定高さ）'
+      : null);
+  } catch (e) {
+    setStatus('osm', 'OpenStreetMap建物の取得に失敗しました。建物は地理院タイルの推定高さのみで表示しています。');
+  }
+  setTimeout(() => { setStatus('pipe', null); setStatus('manhole', null); setStatus('osm', null); }, 12000);
+});
+
+/* クリックで属性 */
+map.on('click', e => {
+  const layers = ['manholes', 'pipes', 'osm-buildings', 'buildings'].filter(id => map.getLayer(id));
+  const hits = map.queryRenderedFeatures(e.point, { layers });
+  if (!hits.length) return;
+  const f = hits[0];
+  let html;
+  if (f.layer.id === 'pipes') {
+    html = popupHtml('管渠', Object.entries(f.properties).filter(([k]) => !k.startsWith('_')));
+  } else if (f.layer.id === 'manholes') {
+    html = popupHtml('人孔', Object.entries(f.properties).filter(([k]) => !k.startsWith('_')));
+  } else if (f.layer.id === 'osm-buildings') {
+    html = popupHtml(f.properties.name || '建物（OpenStreetMap）', [
+      ['高さ(m)', f.properties.height], ['階数', f.properties.levels],
+      ['表示高さ(m)', Math.round(f.properties._h * 10) / 10]
+    ]);
+  } else {
+    html = popupHtml('建物（地理院タイル）', [['高さ', '推定（種別による）']]);
+  }
+  new maplibregl.Popup().setLngLat(e.lngLat).setHTML(html).addTo(map);
+});
+map.on('mouseenter', 'pipes', () => map.getCanvas().style.cursor = 'pointer');
+map.on('mouseleave', 'pipes', () => map.getCanvas().style.cursor = '');
+
+/* 操作系 */
+function setVis(ids, on) {
+  for (const id of ids) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+}
+document.getElementById('ckTerrain').addEventListener('change', e => {
+  map.setTerrain(e.target.checked
+    ? { source: 'dem', exaggeration: parseFloat(document.getElementById('terrainEx').value) }
+    : null);
+});
+document.getElementById('ckHillshade').addEventListener('change', e => setVis(['hillshade'], e.target.checked));
+document.getElementById('ckBuildings').addEventListener('change', e => setVis(['buildings', 'osm-buildings'], e.target.checked));
+document.getElementById('ckPipe').addEventListener('change', e => setVis(['pipes'], e.target.checked));
+document.getElementById('ckManhole').addEventListener('change', e => setVis(['manholes'], e.target.checked));
+document.getElementById('ckPlant').addEventListener('change', e => {
+  for (const m of plantMarkers) m.getElement().style.display = e.target.checked ? '' : 'none';
+});
+document.getElementById('baseSelect').addEventListener('change', e => {
+  setVis(['pale'], e.target.value === 'pale');
+  setVis(['photo'], e.target.value === 'photo');
+});
+document.getElementById('terrainEx').addEventListener('input', e => {
+  document.getElementById('terrainExVal').textContent = e.target.value + '倍';
+  if (document.getElementById('ckTerrain').checked) {
+    map.setTerrain({ source: 'dem', exaggeration: parseFloat(e.target.value) });
+  }
+});
+document.getElementById('hillOpacity').addEventListener('input', e => {
+  document.getElementById('hillOpacityVal').textContent = Math.round(e.target.value * 100) + '%';
+  applyHillshadeOpacity(parseFloat(e.target.value));
+});
+document.getElementById('depthEx').addEventListener('input', e => {
+  document.getElementById('depthExVal').textContent = e.target.value + '倍';
+  if (map.getLayer('manholes')) {
+    map.setPaintProperty('manholes', 'fill-extrusion-height', ['*', ['get', '_depth'], parseFloat(e.target.value)]);
+  }
+});
+document.getElementById('resetView').addEventListener('click', () => map.flyTo(HOME));
+</script>
+</body>
+</html>
