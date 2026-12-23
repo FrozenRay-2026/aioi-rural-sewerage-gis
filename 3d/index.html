@@ -447,6 +447,8 @@ function buildSewerMeshes() {
     capMesh.frustumCulled = false;
     capScene.add(capMesh);
   }
+  if (pipeMesh) pipeMesh.visible = view.xray && view.pipeOn;
+  if (manholeMesh) manholeMesh.visible = view.xray && view.manholeOn;
   map.triggerRepaint();
 }
 
@@ -807,6 +809,10 @@ function setVis(ids, on) {
    OFF: 地表・建物が不透明で地下を覆い、人孔の蓋だけ見える。 */
 function applyXray() {
   const x = view.xray;
+  /* 地形ドレープの描画順では不透明地表で地下を確実に覆えないため、
+     透視OFFでは地下メッシュ自体を描かない（蓋だけ残す）。 */
+  if (pipeMesh) pipeMesh.visible = x && view.pipeOn;
+  if (manholeMesh) manholeMesh.visible = x && view.manholeOn;
   for (const id of ['pale', 'photo']) {
     if (map.getLayer(id)) map.setPaintProperty(id, 'raster-opacity', x ? 0.38 : 1);
   }
