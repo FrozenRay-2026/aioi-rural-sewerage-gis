@@ -565,7 +565,7 @@ function manholeOutline(shape, r, angleDeg) {
   if (shape === 'line') return [pt(-r, -r * 0.08), pt(r, -r * 0.08), pt(r, r * 0.08), pt(-r, r * 0.08)];
   return gon(24);
 }
-function addPrism(pos, nor, col, outline, x, y, zBot, zTop, color, colorBot, capColor, topSlope) {
+function addPrism(pos, nor, col, outline, x, y, zBot, zTop, color, colorBot, capColor, topSlope, dep) {
   // 外形をそのまま上下に伸ばした角柱（側面は平面法線、上下は扇形分割）
   let tris = 0;
   // 側面は上端=color、下端=colorBot（深いほど暗い）のグラデーション。
@@ -575,6 +575,7 @@ function addPrism(pos, nor, col, outline, x, y, zBot, zTop, color, colorBot, cap
     for (const [pt, colr] of [[a, ca], [b, cb], [c, cc]]) {
       pos.push(pt[0], pt[1], pt[2]); nor.push(n[0], n[1], n[2]);
       col.push(colr.r, colr.g, colr.b);
+      if (dep) dep.push(Math.max(0, zTop + 0.06 - pt[2])); // 地表面からの表示深さ
     }
     tris++;
   };
@@ -675,7 +676,7 @@ const view = { terrainOn: true, terrainEx: 1.4, underEx: 2, xray: true, pipeOn: 
 const under = {
   active: false, blend: 0, target: null, targetDem: null, surfaceZ: 0,
   centerXY: [0, 0], extent: 400, azimuth: 162, elevation: -30, distance: 2000,
-  group: null, groundMesh: null, surfaceMesh: null, surfaceWire: null, buildingMesh: null, aboveBuildingMesh: null,
+  group: null, groundMesh: null, surfaceMesh: null, surfaceWire: null, surfaceSkirt: null, buildingMesh: null, aboveBuildingMesh: null,
   buildingFeats: [], buildingDemCache: new Map(),
   ready: false, surfaceCenter: null, terrainKey: '',
   pointers: new Map(), velAz: 0, velEl: 0, inertiaId: 0, animId: 0,
@@ -823,7 +824,7 @@ async function alignToDem() {
 }
 
 /* 円筒（p1→p2、半径r）を三角形列に追加。色は頂点カラー。 */
-function addCylinder(pos, nor, col, p1, p2, r, sides, color, caps, color2) {
+function addCylinder(pos, nor, col, p1, p2, r, sides, color, caps, color2, dep, dep1, dep2) {
   const axis = new THREE.Vector3().subVectors(p2, p1);
   const len = axis.length();
   if (len < 1e-6) return 0;
@@ -845,20 +846,21 @@ function addCylinder(pos, nor, col, p1, p2, r, sides, color, caps, color2) {
   // color2 を渡すと p1側=color、p2側=color2 のグラデーションになる
   // （人孔は蓋側を明るく、底側を暗くして地中へ沈む表現にする）
   const cA = color, cB = color2 || color;
-  const tri = (a, b, c, na, nb, nc, ca, cb, cc) => {
-    [[a, na, ca], [b, nb, cb], [c, nc, cc]].forEach(([pt, n, colr]) => {
+  const tri = (a, b, c, na, nb, nc, ca, cb, cc, da, db, dc) => {
+    [[a, na, ca, da], [b, nb, cb, db], [c, nc, cc, dc]].forEach(([pt, n, colr, d]) => {
       pos.push(pt.x, pt.y, pt.z); nor.push(n.x, n.y, n.z); col.push(colr.r, colr.g, colr.b);
+      if (dep) dep.push(Math.max(0, d || 0));
     });
     tris++;
   };
   for (let i = 0; i < sides; i++) {
     const j = (i + 1) % sides;
-    tri(A[i].p, B[i].p, B[j].p, A[i].n, B[i].n, B[j].n, cA, cB, cB);
-    tri(A[i].p, B[j].p, A[j].p, A[i].n, B[j].n, A[j].n, cA, cB, cA);
+    tri(A[i].p, B[i].p, B[j].p, A[i].n, B[i].n, B[j].n, cA, cB, cB, dep1, dep2, dep2);
+    tri(A[i].p, B[j].p, A[j].p, A[i].n, B[j].n, A[j].n, cA, cB, cA, dep1, dep2, dep1);
     if (caps) {
       const nTop = axis.clone(), nBot = axis.clone().negate();
-      tri(p2, B[i].p, B[j].p, nTop, nTop, nTop, cB, cB, cB);
-      tri(p1, A[j].p, A[i].p, nBot, nBot, nBot, cA, cA, cA);
+      tri(p2, B[i].p, B[j].p, nTop, nTop, nTop, cB, cB, cB, dep2, dep2, dep2);
+      tri(p1, A[j].p, A[i].p, nBot, nBot, nBot, cA, cA, cA, dep1, dep1, dep1);
     }
   }
   return tris;
@@ -890,7 +892,14 @@ function shadowMaterial(opacity) {
    以前は blend>0.02（仰角-12度付近から）で表示していたため、透視OFFでも
    地平線寄りの地上視点で暗赤色の中心線が残って見えた（2026-12-23実画面）。
    蓋上面（capMesh）は地表面のものなので判定に含めず常に表示する。 */
-function sewerVisible() { return view.xray || under.elevation > 0; }
+function sewerVisible() { return view.xray || under.elevation >= 8; }
+/* 地表面ベールの強さ。blend（-12〜+8度）は背景図のフェード用で、
+   真横（仰角0度付近）では既に0.65まで進むため、これで地表面メッシュや
+   地下施設の減衰を決めると真横視点でベールが消え筒が杭に見えた。
+   ベールはカメラが実際に地表より下へ入るまで（仰角0度まで）全開にし、
+   地下へ入り切る+8度で消す。 */
+function smooth01(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+function surfaceVeilFactor() { return 1 - smooth01(under.elevation / 8); }
 function updateSewerVisibility() {
   const show = sewerVisible();
   if (pipeMesh) pipeMesh.visible = show && view.pipeOn;
@@ -915,6 +924,54 @@ const sewerMaterial = () => new THREE.MeshLambertMaterial({
   vertexColors: true, side: THREE.DoubleSide,
   depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth
 });
+/* 地下施設専用シェーダ（杭化の根本対策）。
+   地表面メッシュは有限範囲のため、前景の筒・管は視線がメッシュの
+   手前で地表を貫き、面で覆えない画素が必ず残る。そこで地下施設自体を
+   「土越しに見える」描画にする: 地上からの透視（uGhost=1）では
+   半透明化・彩度低下・土色への寄せ・輪郭（視線と法線が直交する縁）の
+   フェード・地表面直下のフェードを掛け、くっきりした立体として
+   地表より上に立って見えないようにする。地下視点（uGhost=0）では
+   不透明の本来の色に戻る。aDepth は地表面からの表示深さ(m)。 */
+const sewerUniforms = {
+  uGhost: { value: 1 }, uUnder: { value: 0 },
+  uCamPos: { value: new THREE.Vector3(0, 0, 1000) },
+  uFogColor: { value: new THREE.Color(0xe8eef2) },
+  uFogNear: { value: 1e7 }, uFogFar: { value: 2e7 }
+};
+const undergroundMaterial = () => new THREE.ShaderMaterial({
+  uniforms: sewerUniforms, side: THREE.DoubleSide, transparent: true,
+  depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth,
+  vertexShader: `
+    attribute float aDepth;
+    varying vec3 vColor; varying vec3 vNormal; varying vec3 vWorld; varying float vDepth;
+    void main() {
+      vColor = color; vNormal = normal; vWorld = position; vDepth = aDepth;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }`,
+  fragmentShader: `
+    uniform float uGhost; uniform float uUnder; uniform vec3 uCamPos;
+    uniform vec3 uFogColor; uniform float uFogNear; uniform float uFogFar;
+    varying vec3 vColor; varying vec3 vNormal; varying vec3 vWorld; varying float vDepth;
+    void main() {
+      vec3 n = normalize(vNormal);
+      float diff = max(dot(n, normalize(vec3(-0.45, 0.75, 1.0))), 0.0);
+      float underDiff = max(dot(n, normalize(vec3(0.3, 0.5, -1.0))), 0.0) * uUnder;
+      vec3 col = vColor * (0.66 + 0.52 * diff + 0.45 * underDiff);
+      vec3 earth = vec3(0.46, 0.39, 0.31);
+      float grey = dot(col, vec3(0.299, 0.587, 0.114));
+      col = mix(col, mix(vec3(grey), earth, 0.55) * 0.82, uGhost * 0.58);
+      col = mix(col, earth * 0.72, uGhost * clamp(vDepth / 14.0, 0.0, 0.38));
+      vec3 viewDir = normalize(uCamPos - vWorld);
+      float ndv = abs(dot(n, viewDir));
+      float edge = mix(0.30, 1.0, pow(ndv, 0.65));
+      float nearFade = mix(0.45, 1.0, smoothstep(0.0, 0.6, vDepth));
+      float alpha = mix(1.0, 0.68 * edge * nearFade, uGhost);
+      float fogF = smoothstep(uFogNear, uFogFar, distance(uCamPos, vWorld));
+      col = mix(col, uFogColor, fogF);
+      gl_FragColor = vec4(col, alpha);
+    }`,
+  vertexColors: true
+});
 function buildSewerMeshes() {
   if (!threeScene && !capScene) return;
   for (const [scene, m] of [[threeScene, pipeMesh], [threeScene, pipeLineMesh], [threeScene, manholeMesh], [capScene, capMesh], [capScene, capShadowMesh]]) {
@@ -922,7 +979,7 @@ function buildSewerMeshes() {
   }
   pipeMesh = pipeLineMesh = manholeMesh = capMesh = capShadowMesh = null; pipeTriMap = []; manholeTriMap = [];
   if (threeScene && view.pipeOn && sewer.pipes.length) {
-    const pos = [], nor = [], col = [];
+    const pos = [], nor = [], col = [], dep = [];
     const linePos = [], lineCol = [];
     let triCount = 0;
     sewer.pipes.forEach((pipe, idx) => {
@@ -944,12 +1001,18 @@ function buildSewerMeshes() {
         const [x, y] = localXY(lon, lat);
         return new THREE.Vector3(x, y, undergroundZ(ground, invert + pipe.diaM / 2, dem));
       });
+      const ptDepths = pipe.pts.map((_, i) => {
+        const t = pipe.cum[i] / pipe.totalLen;
+        const invert = pipe.upInvert + (pipe.downInvert - pipe.upInvert) * t;
+        const ground = pipe.upGround + (pipe.downGround - pipe.upGround) * t;
+        return Math.max(0, (ground - (invert + pipe.diaM / 2)) * depthScaleFactor());
+      });
       for (let i = 0; i + 1 < pts.length; i++) {
         // 実寸半径（呼び径/2、管厚があれば外径/2）。中心線の地表からの
         // 深さは（土被り＋呼び径/2）×深さ倍率（倍率≧1、土被り≧0）なので、
         // 管頂が地表を超えることはない。溝影・発光の太い筒は実寸管を
         // 覆ってしまうため廃止した（2026-12-23 実寸化）。
-        triCount += addCylinder(pos, nor, col, pts[i], pts[i + 1], pipe.radius, 8, ptColors[i], false, ptColors[i + 1]);
+        triCount += addCylinder(pos, nor, col, pts[i], pts[i + 1], pipe.radius, 8, ptColors[i], false, ptColors[i + 1], dep, ptDepths[i], ptDepths[i + 1]);
         linePos.push(pts[i].x, pts[i].y, pts[i].z, pts[i + 1].x, pts[i + 1].y, pts[i + 1].z);
         lineCol.push(ptColors[i].r, ptColors[i].g, ptColors[i].b,
                      ptColors[i + 1].r, ptColors[i + 1].g, ptColors[i + 1].b);
@@ -960,7 +1023,8 @@ function buildSewerMeshes() {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    pipeMesh = new THREE.Mesh(g, sewerMaterial());
+    g.setAttribute('aDepth', new THREE.Float32BufferAttribute(dep, 1));
+    pipeMesh = new THREE.Mesh(g, undergroundMaterial());
     pipeMesh.frustumCulled = false;
     threeScene.add(pipeMesh);
     /* 実寸管（150mm）は初期ズーム16.2で約0.09pxしかなく見えない。
@@ -979,7 +1043,7 @@ function buildSewerMeshes() {
     threeScene.add(pipeLineMesh);
   }
   if (threeScene && view.manholeOn && sewer.manholes.length) {
-    const pos = [], nor = [], col = [];
+    const pos = [], nor = [], col = [], dep = [];
     let triCount = 0;
     sewer.manholes.forEach((mh, idx) => {
       const start = triCount;
@@ -993,14 +1057,15 @@ function buildSewerMeshes() {
       const mhBot = darkenByDepth(mh.color, mh.depth + 0.8);
       const slope = view.terrainOn
         ? [(mh.demGx || 0) * view.terrainEx, (mh.demGy || 0) * view.terrainEx] : [0, 0];
-      triCount += addPrism(pos, nor, col, manholeOutline(mh.shape, mh.radius, mh.angle), x, y, zBot, zTop, mhTop, mhBot, CAP_TOP_COLOR, slope);
+      triCount += addPrism(pos, nor, col, manholeOutline(mh.shape, mh.radius, mh.angle), x, y, zBot, zTop, mhTop, mhBot, CAP_TOP_COLOR, slope, dep);
       manholeTriMap.push({ start, end: triCount, index: idx });
     });
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    manholeMesh = new THREE.Mesh(g, sewerMaterial());
+    g.setAttribute('aDepth', new THREE.Float32BufferAttribute(dep, 1));
+    manholeMesh = new THREE.Mesh(g, undergroundMaterial());
     manholeMesh.frustumCulled = false;
     threeScene.add(manholeMesh);
   }
@@ -1026,11 +1091,11 @@ function buildSewerMeshes() {
           pos.push(pt[0], pt[1], pt[2]); nor.push(0, 0, 1);
           col.push(CAP_TOP_COLOR.r, CAP_TOP_COLOR.g, CAP_TOP_COLOR.b); // 蓋上面は鉄色
         }
-        // 蓋の側面を地表下0.18mまで伸ばす。地表面メッシュとの数cm〜
+        // 蓋の側面を地表下0.08mまで伸ばす。地表面メッシュとの数cm〜
         // 数十cmの差が拡大時に隙間として見えないよう、側面が地表面を
         // 貫いて接地して見える形にする（下部は地表面の面に隠れる）。
         const a = pts[1], b = pts[2];
-        const quad = [a, b, [b[0], b[1], b[2] - 0.18], a, [b[0], b[1], b[2] - 0.18], [a[0], a[1], a[2] - 0.18]];
+        const quad = [a, b, [b[0], b[1], b[2] - 0.08], a, [b[0], b[1], b[2] - 0.08], [a[0], a[1], a[2] - 0.08]];
         for (const pt of quad) {
           pos.push(pt[0], pt[1], pt[2]); nor.push(0, 0, 1);
           col.push(CAP_TOP_COLOR.r, CAP_TOP_COLOR.g, CAP_TOP_COLOR.b);
@@ -1777,10 +1842,12 @@ function applyOrbitVisuals() {
      見えたため。2026-12-23調査）。 */
   updateSewerVisibility();
   if (under.group) {
-    under.group.visible = under.blend > 0.01;
+    // 透視OFFでは地下へ入り切るまで裏面・基礎も出さない（蓋だけ残す）
+    const groupFactor = view.xray ? under.blend : smooth01(under.elevation / 8);
+    under.group.visible = groupFactor > 0.01;
     under.group.traverse(o => {
       if (o.material && o.material.userData.baseOpacity != null) {
-        o.material.opacity = o.material.userData.baseOpacity * under.blend;
+        o.material.opacity = o.material.userData.baseOpacity * groupFactor;
       }
     });
     if (under.buildingMesh) {
@@ -1789,7 +1856,7 @@ function applyOrbitVisuals() {
   }
   if (under.aboveBuildingMesh) {
     // 地上側の建物プリズム。地下へ回るほど薄くなり、基礎プリズムへ交代する
-    const op = (view.xray ? 0.88 : 1) * (1 - under.blend); // 建物はほぼ不透明にし、地表面の面の上に接地して見せる
+    const op = (view.xray ? 0.88 : 1) * (1 - smooth01((under.elevation + 2) / 10)); // 真横でも建物は不透明のまま地表面に接地して見せ、地下へ入るにつれ基礎へ交代
     under.aboveBuildingMesh.visible =
       document.getElementById('ckBuildings').checked && op > 0.01;
     under.aboveBuildingMesh.material.opacity = op;
@@ -1797,33 +1864,42 @@ function applyOrbitVisuals() {
   }
   // 接地影は地上側だけ。地下へ回るほど薄くし、裏面では邪魔にしない
   if (capShadowMesh) {
-    capShadowMesh.visible = document.getElementById('ckManhole').checked && under.blend < 0.99;
-    capShadowMesh.material.opacity = CAP_SHADOW_OPACITY * (1 - under.blend);
+    capShadowMesh.visible = document.getElementById('ckManhole').checked && surfaceVeilFactor() > 0.01;
+    capShadowMesh.material.opacity = CAP_SHADOW_OPACITY * surfaceVeilFactor();
   }
   if (buildingShadowMesh) {
-    buildingShadowMesh.visible = document.getElementById('ckBuildings').checked && under.blend < 0.99;
-    buildingShadowMesh.material.opacity = BUILDING_SHADOW_OPACITY * (1 - under.blend);
+    buildingShadowMesh.visible = document.getElementById('ckBuildings').checked && surfaceVeilFactor() > 0.01;
+    buildingShadowMesh.material.opacity = BUILDING_SHADOW_OPACITY * surfaceVeilFactor();
   }
   if (under.surfaceMesh) {
     // 透視ONでは半透明の地表面で地下施設を覆い、地下にあると読ませる。
     // 透視OFFでも深度だけは書いて建物・蓋の下部を地表下に隠す。
     // 地下視点では消す（裏面メッシュが担う）。
-    under.surfaceMesh.visible = under.blend < 0.99;
-    under.surfaceMesh.material.opacity = (view.xray ? 0.62 : 0.02) * (1 - under.blend); // 透視時は地表面の面で地下施設をしっかり覆い、地下にあると読ませる
-    under.surfaceMesh.material.depthWrite = under.blend < 0.5;
+    under.surfaceMesh.visible = surfaceVeilFactor() > 0.01;
+    under.surfaceMesh.material.opacity = (view.xray ? 0.62 : 0.02) * surfaceVeilFactor(); // 真横でもベールを全開に保ち、地下へ入り切ってから消す
+    under.surfaceMesh.material.depthWrite = surfaceVeilFactor() > 0.5;
   }
   if (under.surfaceWire) {
-    under.surfaceWire.visible = view.xray && under.blend < 0.99;
-    under.surfaceWire.material.opacity = 0.22 * (1 - under.blend);
+    under.surfaceWire.visible = view.xray && surfaceVeilFactor() > 0.01;
+    under.surfaceWire.material.opacity = 0.22 * surfaceVeilFactor();
   }
   // 地上からの透視では地下施設の色を落として地表面の下にあると読ませ、
   // 地下視点（blend→1）では本来の色に戻す
   {
-    const mute = view.xray ? 0.58 + 0.42 * under.blend : 1;
-    for (const m of [pipeMesh, manholeMesh]) {
-      if (m) m.material.color.setRGB(mute, mute, mute * 1.04);
+    // 地上からの透視では地下施設を土越しのゴースト描画にし（シェーダ）、
+    // 地下へ入り切ると本来の色・不透明に戻す。中心線も真横で濃くしない。
+    sewerUniforms.uGhost.value = view.xray ? surfaceVeilFactor() : 0;
+    sewerUniforms.uUnder.value = under.blend;
+    if (under.target) sewerUniforms.uCamPos.value.copy(underCameraPos());
+    if (under.blend > 0.02) {
+      sewerUniforms.uFogNear.value = under.distance * 2.2;
+      sewerUniforms.uFogFar.value = under.distance * 7;
+    } else { sewerUniforms.uFogNear.value = 1e7; sewerUniforms.uFogFar.value = 2e7; }
+    if (pipeLineMesh) pipeLineMesh.material.opacity = view.xray ? 0.34 + 0.21 * (1 - surfaceVeilFactor()) : 0.55;
+    if (under.surfaceSkirt) {
+      under.surfaceSkirt.visible = view.xray && surfaceVeilFactor() > 0.01;
+      under.surfaceSkirt.material.uniforms.uAlpha.value = 0.30 * surfaceVeilFactor();
     }
-    if (pipeLineMesh) pipeLineMesh.material.opacity = 0.38 + 0.17 * under.blend;
   }
   for (const scene of [threeScene, capScene, surfaceScene]) {
     if (scene && scene.userData.underLight) scene.userData.underLight.intensity = 0.55 * under.blend;
@@ -2013,6 +2089,11 @@ async function buildUnderSurface() {
       under.surfaceWire.geometry.dispose(); under.surfaceWire.material.dispose();
       under.surfaceWire = null;
     }
+    if (under.surfaceSkirt) {
+      if (surfaceScene) surfaceScene.remove(under.surfaceSkirt);
+      under.surfaceSkirt.geometry.dispose(); under.surfaceSkirt.material.dispose();
+      under.surfaceSkirt = null;
+    }
     if (surfaceScene) {
       const surfMat = new THREE.MeshLambertMaterial({
         vertexColors: true, transparent: true, opacity: 0.62,
@@ -2027,8 +2108,43 @@ async function buildUnderSurface() {
         new THREE.WireframeGeometry(geo),
         new THREE.LineBasicMaterial({ color: 0x6b5a3a, transparent: true, opacity: 0.22, depthWrite: false }));
       under.surfaceWire.frustumCulled = false;
-      under.surfaceWire.renderOrder = 1;
+      under.surfaceWire.renderOrder = 2;
       surfaceScene.add(under.surfaceWire);
+      /* 土の断面（地表面メッシュの周囲を下へ伸ばした半透明の壁）。
+         真横視点で地表面の下に土の層があると読ませ、前景の筒・管が
+         地表より上に立って見えるのを防ぐ。濃さは上端で最大、下端で0。 */
+      const skirtDepth = Math.max(6, Math.min(20, 4 * depthScaleFactor()));
+      const spos = [], salpha = [];
+      const edgePt = (ix, iy) => {
+        const i = iy * N + ix;
+        return [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+      };
+      const skirtQuad = (a, b) => {
+        const a2 = [a[0], a[1], a[2] - skirtDepth], b2 = [b[0], b[1], b[2] - skirtDepth];
+        for (const [pt, al] of [[a, 1], [b, 1], [b2, 0], [a, 1], [b2, 0], [a2, 0]]) {
+          spos.push(pt[0], pt[1], pt[2]); salpha.push(al);
+        }
+      };
+      for (let i = 0; i + 1 < N; i++) {
+        skirtQuad(edgePt(i, 0), edgePt(i + 1, 0));
+        skirtQuad(edgePt(i + 1, N - 1), edgePt(i, N - 1));
+        skirtQuad(edgePt(0, i + 1), edgePt(0, i));
+        skirtQuad(edgePt(N - 1, i), edgePt(N - 1, i + 1));
+      }
+      const sg = new THREE.BufferGeometry();
+      sg.setAttribute('position', new THREE.Float32BufferAttribute(spos, 3));
+      sg.setAttribute('aAlpha', new THREE.Float32BufferAttribute(salpha, 1));
+      under.surfaceSkirt = new THREE.Mesh(sg, new THREE.ShaderMaterial({
+        uniforms: { uAlpha: { value: 0.30 } },
+        transparent: true, side: THREE.DoubleSide, depthTest: true, depthWrite: false,
+        vertexShader: `attribute float aAlpha; varying float vA;
+          void main() { vA = aAlpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `uniform float uAlpha; varying float vA;
+          void main() { gl_FragColor = vec4(vec3(0.42, 0.35, 0.26), uAlpha * vA); }`
+      }));
+      under.surfaceSkirt.frustumCulled = false;
+      under.surfaceSkirt.renderOrder = 1;
+      surfaceScene.add(under.surfaceSkirt);
     }
     /* 地形裏面ができたらreadyにする。建物プリズム（最大3,500棟の
        DEM実測）はこの後も背景で続け、終わるまで「準備中」扱いに
