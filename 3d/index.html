@@ -60,8 +60,8 @@ main{flex:1;position:relative;min-width:0}
     radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0) 55%, rgba(70,52,34,.10) 100%),
     linear-gradient(rgba(120,92,60,.03), rgba(70,52,34,.06));}
 body.underground #undergroundTint{opacity:1}
-/* 深度スケール（土被り）: 地表0mから深いほど濃い色になる凡例を
-   地図上に常時出し、地下の深さ感を補う。透視ONのときだけ表示。 */
+/* 深度スケール（土被り）: 地表0mから深いほど暗い色になる凡例を
+   地図上に出し、地下の深さ感を補う。管が見えるとき（透視ONまたは地下側）に表示。 */
 #depthScale{position:absolute;right:10px;top:96px;z-index:6;display:none;
   background:rgba(255,252,246,.92);color:#3a3128;border:1px solid rgba(90,70,50,.35);
   border-radius:8px;padding:8px 10px;font-size:11px;line-height:1.5;pointer-events:none}
@@ -152,9 +152,9 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
     <section>
       <h2>凡例</h2>
       <ul class="legend">
-        <li><span class="sw" style="background:linear-gradient(90deg,#f67a40,#3e080e)"></span>管渠（普通管渠。土被り＝管頂深が深いほど暗い。太さは呼び径の実寸、細い管は中心線も表示）</li>
-        <li><span class="sw" style="background:linear-gradient(90deg,#ff7f0e,#522806)"></span>管渠（圧送管。深いほど暗い橙。太さは呼び径の実寸）</li>
-        <li><span class="sw cyl" style="background:linear-gradient(180deg,#1f77b4,#0a2a40)"></span>人孔（通常。青。人孔深が大きいほど・筒の下部ほど暗い。大きさ・形状は型式とsys_sizeの実寸。蓋＝地盤高、下端＝人孔底高）</li>
+        <li><span class="sw" style="background:linear-gradient(90deg,#f67a40,#3e080e)"></span>管渠（普通管渠。土被り＝管頂深が深いほど暗い。太さは呼び径の実寸、中心線も表示）</li>
+        <li><span class="sw" style="background:linear-gradient(90deg,#ff7f0e,#522904)"></span>管渠（圧送管。深いほど暗い橙。太さは呼び径の実寸、中心線も表示）</li>
+        <li><span class="sw cyl" style="background:linear-gradient(180deg,#1f77b4,#0a263a)"></span>人孔（通常。青。人孔深が大きいほど・筒の下部ほど暗い。大きさ・形状は型式とsys_sizeの実寸。蓋＝地盤高、下端＝人孔底高）</li>
         <li><span class="sw cyl" style="background:linear-gradient(180deg,#8e44ad,#2e1638)"></span>人孔（ポンプ。紫。深いほど暗い）</li>
         <li><span class="sw cyl" style="background:linear-gradient(180deg,#1a9850,#08311a)"></span>人孔（吐け口。緑。深いほど暗い）</li>
         <li><span class="sw cyl" style="background:#3a3f44"></span>人孔の蓋上面（鉄色。透視OFFでも蓋だけ見える）</li>
@@ -166,8 +166,8 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
     <section class="about">
       <h2>出典・高さの扱い</h2>
       <p>下水データ：相生市農業集落排水図（姫路市・播磨圏域連携中枢都市圏オープンデータカタログ、PDL1.0）。管渠は呼び径・管頂深・上流／下流管底高、人孔は人孔深・地盤高の属性を使い、公開先GeoJSONを直接参照しています（複製・保存なし）。</p>
-      <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図・全国最新写真・最適化ベクトルタイル建物）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。建物は輪郭内の最高DEM標高の上に建て（屋根＝最高DEM×地形誇張＋高さ、壁の下端は頂点ごとのDEM面に沿わせる）、斜面でも地形に埋まらず、どの縮尺・誇張でも下部がDEM面に接します。マンホールの蓋上面もDEM面（勾配込み）に一致させています。</p>
-      <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒、人孔は地盤高（蓋）から人孔底高までの円柱として地下に配置しています。地下の深さ誇張は地盤高を基準に土被り・人孔深を伸ばすもので、地形誇張を上げたときは深さにも同じ倍率を連動させて地形の起伏と縮尺を合わせます（地形誇張1倍未満では深さは縮めません）。地下埋設物は深いものほど暗い色にしています。管渠は土被りが深いほど明るい橙赤から暗い濃赤へ（圧送管は橙を保って暗く）、人孔筒は種類別色（通常は青、ポンプは紫、吐け口は緑）を保ちながら人孔深が大きいほど・筒の下部ほど暗くなります。マンホールの蓋上面は筒とは別の鉄色（暗い灰色）です。管の太さは実寸で、表示直径＝呼び径です（65mm管は直径0.065m、150mm管は0.150m、250mm管は0.250m）。属性に管厚があれば外径＝呼び径＋管厚×2で描きますが、このデータには管厚属性がないため呼び径を外径として扱っています（管頂高＝管底高＋呼び径の関係もこの扱いです）。人孔も実寸で、sys_size（mm）を直径（一辺・長径）として、型式に応じた形状（円形・角形・小判形など）で描いています（sys_size欠測時は直径1.0m）。地表の基準は地点ごとにDEM1A標高を実測して地形に合わせています。人孔地盤高との串刺し検証（有効2,914基）でDEM1A−地盤高は中央値−0.17m（p5〜p95で−0.30〜−0.06m）のため、+0.17m補正して路面（地盤高）に合わせています。DEM1Aが取れない地点はDEM5A（+0.21m補正）で代用します。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
+      <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図・全国最新写真・最適化ベクトルタイル建物）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m／その他一部4m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。建物は輪郭内の最高DEM標高の上に建て（屋根＝最高DEM×地形誇張＋高さ、壁の下端は輪郭の辺を細分した点ごとのDEM面に沿わせる）、斜面でも地形に埋まらず、どの縮尺・誇張でも下部がDEM面に接します。マンホールの蓋上面もDEM面（勾配込み）に一致させています。</p>
+      <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒、人孔は地盤高（蓋）から人孔底高までの型式別角柱として地下に配置しています。地下の深さ誇張は地盤高を基準に土被り・人孔深を伸ばすもので、地形誇張を上げたときは深さにも同じ倍率を連動させて地形の起伏と縮尺を合わせます（地形誇張1倍未満では深さは縮めません）。地下埋設物は深いものほど暗い色にしています。管渠は土被りが深いほど明るい橙赤から暗い濃赤へ（圧送管は橙を保って暗く）、人孔筒は種類別色（通常は青、ポンプは紫、吐け口は緑）を保ちながら人孔深が大きいほど・筒の下部ほど暗くなります。マンホールの蓋上面は筒とは別の鉄色（暗い灰色）です。管の太さは実寸で、表示直径＝呼び径です（65mm管は直径0.065m、150mm管は0.150m、250mm管は0.250m）。属性に管厚があれば外径＝呼び径＋管厚×2で描きますが、このデータには管厚属性がないため呼び径を外径として扱っています（管頂高＝管底高＋呼び径の関係もこの扱いです）。人孔も実寸で、sys_size（mm）を直径（一辺・長径）として、型式に応じた形状（円形・角形・小判形など）で描いています（sys_size欠測・異常値時は直径1.0m）。地表の基準は地点ごとにDEM1A標高を実測して地形に合わせています。人孔地盤高との串刺し検証（有効2,914基）でDEM1A−地盤高は中央値−0.17m（p5〜p95で−0.30〜−0.06m）のため、+0.17m補正して路面（地盤高）に合わせています。DEM1Aが取れない地点はDEM5A（+0.21m補正）で代用します。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
       <p><a href="../">2Dマップ（図式再現版）</a>／<a href="https://city.himeji.gkan.jp/gkan/dataset/aioiruralsewerage" target="_blank" rel="noopener">元データ（カタログ）</a></p>
     </section>
   </aside>
@@ -1123,7 +1123,7 @@ async function loadPipes() {
       const lines = f.geometry && f.geometry.type === 'MultiLineString' ? f.geometry.coordinates
         : f.geometry && f.geometry.type === 'LineString' ? [f.geometry.coordinates] : [];
       // 管底高が欠測の区間は標高が決まらないため3D表示から除外する
-      if (!lines.length || upInvert == null || downInvert == null || diaMm == null) {
+      if (!lines.length || upInvert == null || downInvert == null || diaMm == null || diaMm <= 0) {
         sewer.pipeExcluded++; continue;
       }
       const diaM = diaMm / 1000;
@@ -1228,7 +1228,7 @@ async function loadOsmBuildings() {
       + ');out geom;';
     /* Overpassは混雑時に429（同時実行スロット不足）や504をすぐ返すことが
        あり、3エンドポイントとも即時失敗すると取得失敗の通知が出ていた。
-       即時失敗だけなら6秒待って1周だけ再試行する（スロットが空くのを待つ）。
+       即時失敗だけなら4秒待って1周だけ再試行する（経過10秒超は再試行しない）（スロットが空くのを待つ）。
        クライアント側の打ち切りは15秒（背景取得のため長く待たない）。
        remark付き応答（クエリtimeout等の部分結果）は成功扱いしない。 */
     let data = null;
@@ -1417,8 +1417,7 @@ function handlePick(point, lngLat) {
    ボタン切替や生成待ちで止まることはない。
    地形裏面と建物基礎は、地上にいる間に背景で事前生成・キャッシュし
    （schedulePrebuild）、新しいメッシュができてから旧メッシュと差し替える
-   ため、回転中に生成待ちで止まらない。生成はDEM5A（z15、タイル数が
-   少ない）で33×33グリッドを実測する軽量版にし、旧方式（DEM1Aで
+   ため、回転中に生成待ちで止まらない。生成は蓋・建物と同じsampleDem（DEM1A→5A→10B）で33×33グリッドを実測する軽量版にし、旧方式（DEM1Aで
    45×45＋建物ごとの実測、切替時に生成）が1分以上かかった問題を解消した。
    操作: 1本指/左ドラッグで回転（下へドラッグで地平線を越えて潜る）、
    ホイール/ピンチで距離、右ドラッグ/Shift+ドラッグ/2本指ドラッグで
@@ -1553,7 +1552,7 @@ function applyBlendPaint() {
   }
   /* 建物の主表示はDEM最高点基準の自前プリズム（buildUnderSurface）。
      fill-extrusionは輪郭取得・クリック属性と、プリズム範囲外
-     （表示建物が上限を超えた遠方など）のフォールバックとして薄く残す。
+     （表示建物が上限を超えた遠方など）の生成前フォールバックとして残し、プリズム生成後は不透明度0にする。
      fill-extrusion単体だと重心DEM基準で斜面の山側に埋まるため。 */
   const prismReady = !!under.aboveBuildingMesh;
   if (map.getLayer('buildings')) {
@@ -1640,7 +1639,7 @@ function applyOrbitVisuals() {
   }
   const nav = document.querySelector('.maplibregl-ctrl-top-right');
   if (nav) {
-    nav.style.opacity = String(1 - 0.75 * under.blend);
+    nav.style.opacity = String(1 - under.blend);
     nav.style.pointerEvents = under.blend > 0.8 ? 'none' : '';
   }
   if (Math.abs(under.blend - under.lastPaintBlend) > 0.003 ||
@@ -2165,7 +2164,7 @@ function applyXray() {
     }
   }
   /* 透視OFFでは地下メッシュ自体を描かない（蓋だけ残す）。ただし
-     地下側（blend>0）では透視OFFでも地下施設を見せる。
+     地下視点（仰角>0）では透視OFFでも地下施設を見せる。
      背景図・建物・陰影の不透明度はblendと合わせてapplyOrbitVisuals側で決める。 */
   applyOrbitVisuals();
 }
