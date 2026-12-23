@@ -958,12 +958,12 @@ function makeSewerUniforms(kind) {
     uFogNear: { value: sewerUniforms.uFogNear.value },
     uFogFar: { value: sewerUniforms.uFogFar.value },
     // ゴースト時の上限alpha / 土色寄せ / 輪郭最小 / 直下フェード
-    uGhostAlpha: { value: manhole ? 0.34 : 0.68 },
-    uGhostMix: { value: manhole ? 0.85 : 0.58 },
-    uEdgeMin: { value: manhole ? 0.12 : 0.30 },
-    uNearMin: { value: manhole ? 0.18 : 0.45 },
+    uGhostAlpha: { value: manhole ? 0.34 : 0.95 },
+    uGhostMix: { value: manhole ? 0.85 : 0.22 },
+    uEdgeMin: { value: manhole ? 0.12 : 0.60 },
+    uNearMin: { value: manhole ? 0.18 : 0.70 },
     uNearRange: { value: manhole ? 1.6 : 0.6 },
-    uDepthEarth: { value: manhole ? 0.55 : 0.38 }
+    uDepthEarth: { value: manhole ? 0.55 : 0.12 }
   };
   sewerUniformSets.push(u);
   return u;
@@ -1069,7 +1069,7 @@ function buildSewerMeshes() {
     lg.setAttribute('position', new THREE.Float32BufferAttribute(linePos, 3));
     lg.setAttribute('color', new THREE.Float32BufferAttribute(lineCol, 3));
     pipeLineMesh = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({
-      vertexColors: true, transparent: true, opacity: 0.55,
+      vertexColors: true, transparent: true, opacity: 0.90,
       depthTest: true, depthWrite: false
     }));
     pipeLineMesh.frustumCulled = false;
@@ -1919,7 +1919,7 @@ function applyOrbitVisuals() {
     // 透視OFFでも深度だけは書いて建物・蓋の下部を地表下に隠す。
     // 地下視点では消す（裏面メッシュが担う）。
     under.surfaceMesh.visible = surfaceVeilFactor() > 0.01;
-    under.surfaceMesh.material.opacity = (view.xray ? 0.62 : 0.02) * surfaceVeilFactor(); // 真横でもベールを全開に保ち、地下へ入り切ってから消す
+    under.surfaceMesh.material.opacity = (view.xray ? 0.34 : 0.02) * surfaceVeilFactor(); // 管が見える濃さに抑える（0.62では管が消えた、2026-12-23指摘）。真横でも全開、地下へ入り切ってから消す
     under.surfaceMesh.material.depthWrite = surfaceVeilFactor() > 0.5;
   }
   if (under.surfaceWire) {
@@ -1946,7 +1946,7 @@ function applyOrbitVisuals() {
       u.uFogNear.value = sewerUniforms.uFogNear.value;
       u.uFogFar.value = sewerUniforms.uFogFar.value;
     }
-    if (pipeLineMesh) pipeLineMesh.material.opacity = view.xray ? 0.34 + 0.21 * (1 - surfaceVeilFactor()) : 0.55;
+    if (pipeLineMesh) pipeLineMesh.material.opacity = view.xray ? 0.90 : 0.55; // 初期表示のネットワークは中心線が担う。薄いと管渠が見えない（2026-12-23指摘）
     if (under.surfaceSkirt) {
       under.surfaceSkirt.visible = view.xray && surfaceVeilFactor() > 0.01;
       under.surfaceSkirt.material.uniforms.uAlpha.value = 0.30 * surfaceVeilFactor();
