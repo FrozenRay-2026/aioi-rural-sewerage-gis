@@ -71,6 +71,17 @@ body.underground #depthScale{display:block}
 #depthScale .row{display:flex;justify-content:space-between;gap:6px}
 #depthScale .ttl{font-weight:700;text-align:center}
 #panelToggle{display:none}
+/* 地下視点（地面の下から見上げる）: 切替ボタンはスマホでも押せるよう
+   地図上に常時出す。地下視点中は通常カメラ用のコントロールを隠す。 */
+#underViewBtn{position:absolute;left:10px;top:10px;z-index:7;background:#fff;
+  box-shadow:0 2px 10px rgba(0,0,0,.25);font-weight:700;padding:8px 14px}
+#underViewBtn2{width:100%;padding:8px;font-weight:700}
+body.under-view #underViewBtn,body.under-view #underViewBtn2{background:#a0001e;color:#fff}
+body.under-view .maplibregl-ctrl-top-right{display:none}
+body.under-view .maplibregl-ctrl-scale{display:none}
+body.under-view #undergroundTint{opacity:0}
+body.under-view #depthScale{display:block;top:10px}
+body.under-view #map canvas{touch-action:none;cursor:grab}
 footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #ddd;color:#444}
 .plant-marker{background:#7a0016;color:#fff;border:2px solid #fff;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 1px 5px rgba(0,0,0,.4);cursor:pointer}
 .maplibregl-popup-content{font-size:12px;line-height:1.55;max-width:300px}
@@ -133,8 +144,10 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
         <label for="depthEx">地下の深さ誇張（土被り・人孔深） <span class="val" id="depthExVal">2倍</span></label>
         <input type="range" id="depthEx" min="1" max="4" step="0.25" value="2">
       </div>
+      <p><button id="underViewBtn2" type="button" aria-pressed="false">地下から見る（地面の下の視点）</button></p>
       <p><button id="resetView" type="button">若狭野町付近へ戻る</button></p>
       <p>操作：ドラッグで移動、右ドラッグ（スマホは2本指）で傾き・回転、ホイール／ピンチで拡大縮小。管渠・人孔・建物をクリックすると属性が出ます。</p>
+      <p>地下視点中：ドラッグ（スマホは1本指）でグルグル回転し、下へドラッグすると地面の下へ潜って管渠・人孔を見上げます。ホイール／ピンチで距離、右ドラッグ／Shift+ドラッグで注視点を移動。管渠・人孔のクリック属性は地下視点中も出ます（建物の属性は地上視点のみ）。「地上に戻る」で元の視点へ戻ります。</p>
     </section>
     <section>
       <h2>凡例</h2>
@@ -160,6 +173,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
   </aside>
   <main>
     <div id="map" aria-label="【非公式】相生市農業集落排水 3Dビューワー"></div>
+    <button id="underViewBtn" type="button" aria-pressed="false">地下から見る</button>
     <div id="undergroundTint" aria-hidden="true"></div>
     <div id="depthScale" aria-hidden="true">
       <div class="ttl">土被り</div>
@@ -485,6 +499,17 @@ const DEM_OFFSET = 0; // DEM実測が取れない地点の代用（補正済みD
 const ORIGIN = [134.442, 34.828];
 const sewer = { pipes: [], manholes: [], pipeExcluded: 0, manholeExcluded: 0 };
 const view = { terrainOn: true, terrainEx: 1.4, underEx: 2, xray: true, pipeOn: true, manholeOn: true };
+/* 地下視点（地面の下から見上げる）の状態。MapLibreの通常カメラは
+   pitch最大でも地表下に行けないため、地下視点中だけThree.js側の
+   独自オービットカメラで地下施設レイヤを描く（詳細は後段の節）。 */
+const under = {
+  active: false, target: null, targetDem: null, surfaceZ: 0,
+  centerXY: [0, 0], extent: 400, azimuth: 162, elevation: 35, distance: 240,
+  saved: null, group: null, groundMesh: null, buildingMesh: null,
+  buildingFeats: [], buildToken: 0, panned: false,
+  pointers: new Map(), velAz: 0, velEl: 0, inertiaId: 0,
+  lastPinch: 0, downAt: 0, downPoint: null, moved: 0
+};
 function localXY(lon, lat) {
   return [(lon - ORIGIN[0]) * M_PER_DEG_LAT * Math.cos(ORIGIN[1] * Math.PI / 180),
           (lat - ORIGIN[1]) * M_PER_DEG_LAT];
@@ -718,10 +743,11 @@ function buildSewerMeshes() {
     capMesh.frustumCulled = false;
     capScene.add(capMesh);
   }
-  if (pipeMesh) pipeMesh.visible = view.xray && view.pipeOn;
-  if (ditchMesh) ditchMesh.visible = view.xray && view.pipeOn;
-  if (glowMesh) glowMesh.visible = view.xray && view.pipeOn;
-  if (manholeMesh) manholeMesh.visible = view.xray && view.manholeOn;
+  const showUnder = view.xray || under.active; // 地下視点中は透視OFFでも地下施設を見せる
+  if (pipeMesh) pipeMesh.visible = showUnder && view.pipeOn;
+  if (ditchMesh) ditchMesh.visible = showUnder && view.pipeOn;
+  if (glowMesh) glowMesh.visible = showUnder && view.pipeOn;
+  if (manholeMesh) manholeMesh.visible = showUnder && view.manholeOn;
   map.triggerRepaint();
 }
 
@@ -743,15 +769,26 @@ function makeScene() {
   const sun = new THREE.DirectionalLight(0xfff2e0, 0.95);
   sun.position.set(-0.5, -0.8, 1); // 北西上空（陰影起伏図の光源方位315°に合わせる）
   scene.add(sun);
+  // 地下視点用に下から照らす光（地上視点では消す）
+  const underLight = new THREE.DirectionalLight(0xfff4e0, 0);
+  underLight.position.set(0.3, 0.5, -1);
+  scene.add(underLight);
+  scene.userData.underLight = underLight;
   return scene;
 }
 function renderThree(layer, scene, gl, matrix, clearDepth) {
-  const mc = maplibregl.MercatorCoordinate.fromLngLat(ORIGIN, 0);
-  const sc = mc.meterInMercatorCoordinateUnits();
-  // ローカル座標: x=東(m), y=北(m), z=標高(m)。メルカトルは y=南向きのため -sc。
-  const l = new THREE.Matrix4().makeTranslation(mc.x, mc.y, mc.z)
-    .multiply(new THREE.Matrix4().makeScale(sc, -sc, sc));
-  layer.camera.projectionMatrix = new THREE.Matrix4().fromArray(matrix).multiply(l);
+  if (under.active) {
+    // 地下視点: MapLibreの行列を使わず、独自オービットカメラの
+    // 投影×ビュー行列でローカル座標(m)を直接描く。
+    layer.camera.projectionMatrix = underCameraMatrix();
+  } else {
+    const mc = maplibregl.MercatorCoordinate.fromLngLat(ORIGIN, 0);
+    const sc = mc.meterInMercatorCoordinateUnits();
+    // ローカル座標: x=東(m), y=北(m), z=標高(m)。メルカトルは y=南向きのため -sc。
+    const l = new THREE.Matrix4().makeTranslation(mc.x, mc.y, mc.z)
+      .multiply(new THREE.Matrix4().makeScale(sc, -sc, sc));
+    layer.camera.projectionMatrix = new THREE.Matrix4().fromArray(matrix).multiply(l);
+  }
   layer.projectionMatrix = layer.camera.projectionMatrix;
   const renderer = ensureRenderer(map, gl);
   renderer.resetState(); // MapLibreが変えたGL状態をThree.jsに忘れさせる
@@ -776,7 +813,7 @@ const sewerLayer = {
     buildSewerMeshes();
   },
   render(gl, matrix) {
-    const clearDepth = view.xray && ((pipeMesh && pipeMesh.visible) || (manholeMesh && manholeMesh.visible));
+    const clearDepth = (view.xray || under.active) && ((pipeMesh && pipeMesh.visible) || (manholeMesh && manholeMesh.visible));
     renderThree(this, threeScene, gl, matrix, clearDepth);
   }
 };
@@ -965,6 +1002,7 @@ map.on('load', async () => {
       const el = document.createElement('div');
       el.className = 'plant-marker';
       el.textContent = f.properties['施設名称'] || '処理場';
+      if (under.active) el.style.display = 'none'; // 地下視点中は隠す
       const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
         .setLngLat(f.geometry.coordinates).addTo(map);
       el.addEventListener('click', () => {
@@ -1055,9 +1093,13 @@ map.on('load', async () => {
   setTimeout(() => { setStatus('pipe', null); setStatus('manhole', null); setStatus('osm', null); }, 12000);
 });
 
-/* クリックで属性（地下の管渠・人孔を優先） */
-map.on('click', e => {
-  const picked = pickSewer(e.point);
+/* クリックで属性（地下の管渠・人孔を優先）。
+   地下視点中はMapLibreのclickを使わず、オービット操作側で
+   ドラッグと区別して handlePick を呼ぶ（ポップアップの位置は
+   クリックした画面位置に合わせる）。 */
+map.on('click', e => { if (!under.active) handlePick(e.point, e.lngLat); });
+function handlePick(point, lngLat) {
+  const picked = pickSewer(point);
   if (picked && picked.kind === 'pipe') {
     const pipe = sewer.pipes[picked.index], p = pipe.props;
     const html = popupHtml('管渠（地下）', [
@@ -1072,7 +1114,7 @@ map.on('click', e => {
       ['区間距離', p['区間距離'] ? p['区間距離'] + 'm' : ''],
       ['管材質', p['管材質']], ['処理区', p['処理区']]
     ]) + profileSvg(pipe);
-    new maplibregl.Popup({ maxWidth: '320px' }).setLngLat(e.lngLat).setHTML(html).addTo(map);
+    new maplibregl.Popup({ maxWidth: '320px' }).setLngLat(lngLat).setHTML(html).addTo(map);
     return;
   }
   if (picked && picked.kind === 'manhole') {
@@ -1084,11 +1126,12 @@ map.on('click', e => {
       ['人孔底高', fmt(mh.ground - mh.depth, 3) + 'm'],
       ['ポンプ名称', p['ポンプ名称']], ['処理区', p['処理区']]
     ]);
-    new maplibregl.Popup().setLngLat(e.lngLat).setHTML(html).addTo(map);
+    new maplibregl.Popup().setLngLat(lngLat).setHTML(html).addTo(map);
     return;
   }
+  if (under.active) return; // 建物の属性は地上視点のみ
   const layers = ['osm-buildings', 'buildings'].filter(id => map.getLayer(id));
-  const hits = map.queryRenderedFeatures(e.point, { layers });
+  const hits = map.queryRenderedFeatures(point, { layers });
   if (!hits.length) return;
   const f = hits[0];
   const html = f.layer.id === 'osm-buildings'
@@ -1097,11 +1140,412 @@ map.on('click', e => {
         ['表示高さ(m)', Math.round(f.properties._h * 10) / 10]
       ])
     : popupHtml('建物（地理院タイル）', [['高さ', '推定（種別による）']]);
-  new maplibregl.Popup().setLngLat(e.lngLat).setHTML(html).addTo(map);
-});
+  new maplibregl.Popup().setLngLat(lngLat).setHTML(html).addTo(map);
+}
+
+/* ===== 地下視点（グルグル回して地面の下から見る） =====
+   MapLibreの通常カメラはpitch最大80度でも地表より上からしか見られず、
+   地面の下へは潜れない。free camera（setFreeCameraOptions）も検討したが、
+   地形メッシュの裏面描画・カメラと地形の干渉・通常のドラッグ操作との
+   競合が読みにくいため採用しなかった。
+   代わりに地下視点中だけ、地下施設のThree.jsカスタムレイヤを
+   独自オービットカメラ（注視点の周りを方位・傾き・距離で回る）で描く。
+   地上側のレイヤ（背景図・陰影起伏図・建物のfill-extrusion・地形）は
+   隠し、地形の裏面と建物の基礎側はThree.js側で自前に描く:
+   - 地形の裏面: 注視点周辺をDEM実測（sampleDem）したグリッドメッシュを
+     半透明の両面で描く。地面の下から地形の裏側が見える。
+   - 建物: 地下へ入る直前に表示範囲の建物輪郭をqueryRenderedFeaturesで
+     取り、基礎（地表より2m下の底面）まで含むプリズムとして描く。
+     表示範囲外の建物は出ない（地下視点中のスナップショット）。
+   操作: 1本指/左ドラッグで回転（下へドラッグで地面の下へ潜る）、
+   ホイール/ピンチで距離、右ドラッグ/Shift+ドラッグで注視点移動。
+   慣性でグルグル回る。管渠・人孔のクリック属性は地下視点中も有効
+   （レイキャストは独自カメラの行列を使う）。建物の属性は地上のみ。
+   地上に戻ると入る前の中心・ズーム・傾き・方位へ復帰する。 */
+function underCameraPos() {
+  const az = under.azimuth * Math.PI / 180, el = under.elevation * Math.PI / 180;
+  const d = under.distance;
+  // elevation>0 でカメラは注視点より下（地面の下）から見上げる
+  return new THREE.Vector3(
+    under.target.x + d * Math.cos(el) * Math.sin(az),
+    under.target.y + d * Math.cos(el) * Math.cos(az),
+    under.target.z - d * Math.sin(el));
+}
+function underCameraMatrix() {
+  const canvas = map.getCanvas();
+  const aspect = (canvas.clientWidth || canvas.width) / (canvas.clientHeight || canvas.height);
+  const cam = new THREE.PerspectiveCamera(55, aspect, 1, 6000);
+  cam.position.copy(underCameraPos());
+  cam.up.set(0, 0, 1);
+  cam.lookAt(under.target);
+  cam.updateMatrixWorld();
+  return cam.projectionMatrix.clone().multiply(cam.matrixWorldInverse);
+}
+function updateUnderButtons() {
+  const label = under.active ? '地上に戻る' : '地下から見る';
+  const b1 = document.getElementById('underViewBtn');
+  const b2 = document.getElementById('underViewBtn2');
+  b1.textContent = label;
+  b2.textContent = under.active ? '地上に戻る' : '地下から見る（地面の下の視点）';
+  b1.setAttribute('aria-pressed', under.active ? 'true' : 'false');
+  b2.setAttribute('aria-pressed', under.active ? 'true' : 'false');
+}
+function setUnderFog() {
+  const fog = under.active
+    ? new THREE.Fog(0xe8eef2, under.distance * 2.2, under.distance * 7) : null;
+  if (threeScene) threeScene.fog = fog;
+  if (capScene) capScene.fog = fog;
+}
+function setUnderLights(on) {
+  for (const scene of [threeScene, capScene]) {
+    if (scene && scene.userData.underLight) scene.userData.underLight.intensity = on ? 0.55 : 0;
+  }
+}
+function snapshotBuildings() {
+  // 地下へ入る直前の表示範囲の建物輪郭を取る（隠した後は取れない）
+  const layers = ['osm-buildings', 'buildings'].filter(id => map.getLayer(id));
+  if (!layers.length || !document.getElementById('ckBuildings').checked) return [];
+  let feats = [];
+  try { feats = map.queryRenderedFeatures({ layers }); } catch (e) { return []; }
+  const seen = new Set(), out = [];
+  for (const f of feats) {
+    if (!f.geometry || f.geometry.type !== 'Polygon' || !f.geometry.coordinates.length) continue;
+    const ring = f.geometry.coordinates[0];
+    if (!ring || ring.length < 4) continue;
+    const isOsm = f.layer.id === 'osm-buildings';
+    const height = isOsm ? num(f.properties._h)
+      : ({ '3102': 12, '3112': 4, '3111': 3 })[String(f.properties.vt_code)] || 6;
+    if (!height) continue;
+    const key = ring[0][0].toFixed(6) + ',' + ring[0][1].toFixed(6) + ',' + ring.length + ',' + height;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ ring, height, isOsm });
+  }
+  return out;
+}
+async function buildUnderSurface() {
+  if (!threeScene) return;
+  const token = ++under.buildToken;
+  if (!under.group) {
+    under.group = new THREE.Group();
+    threeScene.add(under.group);
+  }
+  const [cx, cy] = under.centerXY;
+  const extent = under.extent, N = 45;
+  const jobs = [];
+  for (let iy = 0; iy < N; iy++) {
+    for (let ix = 0; ix < N; ix++) {
+      const x = cx - extent + 2 * extent * ix / (N - 1);
+      const y = cy - extent + 2 * extent * iy / (N - 1);
+      const lon = ORIGIN[0] + x / (M_PER_DEG_LAT * Math.cos(ORIGIN[1] * Math.PI / 180));
+      const lat = ORIGIN[1] + y / M_PER_DEG_LAT;
+      jobs.push(sampleDem(lon, lat).then(dem => ({ x, y, dem })));
+    }
+  }
+  const grid = await Promise.all(jobs);
+  if (token !== under.buildToken) return; // 古い構築結果は捨てる
+  const centerDem = grid[Math.floor(N / 2) * N + Math.floor(N / 2)].dem;
+  if (centerDem != null) under.targetDem = centerDem;
+  under.surfaceZ = view.terrainOn ? (under.targetDem || 0) * view.terrainEx : 0;
+  if (!under.panned && under.target) under.target.z = under.surfaceZ - 1.5 * view.underEx;
+  const pos = new Float32Array(N * N * 3);
+  grid.forEach((g, i) => {
+    pos[i * 3] = g.x; pos[i * 3 + 1] = g.y;
+    pos[i * 3 + 2] = view.terrainOn ? (g.dem != null ? g.dem : (under.targetDem || 0)) * view.terrainEx : 0;
+  });
+  const idx = [];
+  for (let iy = 0; iy + 1 < N; iy++) {
+    for (let ix = 0; ix + 1 < N; ix++) {
+      const a = iy * N + ix, b = a + 1, c = a + N, d = c + 1;
+      idx.push(a, b, c, b, d, c);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const ground = new THREE.Group();
+  const groundMesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({
+    color: 0xd8c9a8, transparent: true, opacity: 0.38,
+    side: THREE.DoubleSide, depthWrite: false
+  }));
+  groundMesh.frustumCulled = false;
+  groundMesh.renderOrder = -3;
+  ground.add(groundMesh);
+  const wire = new THREE.LineSegments(new THREE.WireframeGeometry(geo),
+    new THREE.LineBasicMaterial({ color: 0x8a6d3b, transparent: true, opacity: 0.16, depthWrite: false }));
+  wire.frustumCulled = false;
+  wire.renderOrder = -2;
+  ground.add(wire);
+  if (under.groundMesh) {
+    under.group.remove(under.groundMesh);
+    under.groundMesh.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+  }
+  under.groundMesh = ground;
+  under.group.add(ground);
+
+  /* 建物の基礎側プリズム（底面は地表より2m下まで伸ばす） */
+  const feats = under.buildingFeats
+    .map(f => {
+      const pts = f.ring.slice();
+      if (pts.length > 1 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1]) pts.pop();
+      const c = pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length], [0, 0]);
+      const [lx, ly] = localXY(c[0], c[1]);
+      return { ...f, pts, centroid: c, dist: Math.hypot(lx - cx, ly - cy) };
+    })
+    .sort((a, b) => a.dist - b.dist)
+    .slice(0, 600);
+  const dems = await Promise.all(feats.map(f => sampleDem(f.centroid[0], f.centroid[1])));
+  if (token !== under.buildToken) return;
+  const bPos = [], bNor = [], bCol = [];
+  const tri = (a, b, c, n, col) => {
+    for (const pt of [a, b, c]) { bPos.push(pt[0], pt[1], pt[2]); bNor.push(n[0], n[1], n[2]); bCol.push(col.r, col.g, col.b); }
+  };
+  feats.forEach((f, fi) => {
+    const dem = dems[fi] != null ? dems[fi] : under.targetDem;
+    const baseZ = (view.terrainOn ? (dem || 0) * view.terrainEx : 0) - 2; // 基礎の底
+    const topZ = baseZ + 2 + f.height;
+    const pts = f.pts.map(p => localXY(p[0], p[1]));
+    const cen = pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length], [0, 0]);
+    const col = new THREE.Color(f.isOsm ? '#8fb7d9' : '#cfd6dd');
+    for (let i = 0; i < pts.length; i++) {
+      const p1 = pts[i], p2 = pts[(i + 1) % pts.length];
+      const ex = p2[0] - p1[0], ey = p2[1] - p1[1];
+      const len = Math.hypot(ex, ey) || 1;
+      let nx = ey / len, ny = -ex / len;
+      const mx = (p1[0] + p2[0]) / 2 - cen[0], my = (p1[1] + p2[1]) / 2 - cen[1];
+      if (nx * mx + ny * my < 0) { nx = -nx; ny = -ny; }
+      const n = [nx, ny, 0];
+      const b1 = [p1[0], p1[1], baseZ], b2 = [p2[0], p2[1], baseZ];
+      const t1 = [p1[0], p1[1], topZ], t2 = [p2[0], p2[1], topZ];
+      tri(b1, b2, t2, n, col); tri(b1, t2, t1, n, col);
+      tri([cen[0], cen[1], topZ], t1, t2, [0, 0, 1], col);       // 屋根
+      tri([cen[0], cen[1], baseZ], b2, b1, [0, 0, -1], col);     // 基礎の底面
+    }
+  });
+  if (under.buildingMesh) {
+    under.group.remove(under.buildingMesh);
+    under.buildingMesh.geometry.dispose();
+    under.buildingMesh.material.dispose();
+    under.buildingMesh = null;
+  }
+  if (bPos.length) {
+    const bg = new THREE.BufferGeometry();
+    bg.setAttribute('position', new THREE.Float32BufferAttribute(bPos, 3));
+    bg.setAttribute('normal', new THREE.Float32BufferAttribute(bNor, 3));
+    bg.setAttribute('color', new THREE.Float32BufferAttribute(bCol, 3));
+    under.buildingMesh = new THREE.Mesh(bg, new THREE.MeshLambertMaterial({
+      vertexColors: true, transparent: true, opacity: 0.45,
+      side: THREE.DoubleSide, depthWrite: false
+    }));
+    under.buildingMesh.frustumCulled = false;
+    under.buildingMesh.renderOrder = 2;
+    under.buildingMesh.visible = document.getElementById('ckBuildings').checked;
+    under.group.add(under.buildingMesh);
+  }
+  under.group.visible = under.active;
+  if (under.active) {
+    setStatus('under', '地下視点中：ドラッグで回転（下へドラッグで潜る）、ホイール／ピンチで距離、右ドラッグで注視点移動。地形の裏面と建物' + feats.length + '棟の基礎側を表示中。管渠・人孔はクリックで属性が出ます。');
+  }
+  map.triggerRepaint();
+}
+let underSurfaceTimer = 0;
+function scheduleUnderSurface() {
+  clearTimeout(underSurfaceTimer);
+  underSurfaceTimer = setTimeout(() => { if (under.active) buildUnderSurface(); }, 250);
+}
+function enterUnderView() {
+  if (under.active) return;
+  if (!threeScene) { setStatus('under', '読み込み完了後に地下視点へ切り替えられます。'); return; }
+  under.buildingFeats = snapshotBuildings(); // 隠す前に建物輪郭を取る
+  const center = map.getCenter();
+  under.saved = { center, zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+  under.centerXY = localXY(center.lng, center.lat);
+  // 注視点の高さは最寄り人孔の地表基準で初期化し、DEM実測で後から合わせる
+  let best = null, bestD = Infinity;
+  for (const mh of sewer.manholes) {
+    const [x, y] = localXY(mh.lon, mh.lat);
+    const d = (x - under.centerXY[0]) ** 2 + (y - under.centerXY[1]) ** 2;
+    if (d < bestD) { bestD = d; best = mh; }
+  }
+  under.targetDem = best ? (best.dem != null ? best.dem : best.ground) : 40;
+  under.surfaceZ = view.terrainOn ? under.targetDem * view.terrainEx : 0;
+  under.target = new THREE.Vector3(under.centerXY[0], under.centerXY[1],
+    under.surfaceZ - 1.5 * view.underEx);
+  const mpp = 156543.03 * Math.cos(center.lat * Math.PI / 180) / Math.pow(2, under.saved.zoom);
+  under.distance = Math.max(50, Math.min(700, mpp * 100));
+  under.extent = Math.max(300, Math.min(1000, under.distance * 2.2));
+  under.azimuth = under.saved.bearing + 180;
+  under.elevation = 30; // 最初から地面の下で見上げる
+  under.panned = false;
+  under.active = true;
+  document.body.classList.add('under-view');
+  updateUnderButtons();
+  for (const h of ['dragPan', 'dragRotate', 'scrollZoom', 'boxZoom', 'doubleClickZoom', 'touchZoomRotate', 'touchPitch', 'keyboard']) {
+    if (map[h] && map[h].disable) map[h].disable();
+  }
+  for (const id of ['pale', 'photo', 'hillshade', 'buildings', 'osm-buildings']) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none');
+  }
+  map.setTerrain(null); // 地表メッシュは自前の裏面メッシュに置き換える
+  for (const m of plantMarkers) m.getElement().style.display = 'none';
+  setUnderLights(true);
+  setUnderFog();
+  applyXray();       // 背景単色・地下施設の強制表示
+  buildSewerMeshes();
+  setStatus('under', '地下視点へ切り替え中…（地形の裏面と建物の基礎側を構築中）');
+  buildUnderSurface();
+  map.triggerRepaint();
+}
+function exitUnderView(restoreCamera) {
+  if (!under.active) return;
+  under.active = false;
+  under.buildToken++; // 構築中の結果を捨てる
+  cancelAnimationFrame(under.inertiaId);
+  document.body.classList.remove('under-view');
+  updateUnderButtons();
+  for (const h of ['dragPan', 'dragRotate', 'scrollZoom', 'boxZoom', 'doubleClickZoom', 'touchZoomRotate', 'touchPitch', 'keyboard']) {
+    if (map[h] && map[h].enable) map[h].enable();
+  }
+  if (under.group) under.group.visible = false;
+  const base = document.getElementById('baseSelect').value;
+  if (map.getLayer('pale')) map.setLayoutProperty('pale', 'visibility', base === 'pale' ? 'visible' : 'none');
+  if (map.getLayer('photo')) map.setLayoutProperty('photo', 'visibility', base === 'photo' ? 'visible' : 'none');
+  if (map.getLayer('hillshade')) map.setLayoutProperty('hillshade', 'visibility',
+    document.getElementById('ckHillshade').checked ? 'visible' : 'none');
+  const bVis = document.getElementById('ckBuildings').checked ? 'visible' : 'none';
+  if (map.getLayer('buildings')) map.setLayoutProperty('buildings', 'visibility', bVis);
+  if (map.getLayer('osm-buildings')) map.setLayoutProperty('osm-buildings', 'visibility', bVis);
+  if (view.terrainOn) map.setTerrain({ source: 'dem', exaggeration: view.terrainEx });
+  const plantOn = document.getElementById('ckPlant').checked;
+  for (const m of plantMarkers) m.getElement().style.display = plantOn ? '' : 'none';
+  setUnderLights(false);
+  setUnderFog();
+  applyXray();
+  buildSewerMeshes();
+  setStatus('under', null);
+  if (restoreCamera !== false && under.saved) map.jumpTo(under.saved);
+  map.triggerRepaint();
+}
+document.getElementById('underViewBtn').addEventListener('click', () => under.active ? exitUnderView() : enterUnderView());
+document.getElementById('underViewBtn2').addEventListener('click', () => under.active ? exitUnderView() : enterUnderView());
+document.addEventListener('keydown', e => { if (under.active && e.key === 'Escape') exitUnderView(); });
+
+/* 地下視点のオービット操作（マウス・タッチ共通のPointer Events） */
+(function setupUnderControls() {
+  const canvas = map.getCanvas();
+  const clampEl = v => Math.max(-65, Math.min(78, v)); // 地上側にも回せるが真上・真下は避ける
+  const clampDist = v => Math.max(35, Math.min(1400, v));
+  function startInertia() {
+    cancelAnimationFrame(under.inertiaId);
+    const step = () => {
+      if (!under.active) return;
+      under.azimuth += under.velAz;
+      const el = clampEl(under.elevation + under.velEl);
+      if (el === under.elevation) under.velEl = 0;
+      under.elevation = el;
+      under.velAz *= 0.92; under.velEl *= 0.92;
+      map.triggerRepaint();
+      if (Math.abs(under.velAz) > 0.02 || Math.abs(under.velEl) > 0.02) {
+        under.inertiaId = requestAnimationFrame(step);
+      }
+    };
+    under.inertiaId = requestAnimationFrame(step);
+  }
+  canvas.addEventListener('pointerdown', e => {
+    if (!under.active) return;
+    cancelAnimationFrame(under.inertiaId);
+    under.velAz = 0; under.velEl = 0;
+    canvas.setPointerCapture(e.pointerId);
+    under.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, shift: e.shiftKey });
+    if (under.pointers.size === 1) {
+      under.downAt = Date.now();
+      under.downPoint = { x: e.clientX, y: e.clientY };
+      under.moved = 0;
+    }
+    if (under.pointers.size === 2) {
+      const pts = [...under.pointers.values()];
+      under.lastPinch = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+    e.preventDefault();
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!under.active || !under.pointers.has(e.pointerId)) return;
+    const prev = under.pointers.get(e.pointerId);
+    const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    under.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: prev.button, shift: prev.shift });
+    if (under.pointers.size === 2) {
+      const pts = [...under.pointers.values()];
+      const pinch = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (under.lastPinch > 0 && pinch > 0) {
+        under.distance = clampDist(under.distance * under.lastPinch / pinch);
+        setUnderFog();
+      }
+      under.lastPinch = pinch;
+      under.moved += Math.abs(dx) + Math.abs(dy);
+      map.triggerRepaint();
+      return;
+    }
+    under.moved += Math.abs(dx) + Math.abs(dy);
+    if (prev.button === 2 || prev.shift) {
+      // 注視点の移動（画面の右・上方向へ）
+      const cam = new THREE.PerspectiveCamera(55, 1, 1, 6000);
+      cam.position.copy(underCameraPos());
+      cam.up.set(0, 0, 1);
+      cam.lookAt(under.target);
+      cam.updateMatrixWorld();
+      const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0);
+      const up = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+      const scale = under.distance / 600;
+      under.target.addScaledVector(right, -dx * scale);
+      under.target.addScaledVector(up, dy * scale);
+      const maxOff = under.extent * 0.85;
+      under.target.x = Math.max(under.centerXY[0] - maxOff, Math.min(under.centerXY[0] + maxOff, under.target.x));
+      under.target.y = Math.max(under.centerXY[1] - maxOff, Math.min(under.centerXY[1] + maxOff, under.target.y));
+      under.target.z = Math.max(under.surfaceZ - 40, Math.min(under.surfaceZ + 40, under.target.z));
+      under.panned = true;
+    } else {
+      under.azimuth -= dx * 0.35;
+      under.elevation = clampEl(under.elevation + dy * 0.30); // 下へドラッグで潜る
+      under.velAz = -dx * 0.35;
+      under.velEl = dy * 0.30;
+    }
+    map.triggerRepaint();
+  });
+  const endPointer = e => {
+    if (!under.active || !under.pointers.has(e.pointerId)) return;
+    const wasSingle = under.pointers.size === 1;
+    under.pointers.delete(e.pointerId);
+    if (under.pointers.size === 0 && wasSingle) {
+      const dt = Date.now() - under.downAt;
+      if (under.moved < 6 && dt < 500 && e.button === 0) {
+        // クリック属性: 独自カメラの行列でレイキャストし、
+        // ポップアップはクリックした画面位置に出す
+        const rect = canvas.getBoundingClientRect();
+        const point = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        handlePick(point, map.unproject([point.x, point.y]));
+      } else if (Math.abs(under.velAz) > 0.2 || Math.abs(under.velEl) > 0.2) {
+        startInertia(); // グルグル回る慣性
+      }
+    }
+  };
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+  canvas.addEventListener('wheel', e => {
+    if (!under.active) return;
+    e.preventDefault();
+    under.distance = clampDist(under.distance * Math.exp(e.deltaY * 0.0012));
+    setUnderFog();
+    map.triggerRepaint();
+  }, { passive: false });
+  canvas.addEventListener('contextmenu', e => { if (under.active) e.preventDefault(); });
+})();
 
 /* 操作系 */
 function setVis(ids, on) {
+  // 地下視点中は背景・陰影・建物レイヤを隠したままにし、
+  // チェックボックスの状態は地上に戻るときに反映する。
+  if (under.active) return;
   for (const id of ids) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
 }
 /* 透視モード: 地下施設は背景・陰影の後に描き、描画前に深度だけ
@@ -1127,9 +1571,11 @@ function applyXray() {
     }
   }
   /* 地形ドレープの描画順では不透明地表で地下を確実に覆えないため、
-     透視OFFでは地下メッシュ自体を描かない（蓋だけ残す）。 */
-  if (pipeMesh) pipeMesh.visible = x && view.pipeOn;
-  if (manholeMesh) manholeMesh.visible = x && view.manholeOn;
+     透視OFFでは地下メッシュ自体を描かない（蓋だけ残す）。
+     地下視点中は透視OFFでも地下施設を見せる。 */
+  const showUnder = x || under.active;
+  if (pipeMesh) pipeMesh.visible = showUnder && view.pipeOn;
+  if (manholeMesh) manholeMesh.visible = showUnder && view.manholeOn;
   /* 背景図（淡色地図・写真とも）は透視ONでスライダー値（初期40%）まで
      薄くして地下をはっきり見せる。透視OFFでは不透明に戻す。 */
   const baseOpacity = parseFloat(document.getElementById('baseOpacity').value);
@@ -1141,11 +1587,16 @@ function applyXray() {
     map.setPaintProperty(id, 'raster-brightness-max', x ? 0.95 : 1);
     map.setPaintProperty(id, 'raster-contrast', 0);
   }
-  // 空・背景は明るい暖色にし、地表の下を覗く画面でも暗くしない
-  if (map.getLayer('bg')) map.setPaintProperty('bg', 'background-color', x ? '#e9e1d2' : '#dfe9ef');
+  // 空・背景は明るい暖色にし、地表の下を覗く画面でも暗くしない。
+  // 地下視点中は背景を明るい空色の単色にし、地表メッシュ・背景図は隠す。
+  if (map.getLayer('bg')) map.setPaintProperty('bg', 'background-color', under.active ? '#e8eef2' : x ? '#e9e1d2' : '#dfe9ef');
   if (map.setSky) {
     try {
-      map.setSky(x
+      if (under.active) {
+        map.setSky({ 'sky-color': '#e8eef2', 'horizon-color': '#e8eef2', 'fog-color': '#e8eef2',
+          'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.5, 'fog-ground-blend': 0.3,
+          'atmosphere-blend': 0 });
+      } else map.setSky(x
         ? { 'sky-color': '#b9d6e8', 'horizon-color': '#f2ead9', 'fog-color': '#e9e0cf',
             'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.5, 'fog-ground-blend': 0.3,
             'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 12, 0.4, 16, 0] }
@@ -1162,23 +1613,28 @@ function applyXray() {
     map.setPaintProperty('osm-buildings', 'fill-extrusion-opacity', x ? 0.4 : 1);
     map.setPaintProperty('osm-buildings', 'fill-extrusion-color', x ? '#a9c2d4' : '#8fb7d9');
   }
-  if (ditchMesh) ditchMesh.visible = x && view.pipeOn;
-  if (glowMesh) glowMesh.visible = x && view.pipeOn;
+  if (ditchMesh) ditchMesh.visible = showUnder && view.pipeOn;
+  if (glowMesh) glowMesh.visible = showUnder && view.pipeOn;
   applyHillshadeOpacity(parseFloat(document.getElementById('hillOpacity').value) * (x ? 0.8 : 1));
   map.triggerRepaint();
 }
 document.getElementById('ckXray').addEventListener('change', e => { view.xray = e.target.checked; applyXray(); });
 document.getElementById('ckTerrain').addEventListener('change', e => {
   view.terrainOn = e.target.checked;
-  map.setTerrain(e.target.checked ? { source: 'dem', exaggeration: view.terrainEx } : null);
+  if (!under.active) map.setTerrain(e.target.checked ? { source: 'dem', exaggeration: view.terrainEx } : null);
   buildSewerMeshes(); // 地表基準が変わるため地下配置を再計算
+  if (under.active) scheduleUnderSurface(); // 地形の裏面メッシュも作り直す
 });
 document.getElementById('ckHillshade').addEventListener('change', e => setVis(['hillshade'], e.target.checked));
-document.getElementById('ckBuildings').addEventListener('change', e => setVis(['buildings', 'osm-buildings'], e.target.checked));
+document.getElementById('ckBuildings').addEventListener('change', e => {
+  setVis(['buildings', 'osm-buildings'], e.target.checked);
+  if (under.buildingMesh) under.buildingMesh.visible = e.target.checked;
+  map.triggerRepaint();
+});
 document.getElementById('ckPipe').addEventListener('change', e => { view.pipeOn = e.target.checked; buildSewerMeshes(); });
 document.getElementById('ckManhole').addEventListener('change', e => { view.manholeOn = e.target.checked; buildSewerMeshes(); });
 document.getElementById('ckPlant').addEventListener('change', e => {
-  for (const m of plantMarkers) m.getElement().style.display = e.target.checked ? '' : 'none';
+  for (const m of plantMarkers) m.getElement().style.display = (!under.active && e.target.checked) ? '' : 'none';
 });
 document.getElementById('baseSelect').addEventListener('change', e => {
   setVis(['pale'], e.target.value === 'pale');
@@ -1193,8 +1649,9 @@ function queueRebuild() {
 document.getElementById('terrainEx').addEventListener('input', e => {
   view.terrainEx = parseFloat(e.target.value);
   document.getElementById('terrainExVal').textContent = e.target.value + '倍';
-  if (view.terrainOn) map.setTerrain({ source: 'dem', exaggeration: view.terrainEx });
+  if (view.terrainOn && !under.active) map.setTerrain({ source: 'dem', exaggeration: view.terrainEx });
   queueRebuild();
+  if (under.active) scheduleUnderSurface();
 });
 document.getElementById('baseOpacity').addEventListener('input', e => {
   document.getElementById('baseOpacityVal').textContent = Math.round(e.target.value * 100) + '%';
@@ -1208,8 +1665,15 @@ document.getElementById('depthEx').addEventListener('input', e => {
   view.underEx = parseFloat(e.target.value);
   document.getElementById('depthExVal').textContent = e.target.value + '倍';
   queueRebuild();
+  if (under.active && !under.panned && under.target) {
+    under.target.z = under.surfaceZ - 1.5 * view.underEx;
+    map.triggerRepaint();
+  }
 });
-document.getElementById('resetView').addEventListener('click', () => map.flyTo(HOME));
+document.getElementById('resetView').addEventListener('click', () => {
+  if (under.active) exitUnderView(false);
+  map.flyTo(HOME);
+});
 </script>
 </body>
 </html>
