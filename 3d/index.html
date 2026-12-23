@@ -103,6 +103,10 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
         <input type="range" id="terrainEx" min="0" max="3" step="0.1" value="1.4">
       </div>
       <div class="slider-row">
+        <label for="baseOpacity">背景図の不透明度（透視モード時） <span class="val" id="baseOpacityVal">25%</span></label>
+        <input type="range" id="baseOpacity" min="0" max="1" step="0.05" value="0.25">
+      </div>
+      <div class="slider-row">
         <label for="hillOpacity">陰影起伏図の不透明度 <span class="val" id="hillOpacityVal">35%</span></label>
         <input type="range" id="hillOpacity" min="0" max="0.85" step="0.05" value="0.35">
       </div>
@@ -232,6 +236,42 @@ async function fallbackDemImage(layer, maxZoom, z, x, y) {
     parent.width / scale, parent.height / scale, 0, 0, 256, 256);
   return ctx.getImageData(0, 0, 256, 256);
 }
+/* DEM10Bフォールバック画素の外れ値置換（針状地形の修正、2026-12-23実測）。
+   水面（ため池・水路）ではDEM1AもDEM5Aも無効値になり、最後のDEM10B
+   （等高線由来・10mメッシュ）が周囲より7〜10m高い値を返すことがある。
+   初期表示周辺z17の3×3タイル実測: DEM1A単体に孤立スパイクは0件
+   （近傍全画素より0.5m以上高い画素なし）、合成後の「3×3中央値より3m超」
+   24画素は全てDEM10B出典で、DEM10B画素は周囲のDEM1A/5A中央値より
+   中央値+6.4m高かった。DEM5A出典画素はDEM1A中央値との差が最大+1.3mで
+   問題ないため、DEM10B出典の画素だけを対象にする。
+   周囲（実距離約16m四方）にDEM1A/5A画素が8個以上あり、その中央値と
+   2.5m超ずれるDEM10B画素は中央値に置換する。周囲に参照画素がない
+   広いDEM10B領域（山地など）はそのまま残す。地盤高・管の表示式には
+   触らない（地形タイルの見た目だけの修正）。 */
+function fixDem10bOutliers(heights, demSrc, width, height, z) {
+  const rad = Math.max(2, Math.min(16, Math.round(16 / Math.pow(2, 17 - z))));
+  const stride = rad > 8 ? 2 : 1;
+  const refs = [];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const p = y * width + x;
+      if (demSrc[p] !== 2) continue;
+      refs.length = 0;
+      const y0 = Math.max(0, y - rad), y1 = Math.min(height - 1, y + rad);
+      const x0 = Math.max(0, x - rad), x1 = Math.min(width - 1, x + rad);
+      for (let yy = y0; yy <= y1; yy += stride) {
+        for (let xx = x0; xx <= x1; xx += stride) {
+          const q = yy * width + xx;
+          if (demSrc[q] < 2) refs.push(heights[q]);
+        }
+      }
+      if (refs.length < 8) continue;
+      refs.sort((a, b) => a - b);
+      const med = refs[Math.floor(refs.length / 2)];
+      if (Math.abs(heights[p] - med) > 2.5) heights[p] = med;
+    }
+  }
+}
 maplibregl.addProtocol('gsidem', async (params) => {
   const m = params.url.match(/gsidem:\/\/(\d+)\/(\d+)\/(\d+)/);
   if (!m) throw new Error('bad gsidem url');
@@ -250,25 +290,30 @@ maplibregl.addProtocol('gsidem', async (params) => {
   if (!img && !(await getFb5()) && !(await getFbP())) throw new Error('DEM tile unavailable');
   const width = img ? img.width : 256;
   const height = img ? img.height : 256;
+  // 標高と出典(0=DEM1A, 1=DEM5A, 2=DEM10B, 3=なし)を先に組み立てる
+  const heights = new Float32Array(width * height);
+  const demSrc = new Uint8Array(width * height);
+  for (let p = 0; p < width * height; p++) {
+    const i = p * 4;
+    let h = img ? decodeDemPixel(img.data, i) : null;
+    if (h != null) { heights[p] = h + DEM1A_BIAS; demSrc[p] = 0; continue; }
+    const f5 = await getFb5();
+    h = f5 ? decodeDemPixel(f5.data, i) : null;
+    if (h != null) { heights[p] = h + DEM5A_BIAS; demSrc[p] = 1; continue; }
+    const fp = await getFbP();
+    h = fp ? decodeDemPixel(fp.data, i) : null;
+    if (h != null) { heights[p] = h; demSrc[p] = 2; }
+    else { heights[p] = 0; demSrc[p] = 3; }
+  }
+  fixDem10bOutliers(heights, demSrc, width, height, z);
   const c = document.createElement('canvas');
   c.width = width; c.height = height;
   const ctx = c.getContext('2d', { willReadFrequently: true });
   const out = ctx.createImageData(width, height);
   const d = out.data;
-  for (let i = 0; i < d.length; i += 4) {
-    let h = img ? decodeDemPixel(img.data, i) : null;
-    if (h != null) h += DEM1A_BIAS;
-    else {
-      const f5 = await getFb5();
-      h = f5 ? decodeDemPixel(f5.data, i) : null;
-      if (h != null) h += DEM5A_BIAS;
-      else {
-        const fp = await getFbP();
-        h = fp ? decodeDemPixel(fp.data, i) : null;
-        if (h == null) h = 0;
-      }
-    }
-    const enc = Math.max(0, Math.round((h + 10000) * 10));
+  for (let p = 0; p < width * height; p++) {
+    const i = p * 4;
+    const enc = Math.max(0, Math.round((heights[p] + 10000) * 10));
     d[i] = Math.floor(enc / 65536);
     d[i + 1] = Math.floor(enc / 256) % 256;
     d[i + 2] = enc % 256;
@@ -856,22 +901,37 @@ map.on('load', async () => {
       + 'way["building"]["height"]' + bbox + ';way["building"]["building:levels"]' + bbox + ';'
       + 'relation["building"]["height"]' + bbox + ';relation["building"]["building:levels"]' + bbox + ';'
       + ');out geom;';
+    /* Overpassは混雑時に429（同時実行スロット不足）や504をすぐ返すことが
+       あり、3エンドポイントとも即時失敗すると取得失敗の通知が出ていた。
+       即時失敗だけなら6秒待って1周だけ再試行する（スロットが空くのを待つ）。
+       クライアント側の打ち切りはサーバーtimeout25秒＋待ち行列分で35秒。
+       remark付き応答（クエリtimeout等の部分結果）は成功扱いしない。 */
     let data = null;
-    for (const ep of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter']) {
-      try {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 30000);
-        const res = await fetch(ep, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: 'data=' + encodeURIComponent(q),
-          signal: ctrl.signal
-        });
-        clearTimeout(timer);
-        if (!res.ok) continue;
-        data = await res.json();
-        break;
-      } catch (e) { /* 次のエンドポイントへ */ }
+    const endpoints = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+    const startedAt = Date.now();
+    for (let round = 0; round < 2 && !data; round++) {
+      if (round > 0) {
+        if (Date.now() - startedAt > 20000) break; // 長く待った場合は再試行しない
+        await new Promise(r => setTimeout(r, 6000));
+      }
+      for (const ep of endpoints) {
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 35000);
+          const res = await fetch(ep, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'data=' + encodeURIComponent(q),
+            signal: ctrl.signal
+          });
+          clearTimeout(timer);
+          if (!res.ok) continue;
+          const json = await res.json();
+          if (!json || !Array.isArray(json.elements) || json.remark) continue;
+          data = json;
+          break;
+        } catch (e) { /* 次のエンドポイントへ */ }
+      }
     }
     if (!data) throw new Error('overpass failed');
     const feats = [];
@@ -969,8 +1029,11 @@ function applyXray() {
      透視OFFでは地下メッシュ自体を描かない（蓋だけ残す）。 */
   if (pipeMesh) pipeMesh.visible = x && view.pipeOn;
   if (manholeMesh) manholeMesh.visible = x && view.manholeOn;
+  /* 背景図（淡色地図・写真とも）は透視ONでスライダー値（初期25%）まで
+     薄くして地下をはっきり見せる。透視OFFでは不透明に戻す。 */
+  const baseOpacity = parseFloat(document.getElementById('baseOpacity').value);
   for (const id of ['pale', 'photo']) {
-    if (map.getLayer(id)) map.setPaintProperty(id, 'raster-opacity', x ? 0.38 : 1);
+    if (map.getLayer(id)) map.setPaintProperty(id, 'raster-opacity', x ? baseOpacity : 1);
   }
   if (map.getLayer('buildings')) map.setPaintProperty('buildings', 'fill-extrusion-opacity', x ? 0.25 : 1);
   if (map.getLayer('osm-buildings')) map.setPaintProperty('osm-buildings', 'fill-extrusion-opacity', x ? 0.3 : 1);
@@ -1005,6 +1068,10 @@ document.getElementById('terrainEx').addEventListener('input', e => {
   document.getElementById('terrainExVal').textContent = e.target.value + '倍';
   if (view.terrainOn) map.setTerrain({ source: 'dem', exaggeration: view.terrainEx });
   queueRebuild();
+});
+document.getElementById('baseOpacity').addEventListener('input', e => {
+  document.getElementById('baseOpacityVal').textContent = Math.round(e.target.value * 100) + '%';
+  applyXray(); // 透視OFF中は不透明のまま、ONに戻したときに反映される
 });
 document.getElementById('hillOpacity').addEventListener('input', e => {
   document.getElementById('hillOpacityVal').textContent = Math.round(e.target.value * 100) + '%';
