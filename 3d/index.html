@@ -172,7 +172,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
         <li><span class="sw cyl" style="background:linear-gradient(180deg,#8e44ad,#2e1638)"></span>人孔（ポンプ。紫。深いほど暗い）</li>
         <li><span class="sw cyl" style="background:linear-gradient(180deg,#1a9850,#08311a)"></span>人孔（吐け口。緑。深いほど暗い）</li>
         <li><span class="sw cyl" style="background:#3a3f44"></span>人孔の蓋上面（鉄色。透視OFFでも蓋だけ見える）</li>
-        <li><span class="sw" style="background:#cfd6dd"></span>建物（高さは推定。下記参照）</li>
+        <li><span class="sw" style="background:#cfd6dd"></span>建物（高さは推定。下記参照。地表面の暗い面は北西の光源による影）</li>
         <li><span class="sw" style="background:#8fb7d9"></span>建物（OpenStreetMapに高さ・階数あり）</li>
         <li><span class="sw" style="background:linear-gradient(90deg,#f67a40,#3e080e)"></span>土被りの深さ（地表0m→管頂3m以上、深いほど暗い）</li>
       </ul>
@@ -180,7 +180,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
     <section class="about">
       <h2>出典・高さの扱い</h2>
       <p>下水データ：相生市農業集落排水図（姫路市・播磨圏域連携中枢都市圏オープンデータカタログ、PDL1.0）。管渠は呼び径・管頂深・上流／下流管底高、人孔は人孔深・地盤高の属性を使い、公開先GeoJSONを直接参照しています（複製・保存なし）。</p>
-      <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図・全国最新写真・最適化ベクトルタイル建物）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m／その他一部4m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。建物は輪郭内の最高DEM標高の上に建て（屋根＝最高DEM×地形誇張＋高さ、壁の下端は輪郭の辺を細分した点ごとのDEM面に沿わせる）、斜面でも地形に埋まらず、どの縮尺・誇張でも下部がDEM面に接します。マンホールの蓋上面もDEM面（勾配込み）に一致させています。</p>
+      <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図・全国最新写真・最適化ベクトルタイル建物）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m／その他一部4m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。建物は輪郭内の最高DEM標高の上に建て（屋根＝最高DEM×地形誇張＋高さ、壁の下端は輪郭の辺を細分した点ごとのDEM面に沿わせる）、斜面でも地形に埋まらず、どの縮尺・誇張でも下部がDEM面に接します。マンホールの蓋上面もDEM面（勾配込み）に一致させています。建物とマンホールには、北西上空の光源（陰影起伏図と同じ方位）で南東へ落ちる影をDEM面に描き、接地して見えるようにしています（地下視点では影は消えます）。</p>
       <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒、人孔は地盤高（蓋）から人孔底高までの型式別角柱として地下に配置しています。地下の深さ誇張は地盤高を基準に土被り・人孔深を伸ばすもので、地形誇張を上げたときは深さにも同じ倍率を連動させて地形の起伏と縮尺を合わせます（地形誇張1倍未満では深さは縮めません）。地下埋設物は深いものほど暗い色にしています。管渠は土被りが深いほど明るい橙赤から暗い濃赤へ（圧送管は橙を保って暗く）、人孔筒は種類別色（通常は青、ポンプは紫、吐け口は緑）を保ちながら人孔深が大きいほど・筒の下部ほど暗くなります。マンホールの蓋上面は筒とは別の鉄色（暗い灰色）です。管の太さは実寸で、表示直径＝呼び径です（65mm管は直径0.065m、150mm管は0.150m、250mm管は0.250m）。属性に管厚があれば外径＝呼び径＋管厚×2で描きますが、このデータには管厚属性がないため呼び径を外径として扱っています（管頂高＝管底高＋呼び径の関係もこの扱いです）。人孔も実寸で、sys_size（mm）を直径（一辺・長径）として、型式に応じた形状（円形・角形・小判形など）で描いています（sys_size欠測・異常値時は直径1.0m）。地表の基準は地点ごとにDEM1A標高を実測して地形に合わせています。人孔地盤高との串刺し検証（有効2,914基）でDEM1A−地盤高は中央値−0.17m（p5〜p95で−0.30〜−0.06m）のため、+0.17m補正して路面（地盤高）に合わせています。DEM1Aが取れない地点はDEM5A（+0.21m補正）で代用します。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
       <p><a href="../">2Dマップ（図式再現版）</a>／<a href="https://city.himeji.gkan.jp/gkan/dataset/aioiruralsewerage" target="_blank" rel="noopener">元データ（カタログ）</a></p>
     </section>
@@ -844,6 +844,26 @@ function addCylinder(pos, nor, col, p1, p2, r, sides, color, caps, color2) {
 }
 
 let threeScene = null, capScene = null, pipeMesh = null, pipeLineMesh = null, manholeMesh = null, capMesh = null;
+let capShadowMesh = null, buildingShadowMesh = null;
+/* 接地の影（2026-12-23 伊藤さん提案「地表面に建物の影描いてみたら？」）。
+   建物・マンホールが宙に浮いて見えるのは、地表が半透明で接地の
+   手がかりが無いため。光源は北西上空（陰影起伏図の方位315°）に固定し、
+   影は南東へ落とす。影はDEM面（groundZ）に沿わせた半透明の暗い
+   ポリゴンで、蓋と同じ capScene（地形メッシュの深度テストを受ける
+   レイヤ）に描くため、丘の裏の影は前景地形に隠れる。地下へ回るほど
+   薄くして消す（applyOrbitVisuals）。濃さは地表が読める程度に留める。
+   SHADOW_DIR: 高さ1mあたりの影のずれ（東, 北）。光源方向
+   (-0.45, +0.75, 1) の水平成分を反転したもので、太陽高度約49°。 */
+const SHADOW_DIR = [0.45, -0.75];
+const BUILDING_SHADOW_OPACITY = 0.26;
+const CAP_SHADOW_OPACITY = 0.34;
+function shadowMaterial(opacity) {
+  return new THREE.MeshBasicMaterial({
+    color: 0x1a140e, transparent: true, opacity,
+    side: THREE.DoubleSide, depthTest: true, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+  });
+}
 /* 地下施設（管円筒・中心線・人孔筒）の表示判定はここ1か所で決める。
    透視ON、または地下視点（仰角>0、地面の下から見上げ）のときだけ表示。
    以前は blend>0.02（仰角-12度付近から）で表示していたため、透視OFFでも
@@ -876,10 +896,10 @@ const sewerMaterial = () => new THREE.MeshLambertMaterial({
 });
 function buildSewerMeshes() {
   if (!threeScene && !capScene) return;
-  for (const [scene, m] of [[threeScene, pipeMesh], [threeScene, pipeLineMesh], [threeScene, manholeMesh], [capScene, capMesh]]) {
+  for (const [scene, m] of [[threeScene, pipeMesh], [threeScene, pipeLineMesh], [threeScene, manholeMesh], [capScene, capMesh], [capScene, capShadowMesh]]) {
     if (scene && m) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
   }
-  pipeMesh = pipeLineMesh = manholeMesh = capMesh = null; pipeTriMap = []; manholeTriMap = [];
+  pipeMesh = pipeLineMesh = manholeMesh = capMesh = capShadowMesh = null; pipeTriMap = []; manholeTriMap = [];
   if (threeScene && view.pipeOn && sewer.pipes.length) {
     const pos = [], nor = [], col = [];
     const linePos = [], lineCol = [];
@@ -994,6 +1014,30 @@ function buildSewerMeshes() {
     capMesh = new THREE.Mesh(g, sewerMaterial());
     capMesh.frustumCulled = false;
     capScene.add(capMesh);
+    /* 蓋の接地影: 蓋の外形を1.35倍に広げ、影方向へ少しずらした
+       暗い面を蓋（+0.01m）のすぐ下（+0.004m）のDEM勾配面に描く。
+       蓋の縁に暗い輪ができ、地表に乗って見える。 */
+    const spos = [];
+    for (const mh of sewer.manholes) {
+      const [x, y] = localXY(mh.lon, mh.lat);
+      const z = surfaceZ(mh.ground, mh.dem) + 0.004;
+      const sx = view.terrainOn ? (mh.demGx || 0) * view.terrainEx : 0;
+      const sy = view.terrainOn ? (mh.demGy || 0) * view.terrainEx : 0;
+      const ox = x + SHADOW_DIR[0] * 0.18, oy = y + SHADOW_DIR[1] * 0.18;
+      const outline = manholeOutline(mh.shape, mh.radius * 1.35 + 0.06, mh.angle);
+      for (let i = 0; i < outline.length; i++) {
+        const o1 = outline[i], o2 = outline[(i + 1) % outline.length];
+        spos.push(ox, oy, z,
+          ox + o1[0], oy + o1[1], z + o1[0] * sx + o1[1] * sy,
+          ox + o2[0], oy + o2[1], z + o2[0] * sx + o2[1] * sy);
+      }
+    }
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.Float32BufferAttribute(spos, 3));
+    capShadowMesh = new THREE.Mesh(sg, shadowMaterial(CAP_SHADOW_OPACITY));
+    capShadowMesh.frustumCulled = false;
+    capShadowMesh.renderOrder = -1; // 蓋より先に描く
+    capScene.add(capShadowMesh);
   }
   updateSewerVisibility();
   map.triggerRepaint();
@@ -1015,7 +1059,7 @@ function makeScene() {
   const scene = new THREE.Scene();
   scene.add(new THREE.AmbientLight(0xffe8d6, 0.62));
   const sun = new THREE.DirectionalLight(0xfff2e0, 0.95);
-  sun.position.set(-0.5, -0.8, 1); // 北西上空（陰影起伏図の光源方位315°に合わせる）
+  sun.position.set(-0.45, 0.75, 1); // 北西上空（x=東,y=北。陰影起伏図の光源方位315°・接地影のSHADOW_DIRと一致）
   scene.add(sun);
   // 地下視点用に下から照らす光（地上視点では消す）
   const underLight = new THREE.DirectionalLight(0xfff4e0, 0);
@@ -1703,6 +1747,15 @@ function applyOrbitVisuals() {
     under.aboveBuildingMesh.material.opacity = op;
     under.aboveBuildingMesh.material.depthWrite = op > 0.95;
   }
+  // 接地影は地上側だけ。地下へ回るほど薄くし、裏面では邪魔にしない
+  if (capShadowMesh) {
+    capShadowMesh.visible = document.getElementById('ckManhole').checked && under.blend < 0.99;
+    capShadowMesh.material.opacity = CAP_SHADOW_OPACITY * (1 - under.blend);
+  }
+  if (buildingShadowMesh) {
+    buildingShadowMesh.visible = document.getElementById('ckBuildings').checked && under.blend < 0.99;
+    buildingShadowMesh.material.opacity = BUILDING_SHADOW_OPACITY * (1 - under.blend);
+  }
   for (const scene of [threeScene, capScene]) {
     if (scene && scene.userData.underLight) scene.userData.underLight.intensity = 0.55 * under.blend;
   }
@@ -1896,7 +1949,7 @@ async function buildUnderSurface() {
       .sort((a, b) => a.dist - b.dist)
       .slice(0, 3500);
     const demStats = async f => {
-      const key = 'edge1.5m:' + f.centroid[0].toFixed(6) + ',' + f.centroid[1].toFixed(6) + ',' + f.pts.length;
+      const key = 'edge1.5m+shadow1:' + f.centroid[0].toFixed(6) + ',' + f.centroid[1].toFixed(6) + ',' + f.pts.length;
       const cached = under.buildingDemCache.get(key);
       if (cached) return cached;
       /* 壁下端をDEM面に沿わせるため、輪郭の全頂点だけでなく辺の途中も
@@ -1922,7 +1975,8 @@ async function buildUnderSurface() {
           const t = k / n;
           ringPts.push({
             lonlat: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t],
-            xy: [la[0] + (lb[0] - la[0]) * t, la[1] + (lb[1] - la[1]) * t]
+            xy: [la[0] + (lb[0] - la[0]) * t, la[1] + (lb[1] - la[1]) * t],
+            orig: k === 0 // 輪郭の元の頂点（影の投影は粗い輪郭で足りる）
           });
         }
       }
@@ -1945,9 +1999,10 @@ async function buildUnderSurface() {
         });
         return { xy: r.xy, dem: best != null ? best : fallback };
       });
+      const orig = ring.filter((r, i) => ringPts[i].orig);
       const stats = known.length
-        ? { min: Math.min(...known), max: Math.max(...known), ring }
-        : { min: fallback, max: fallback, ring };
+        ? { min: Math.min(...known), max: Math.max(...known), ring, orig }
+        : { min: fallback, max: fallback, ring, orig };
       under.buildingDemCache.set(key, stats);
       while (under.buildingDemCache.size > 12000) {
         under.buildingDemCache.delete(under.buildingDemCache.keys().next().value);
@@ -1960,6 +2015,7 @@ async function buildUnderSurface() {
       await new Promise(r => setTimeout(r, 0)); // 描画・操作へ譲る
     }
     const above = { pos: [], nor: [], col: [] };   // 地上側プリズム
+    const shadowPos = [];                          // 建物の接地影（DEM面）
     const found = { pos: [], nor: [], col: [] };   // 地下側の浅い基礎プリズム
     const triInto = (arr, a, b, c, n, col) => {
       for (const pt of [a, b, c]) {
@@ -1999,6 +2055,37 @@ async function buildUnderSurface() {
         triInto(found, [cen[0], cen[1], topZ], t1, t2, [0, 0, 1], col);
         triInto(found, [cen[0], cen[1], foundZ], f2, f1, [0, 0, -1], col);
       }
+      /* 接地影: 輪郭（元の頂点）を屋根の高さ分だけ影方向へずらした
+         面と、輪郭からずらし先へ掃引した面を、DEM面+0.03mに描く。
+         ずらし量は頂点ごとの屋根高−地表高（斜面では山側ほど短い）に
+         SHADOW_DIRを掛け、長さは18mで頭打ちにする。影先のDEMは
+         実測せず元の頂点のDEMで近似する（影は接地感のための表現で、
+         数値の正しさは建物下部・蓋側で担保する）。 */
+      const orig = (st.orig && st.orig.length >= 3) ? st.orig : st.ring;
+      const oCen = orig.reduce((a, r) => [a[0] + r.xy[0] / orig.length, a[1] + r.xy[1] / orig.length], [0, 0]);
+      const oDem = orig.reduce((a, r) => a + r.dem / orig.length, 0);
+      const shadowPt = r => {
+        const dz = Math.max(0, topZ - groundZ(r.dem));
+        let ox = SHADOW_DIR[0] * dz, oy = SHADOW_DIR[1] * dz;
+        const olen = Math.hypot(ox, oy);
+        if (olen > 18) { ox *= 18 / olen; oy *= 18 / olen; }
+        return {
+          base: [r.xy[0], r.xy[1], groundZ(r.dem) + 0.03],
+          cast: [r.xy[0] + ox, r.xy[1] + oy, groundZ(r.dem) + 0.03]
+        };
+      };
+      const sp = orig.map(shadowPt);
+      const cBase = [oCen[0], oCen[1], groundZ(oDem) + 0.03];
+      const cCastPt = shadowPt({ xy: oCen, dem: oDem });
+      for (let i = 0; i < sp.length; i++) {
+        const a = sp[i], b = sp[(i + 1) % sp.length];
+        // 輪郭内（建物の真下＝接地の暗がり）と影先の面
+        shadowPos.push(...cBase, ...a.base, ...b.base);
+        shadowPos.push(...cCastPt.cast, ...a.cast, ...b.cast);
+        // 輪郭から影先への掃引面
+        shadowPos.push(...a.base, ...b.base, ...b.cast);
+        shadowPos.push(...a.base, ...b.cast, ...a.cast);
+      }
     });
     const makeBuildingMesh = (arr, opacity) => {
       if (!arr.pos.length) return null;
@@ -2036,6 +2123,21 @@ async function buildUnderSurface() {
     if (under.aboveBuildingMesh && threeScene) {
       under.aboveBuildingMesh.renderOrder = 4; // 管渠・人孔の後に半透明で重ねる
       threeScene.add(under.aboveBuildingMesh);
+    }
+    // 建物の接地影は蓋と同じcapSceneに描き、地形の深度テストを受ける
+    if (buildingShadowMesh) {
+      if (capScene) capScene.remove(buildingShadowMesh);
+      buildingShadowMesh.geometry.dispose();
+      buildingShadowMesh.material.dispose();
+      buildingShadowMesh = null;
+    }
+    if (shadowPos.length && capScene) {
+      const sg = new THREE.BufferGeometry();
+      sg.setAttribute('position', new THREE.Float32BufferAttribute(shadowPos, 3));
+      buildingShadowMesh = new THREE.Mesh(sg, shadowMaterial(BUILDING_SHADOW_OPACITY));
+      buildingShadowMesh.frustumCulled = false;
+      buildingShadowMesh.renderOrder = -2; // 蓋の接地影・蓋より先
+      capScene.add(buildingShadowMesh);
     }
     under.extent = extent;
     under.surfaceCenter = [cx, cy];
