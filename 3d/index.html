@@ -354,17 +354,28 @@ function addCylinder(pos, nor, col, p1, p2, r, sides, color, caps) {
   return tris;
 }
 
-let threeScene = null, pipeMesh = null, manholeMesh = null, pipeTriMap = [], manholeTriMap = [];
+let threeScene = null, capScene = null, pipeMesh = null, manholeMesh = null, capMesh = null;
+let pipeTriMap = [], manholeTriMap = [];
+/* 深度テストは透視ON/OFFによらず常時有効。
+   MapLibreの背景ラスタ・陰影起伏図は幾何学的な深度を書かない
+   (depthModeForSublayer が depthRange をレイヤごとの定数に潰し、
+    3Dレイヤ用の depthRangeFor3D より常に奥の値になる)ため、
+   地下施設を地表より後に描くと深度テスト有効でも地表の上に見える。
+   対策として地下施設レイヤを背景ラスタより前に置き、地表側を
+   後から重ねる: 透視OFFは不透明な地表が地下を覆い、透視ONは
+   半透明な地表越しに地下が見える。建物(fill-extrusion)は幾何学的
+   深度を書くので、地下施設・蓋とも建物との前後は深度で決まる。 */
 const sewerMaterial = () => new THREE.MeshLambertMaterial({
-  vertexColors: true, side: THREE.DoubleSide, depthTest: !view.xray
+  vertexColors: true, side: THREE.DoubleSide,
+  depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth
 });
 function buildSewerMeshes() {
-  if (!threeScene) return;
-  for (const m of [pipeMesh, manholeMesh]) {
-    if (m) { threeScene.remove(m); m.geometry.dispose(); m.material.dispose(); }
+  if (!threeScene && !capScene) return;
+  for (const [scene, m] of [[threeScene, pipeMesh], [threeScene, manholeMesh], [capScene, capMesh]]) {
+    if (scene && m) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
   }
-  pipeMesh = manholeMesh = null; pipeTriMap = []; manholeTriMap = [];
-  if (view.pipeOn && sewer.pipes.length) {
+  pipeMesh = manholeMesh = capMesh = null; pipeTriMap = []; manholeTriMap = [];
+  if (threeScene && view.pipeOn && sewer.pipes.length) {
     const pos = [], nor = [], col = [];
     let triCount = 0;
     sewer.pipes.forEach((pipe, idx) => {
@@ -390,7 +401,7 @@ function buildSewerMeshes() {
     pipeMesh.frustumCulled = false;
     threeScene.add(pipeMesh);
   }
-  if (view.manholeOn && sewer.manholes.length) {
+  if (threeScene && view.manholeOn && sewer.manholes.length) {
     const pos = [], nor = [], col = [];
     let triCount = 0;
     sewer.manholes.forEach((mh, idx) => {
@@ -409,33 +420,91 @@ function buildSewerMeshes() {
     manholeMesh.frustumCulled = false;
     threeScene.add(manholeMesh);
   }
+  /* 人孔の蓋(地表面の円)だけは地表・建物より後のレイヤで描く。
+     透視OFFでも蓋だけ見え、建物の裏の蓋は深度テストで隠れる。 */
+  if (capScene && view.manholeOn && sewer.manholes.length) {
+    const pos = [], nor = [], col = [];
+    for (const mh of sewer.manholes) {
+      const [x, y] = localXY(mh.lon, mh.lat);
+      const z = surfaceZ(mh.ground) + 0.12;
+      const sides = 12;
+      for (let i = 0; i < sides; i++) {
+        const a1 = i / sides * Math.PI * 2, a2 = (i + 1) / sides * Math.PI * 2;
+        const pts = [[x, y, z],
+          [x + Math.cos(a1) * mh.radius, y + Math.sin(a1) * mh.radius, z],
+          [x + Math.cos(a2) * mh.radius, y + Math.sin(a2) * mh.radius, z]];
+        for (const pt of pts) {
+          pos.push(pt[0], pt[1], pt[2]); nor.push(0, 0, 1);
+          col.push(mh.color.r, mh.color.g, mh.color.b);
+        }
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    capMesh = new THREE.Mesh(g, sewerMaterial());
+    capMesh.frustumCulled = false;
+    capScene.add(capMesh);
+  }
   map.triggerRepaint();
 }
 
+let threeRenderer = null;
+function ensureRenderer(mapArg, gl) {
+  if (!threeRenderer) {
+    threeRenderer = new THREE.WebGLRenderer({ canvas: mapArg.getCanvas(), context: gl, antialias: true });
+    // MapLibreが描いた色・深度を消さない(公式Three.js例と同じ)
+    threeRenderer.autoClear = false;
+    threeRenderer.autoClearColor = false;
+    threeRenderer.autoClearDepth = false;
+    threeRenderer.autoClearStencil = false;
+  }
+  return threeRenderer;
+}
+function makeScene() {
+  const scene = new THREE.Scene();
+  scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+  sun.position.set(-0.5, -0.8, 1); // 北西上空（陰影起伏図の光源方位315°に合わせる）
+  scene.add(sun);
+  return scene;
+}
+function renderThree(layer, scene, gl, matrix) {
+  const mc = maplibregl.MercatorCoordinate.fromLngLat(ORIGIN, 0);
+  const sc = mc.meterInMercatorCoordinateUnits();
+  // ローカル座標: x=東(m), y=北(m), z=標高(m)。メルカトルは y=南向きのため -sc。
+  const l = new THREE.Matrix4().makeTranslation(mc.x, mc.y, mc.z)
+    .multiply(new THREE.Matrix4().makeScale(sc, -sc, sc));
+  layer.camera.projectionMatrix = new THREE.Matrix4().fromArray(matrix).multiply(l);
+  layer.projectionMatrix = layer.camera.projectionMatrix;
+  const renderer = ensureRenderer(map, gl);
+  renderer.resetState(); // MapLibreが変えたGL状態をThree.jsに忘れさせる
+  renderer.render(scene, layer.camera);
+}
+/* 地下施設: 背景ラスタ・陰影・建物より前に描く(理由はsewerMaterialの注記)。
+   renderingMode:'3d' で深度バッファを建物と共有する。 */
 const sewerLayer = {
   id: 'sewer-3d', type: 'custom', renderingMode: '3d',
   onAdd(mapArg, gl) {
     this.camera = new THREE.Camera();
-    threeScene = new THREE.Scene();
-    threeScene.add(new THREE.AmbientLight(0xffffff, 0.75));
-    const sun = new THREE.DirectionalLight(0xffffff, 0.9);
-    sun.position.set(-0.5, -0.8, 1); // 北西上空（陰影起伏図の光源方位315°に合わせる）
-    threeScene.add(sun);
-    this.renderer = new THREE.WebGLRenderer({ canvas: mapArg.getCanvas(), context: gl, antialias: true });
-    this.renderer.autoClear = false;
+    threeScene = makeScene();
+    ensureRenderer(mapArg, gl);
     buildSewerMeshes();
   },
-  render(gl, matrix) {
-    const mc = maplibregl.MercatorCoordinate.fromLngLat(ORIGIN, 0);
-    const sc = mc.meterInMercatorCoordinateUnits();
-    // ローカル座標: x=東(m), y=北(m), z=標高(m)。メルカトルは y=南向きのため -sc。
-    const l = new THREE.Matrix4().makeTranslation(mc.x, mc.y, mc.z)
-      .multiply(new THREE.Matrix4().makeScale(sc, -sc, sc));
-    this.camera.projectionMatrix = new THREE.Matrix4().fromArray(matrix).multiply(l);
-    this.projectionMatrix = this.camera.projectionMatrix;
-    this.renderer.resetState();
-    this.renderer.render(threeScene, this.camera);
-  }
+  render(gl, matrix) { renderThree(this, threeScene, gl, matrix); }
+};
+/* 人孔の蓋: 地表・建物より後に描く。深度テスト有効なので
+   建物の裏や丘の裏の蓋は隠れる。 */
+const capLayer = {
+  id: 'manhole-caps', type: 'custom', renderingMode: '3d',
+  onAdd(mapArg, gl) {
+    this.camera = new THREE.Camera();
+    capScene = makeScene();
+    ensureRenderer(mapArg, gl);
+    buildSewerMeshes();
+  },
+  render(gl, matrix) { renderThree(this, capScene, gl, matrix); }
 };
 
 /* クリック位置から地下の管渠・人孔を拾う（レイキャスト） */
@@ -517,7 +586,9 @@ map.on('load', async () => {
       'fill-extrusion-opacity': 0.95
     }
   });
-  map.addLayer(sewerLayer);
+  // 地下施設は背景ラスタより前、蓋は建物より後(深度の注記参照)
+  map.addLayer(sewerLayer, 'pale');
+  map.addLayer(capLayer);
   applyXray();
 
   /* 管渠（地下配置）: 公開先への同時接続を避けるため直列に取得する */
@@ -729,17 +800,19 @@ map.on('click', e => {
 function setVis(ids, on) {
   for (const id of ids) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
 }
-/* 透視モード: 地表（背景・陰影・建物）を半透明化し、地下の管渠・人孔を見せる。
-   OFFでは深度テストを有効化し、地下施設は地表に隠れる（人孔の蓋のみ見える）。 */
+/* 透視モード: 地下施設は地表より先に描かれているため、地表（背景・陰影・
+   建物）の不透明度だけで透視を切り替える。深度テストは常時有効で、
+   地下施設同士・建物との前後は深度で決まる(丘の裏の管は手前の管や
+   建物に隠れ、半透明の地表越しにだけ見える)。
+   OFF: 地表・建物が不透明で地下を覆い、人孔の蓋だけ見える。 */
 function applyXray() {
   const x = view.xray;
   for (const id of ['pale', 'photo']) {
     if (map.getLayer(id)) map.setPaintProperty(id, 'raster-opacity', x ? 0.38 : 1);
   }
-  if (map.getLayer('buildings')) map.setPaintProperty('buildings', 'fill-extrusion-opacity', x ? 0.25 : 0.92);
-  if (map.getLayer('osm-buildings')) map.setPaintProperty('osm-buildings', 'fill-extrusion-opacity', x ? 0.3 : 0.95);
+  if (map.getLayer('buildings')) map.setPaintProperty('buildings', 'fill-extrusion-opacity', x ? 0.25 : 1);
+  if (map.getLayer('osm-buildings')) map.setPaintProperty('osm-buildings', 'fill-extrusion-opacity', x ? 0.3 : 1);
   applyHillshadeOpacity(parseFloat(document.getElementById('hillOpacity').value) * (x ? 0.6 : 1));
-  for (const m of [pipeMesh, manholeMesh]) if (m) m.material.depthTest = !x;
   map.triggerRepaint();
 }
 document.getElementById('ckXray').addEventListener('change', e => { view.xray = e.target.checked; applyXray(); });
