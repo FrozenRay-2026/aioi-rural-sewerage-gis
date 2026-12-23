@@ -69,7 +69,7 @@ body.underground #depthScale{display:block}
 #depthScale .cols{display:flex;gap:10px}
 #depthScale .col{text-align:center}
 #depthScale .bar{width:16px;height:92px;margin:4px auto;border:1px solid rgba(90,70,50,.5);
-  background:linear-gradient(#f6e3c8 0%, #ee5a3c 18%, #c22e1e 55%, #5e0f14 100%)}
+  background:linear-gradient(#f67a40 0%, #c22e1e 35%, #6e1016 70%, #3e080e 100%)}
 #depthScale .row{display:flex;justify-content:space-between;gap:6px}
 #depthScale .ttl{font-weight:700;text-align:center}
 #panelToggle{display:none}
@@ -152,21 +152,22 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
     <section>
       <h2>凡例</h2>
       <ul class="legend">
-        <li><span class="sw" style="background:#d42a1e"></span>管渠（普通管渠。濃いほど土被り＝管頂深が深い。太さは呼び径の実寸、細い管は中心線も表示）</li>
-        <li><span class="sw" style="background:#ff7f0e"></span>管渠（圧送管。太さは呼び径の実寸）</li>
-        <li><span class="sw cyl" style="background:#1f77b4"></span>人孔（通常。青。大きさ・形状は型式とsys_sizeの実寸。蓋＝地盤高、下端＝人孔底高）</li>
-        <li><span class="sw cyl" style="background:#8e44ad"></span>人孔（ポンプ。紫）</li>
-        <li><span class="sw cyl" style="background:#1a9850"></span>人孔（吐け口。緑）</li>
+        <li><span class="sw" style="background:linear-gradient(90deg,#f67a40,#3e080e)"></span>管渠（普通管渠。土被り＝管頂深が深いほど暗い。太さは呼び径の実寸、細い管は中心線も表示）</li>
+        <li><span class="sw" style="background:linear-gradient(90deg,#ff7f0e,#522806)"></span>管渠（圧送管。深いほど暗い橙。太さは呼び径の実寸）</li>
+        <li><span class="sw cyl" style="background:linear-gradient(180deg,#1f77b4,#0a2a40)"></span>人孔（通常。青。人孔深が大きいほど・筒の下部ほど暗い。大きさ・形状は型式とsys_sizeの実寸。蓋＝地盤高、下端＝人孔底高）</li>
+        <li><span class="sw cyl" style="background:linear-gradient(180deg,#8e44ad,#2e1638)"></span>人孔（ポンプ。紫。深いほど暗い）</li>
+        <li><span class="sw cyl" style="background:linear-gradient(180deg,#1a9850,#08311a)"></span>人孔（吐け口。緑。深いほど暗い）</li>
+        <li><span class="sw cyl" style="background:#3a3f44"></span>人孔の蓋上面（鉄色。透視OFFでも蓋だけ見える）</li>
         <li><span class="sw" style="background:#cfd6dd"></span>建物（高さは推定。下記参照）</li>
         <li><span class="sw" style="background:#8fb7d9"></span>建物（OpenStreetMapに高さ・階数あり）</li>
-        <li><span class="sw" style="background:linear-gradient(90deg,#f6e3c8,#ee5a3c,#5e0f14)"></span>土被りの深さ（地表0m→管頂3m以上、濃いほど深い）</li>
+        <li><span class="sw" style="background:linear-gradient(90deg,#f67a40,#3e080e)"></span>土被りの深さ（地表0m→管頂3m以上、深いほど暗い）</li>
       </ul>
     </section>
     <section class="about">
       <h2>出典・高さの扱い</h2>
       <p>下水データ：相生市農業集落排水図（姫路市・播磨圏域連携中枢都市圏オープンデータカタログ、PDL1.0）。管渠は呼び径・管頂深・上流／下流管底高、人孔は人孔深・地盤高の属性を使い、公開先GeoJSONを直接参照しています（複製・保存なし）。</p>
-      <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図・全国最新写真・最適化ベクトルタイル建物）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。建物は輪郭内の最高DEM標高の上に建て（屋根＝最高DEM×地形誇張＋高さ、壁の下端は最低DEMまで伸ばす）、斜面でも地形に埋まらないようにしています。</p>
-      <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒、人孔は地盤高（蓋）から人孔底高までの円柱として地下に配置しています。地下の深さ誇張は地盤高を基準に土被り・人孔深を伸ばすもので、地形誇張を上げたときは深さにも同じ倍率を連動させて地形の起伏と縮尺を合わせます（地形誇張1倍未満では深さは縮めません）。人孔の色は種類別に単色で、通常は青、ポンプは紫、吐け口は緑です（深さでは色を変えません）。管の太さは実寸で、表示直径＝呼び径です（65mm管は直径0.065m、150mm管は0.150m、250mm管は0.250m）。属性に管厚があれば外径＝呼び径＋管厚×2で描きますが、このデータには管厚属性がないため呼び径を外径として扱っています（管頂高＝管底高＋呼び径の関係もこの扱いです）。人孔も実寸で、sys_size（mm）を直径（一辺・長径）として、型式に応じた形状（円形・角形・小判形など）で描いています（sys_size欠測時は直径1.0m）。地表の基準は地点ごとにDEM1A標高を実測して地形に合わせています。人孔地盤高との串刺し検証（有効2,914基）でDEM1A−地盤高は中央値−0.17m（p5〜p95で−0.30〜−0.06m）のため、+0.17m補正して路面（地盤高）に合わせています。DEM1Aが取れない地点はDEM5A（+0.21m補正）で代用します。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
+      <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図・全国最新写真・最適化ベクトルタイル建物）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。建物は輪郭内の最高DEM標高の上に建て（屋根＝最高DEM×地形誇張＋高さ、壁の下端は頂点ごとのDEM面に沿わせる）、斜面でも地形に埋まらず、どの縮尺・誇張でも下部がDEM面に接します。マンホールの蓋上面もDEM面（勾配込み）に一致させています。</p>
+      <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒、人孔は地盤高（蓋）から人孔底高までの円柱として地下に配置しています。地下の深さ誇張は地盤高を基準に土被り・人孔深を伸ばすもので、地形誇張を上げたときは深さにも同じ倍率を連動させて地形の起伏と縮尺を合わせます（地形誇張1倍未満では深さは縮めません）。地下埋設物は深いものほど暗い色にしています。管渠は土被りが深いほど明るい橙赤から暗い濃赤へ（圧送管は橙を保って暗く）、人孔筒は種類別色（通常は青、ポンプは紫、吐け口は緑）を保ちながら人孔深が大きいほど・筒の下部ほど暗くなります。マンホールの蓋上面は筒とは別の鉄色（暗い灰色）です。管の太さは実寸で、表示直径＝呼び径です（65mm管は直径0.065m、150mm管は0.150m、250mm管は0.250m）。属性に管厚があれば外径＝呼び径＋管厚×2で描きますが、このデータには管厚属性がないため呼び径を外径として扱っています（管頂高＝管底高＋呼び径の関係もこの扱いです）。人孔も実寸で、sys_size（mm）を直径（一辺・長径）として、型式に応じた形状（円形・角形・小判形など）で描いています（sys_size欠測時は直径1.0m）。地表の基準は地点ごとにDEM1A標高を実測して地形に合わせています。人孔地盤高との串刺し検証（有効2,914基）でDEM1A−地盤高は中央値−0.17m（p5〜p95で−0.30〜−0.06m）のため、+0.17m補正して路面（地盤高）に合わせています。DEM1Aが取れない地点はDEM5A（+0.21m補正）で代用します。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
       <p><a href="../">2Dマップ（図式再現版）</a>／<a href="https://city.himeji.gkan.jp/gkan/dataset/aioiruralsewerage" target="_blank" rel="noopener">元データ（カタログ）</a></p>
     </section>
   </aside>
@@ -183,7 +184,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
           <div class="row"><span>管頂</span><span>3m+</span></div>
         </div>
       </div>
-      <div style="text-align:center;opacity:.85">管渠は濃いほど深い</div>
+      <div style="text-align:center;opacity:.85">深いほど暗い</div>
     </div>
     <div id="status">管渠・人孔を読み込み中…</div>
   </main>
@@ -493,13 +494,26 @@ function offsetPoint(lon, lat, dxM, dyM) {
 }
 function depthColor(depth) {
   // 土被り（管頂深）で色を変える: 浅い=明るい橙赤（地表に近い）、
-  // 深い=濃い暗赤（地中深く）。深度スケール凡例のグラデーションと対応。
-  const t = Math.max(0, Math.min(1, ((depth == null ? 1.2 : depth) - 0.3) / 2.7));
-  const r = Math.round(246 - 152 * t), g = Math.round(122 - 107 * t), b = Math.round(64 - 44 * t);
+  // 深い=暗い濃赤（地中深く）。地下埋設物は深いものほど暗くする
+  // （伊藤さん指示 2026-12-23）。中間の深さでも暗さが分かるよう
+  // t^0.75 で早めに暗くし、最深部は rgb(62,8,14) まで落とす。
+  // 深度スケール凡例のグラデーションと対応。
+  const t = Math.pow(Math.max(0, Math.min(1, ((depth == null ? 1.2 : depth) - 0.3) / 2.7)), 0.75);
+  const r = Math.round(246 - 184 * t), g = Math.round(122 - 114 * t), b = Math.round(64 - 50 * t);
   return 'rgb(' + r + ',' + g + ',' + b + ')';
 }
+function darkenByDepth(color, depth) {
+  // 種類色を保ったまま、深いほど暗くする（圧送管・人孔筒用）。
+  // 土被り/人孔深0.3m以下で等倍、3m以上で0.32倍。判別できる暗さに留める。
+  const t = Math.max(0, Math.min(1, ((depth == null ? 1.2 : depth) - 0.3) / 2.7));
+  return color.clone().multiplyScalar(1 - 0.68 * Math.pow(t, 0.75));
+}
+// マンホール蓋の上面色: 筒の種類別色とは別の鉄色（暗い灰色）。
+// 透視OFFで蓋だけ見えるときも路面の蓋として判別できる。
+const CAP_TOP_COLOR = new THREE.Color('#3a3f44');
 function manholeColor(func, type) {
-  // 人孔は種類別に単色で色分けする（深さでは色を変えない。伊藤さん指示）。
+  // 人孔筒は種類別に色分けし、深いもの・筒の下部ほど暗くする
+  // （伊藤さん指示 2026-12-23。蓋の上面は鉄色 CAP_TOP_COLOR）。
   // 管渠の赤系・圧送管の橙と区別できる色系統にする。
   // 吐け口は人孔機能・人孔型式のどちらに入っていても拾う。
   if (func === 'ポンプ') return new THREE.Color('#8e44ad'); // 紫
@@ -536,13 +550,16 @@ function manholeOutline(shape, r, angleDeg) {
   if (shape === 'line') return [pt(-r, -r * 0.08), pt(r, -r * 0.08), pt(r, r * 0.08), pt(-r, r * 0.08)];
   return gon(24);
 }
-function addPrism(pos, nor, col, outline, x, y, zBot, zTop, color) {
+function addPrism(pos, nor, col, outline, x, y, zBot, zTop, color, colorBot, capColor, topSlope) {
   // 外形をそのまま上下に伸ばした角柱（側面は平面法線、上下は扇形分割）
   let tris = 0;
-  const tri = (a, b, c, n) => {
-    for (const pt of [a, b, c]) {
+  // 側面は上端=color、下端=colorBot（深いほど暗い）のグラデーション。
+  // 上面は capColor（蓋の鉄色）、下面は colorBot。
+  const cBot = colorBot || color, cCap = capColor || color;
+  const tri = (a, b, c, n, ca, cb, cc) => {
+    for (const [pt, colr] of [[a, ca], [b, cb], [c, cc]]) {
       pos.push(pt[0], pt[1], pt[2]); nor.push(n[0], n[1], n[2]);
-      col.push(color.r, color.g, color.b);
+      col.push(colr.r, colr.g, colr.b);
     }
     tris++;
   };
@@ -552,10 +569,13 @@ function addPrism(pos, nor, col, outline, x, y, zBot, zTop, color) {
     const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
     const fn = [dy / len, -dx / len, 0]; // 外向き法線（反時計回り外形）
     const a = [x + x1, y + y1, zBot], b = [x + x2, y + y2, zBot];
-    const c = [x + x2, y + y2, zTop], d = [x + x1, y + y1, zTop];
-    tri(a, b, c, fn); tri(a, c, d, fn);
-    tri([x, y, zTop], d, c, [0, 0, 1]);
-    tri([x, y, zBot], b, a, [0, 0, -1]);
+    // 上端はDEM勾配面に沿わせる（topSlope=[dz/dx, dz/dy]、誇張込み）
+    const sx = topSlope ? topSlope[0] : 0, sy = topSlope ? topSlope[1] : 0;
+    const c = [x + x2, y + y2, zTop + x2 * sx + y2 * sy];
+    const d = [x + x1, y + y1, zTop + x1 * sx + y1 * sy];
+    tri(a, b, c, fn, cBot, cBot, color); tri(a, c, d, fn, cBot, color, color);
+    tri([x, y, zTop], d, c, [0, 0, 1], cCap, cCap, cCap);
+    tri([x, y, zBot], b, a, [0, 0, -1], cBot, cBot, cBot);
   }
   return tris;
 }
@@ -628,8 +648,19 @@ function localXY(lon, lat) {
   return [(lon - ORIGIN[0]) * M_PER_DEG_LAT * Math.cos(ORIGIN[1] * Math.PI / 180),
           (lat - ORIGIN[1]) * M_PER_DEG_LAT];
 }
+/* 地表基準Zの唯一の式（2026-12-23 統一）。
+   DEM面・建物下部・マンホール上面（蓋）は全てこの groundZ(DEM) を
+   基準にする。地形メッシュはDEM標高×地形誇張で描かれるため、
+   どの縮尺・誇張・透視ON/OFF・地上/地下視点でも同じ式を使えば
+   接点がずれない。地下誇張は地表より下の深さにだけ掛かり、
+   地表基準そのものには掛からない。地形OFF時は地表Z=0で全て一致。
+   浮かせ量は誇張に連動させず固定の微小値（蓋+0.01m）だけにする
+   （以前は+0.03×max(誇張,1)で、誇張3倍で蓋が9cm浮いていた）。 */
+function groundZ(dem) {
+  return view.terrainOn ? dem * view.terrainEx : 0;
+}
 function surfaceZ(ground, dem) {
-  return view.terrainOn ? (dem != null ? dem : ground + DEM_OFFSET) * view.terrainEx : 0;
+  return groundZ(dem != null ? dem : ground + DEM_OFFSET);
 }
 function depthScaleFactor() {
   // 地下の深さの表示倍率。地形誇張に連動させ、地形の起伏と
@@ -700,6 +731,13 @@ async function alignToDem() {
   }
   for (const mh of sewer.manholes) {
     jobs.push({ lon: mh.lon, lat: mh.lat, set: v => { mh.dem = v; } });
+    // 蓋上面をDEM面に沿わせるため、中心±2mのDEMから勾配も実測する
+    const dLon = 2 / (M_PER_DEG_LAT * Math.cos(mh.lat * Math.PI / 180));
+    const dLat = 2 / M_PER_DEG_LAT;
+    jobs.push({ lon: mh.lon + dLon, lat: mh.lat, set: v => { mh.demE = v; } });
+    jobs.push({ lon: mh.lon - dLon, lat: mh.lat, set: v => { mh.demW = v; } });
+    jobs.push({ lon: mh.lon, lat: mh.lat + dLat, set: v => { mh.demN = v; } });
+    jobs.push({ lon: mh.lon, lat: mh.lat - dLat, set: v => { mh.demS = v; } });
   }
   const tileKey = j => { const t = tilePixel(j.lon, j.lat, 17); return t.x * 1000000 + t.y; };
   jobs.sort((a, b) => tileKey(a) - tileKey(b)); // 同じタイルの点を固める
@@ -707,6 +745,11 @@ async function alignToDem() {
     await Promise.all(jobs.slice(i, i + 64).map(j =>
       sampleDem(j.lon, j.lat, -1).then(j.set)));
     await new Promise(r => setTimeout(r, 0)); // 描画・操作へ譲る
+  }
+  for (const mh of sewer.manholes) {
+    // DEM勾配（m/m）。取れない方向は0（水平な蓋）にする
+    mh.demGx = mh.demE != null && mh.demW != null ? (mh.demE - mh.demW) / 4 : 0;
+    mh.demGy = mh.demN != null && mh.demS != null ? (mh.demN - mh.demS) / 4 : 0;
   }
   buildSewerMeshes();
   updateOrbitSurface();
@@ -786,6 +829,13 @@ function buildSewerMeshes() {
     sewer.pipes.forEach((pipe, idx) => {
       const start = triCount;
       // 中心線: 管底高+呼び径/2 の標高を上流→下流で補間し、勾配どおり傾ける
+      const ptColors = pipe.pts.map((_, i) => {
+        const t = pipe.cum[i] / pipe.totalLen;
+        const cover = pipe.upDepth + (pipe.downDepth - pipe.upDepth) * t;
+        // 深い区間ほど暗く。圧送管は橙の種類色を保って暗くする
+        return pipe.pressure ? darkenByDepth(pipe.color, cover)
+          : new THREE.Color(depthColor(cover));
+      });
       const pts = pipe.pts.map(([lon, lat], i) => {
         const t = pipe.cum[i] / pipe.totalLen;
         const invert = pipe.upInvert + (pipe.downInvert - pipe.upInvert) * t;
@@ -800,10 +850,10 @@ function buildSewerMeshes() {
         // 深さは（土被り＋呼び径/2）×深さ倍率（倍率≧1、土被り≧0）なので、
         // 管頂が地表を超えることはない。溝影・発光の太い筒は実寸管を
         // 覆ってしまうため廃止した（2026-12-23 実寸化）。
-        triCount += addCylinder(pos, nor, col, pts[i], pts[i + 1], pipe.radius, 8, pipe.color, false);
+        triCount += addCylinder(pos, nor, col, pts[i], pts[i + 1], pipe.radius, 8, ptColors[i], false, ptColors[i + 1]);
         linePos.push(pts[i].x, pts[i].y, pts[i].z, pts[i + 1].x, pts[i + 1].y, pts[i + 1].z);
-        lineCol.push(pipe.color.r, pipe.color.g, pipe.color.b,
-                     pipe.color.r, pipe.color.g, pipe.color.b);
+        lineCol.push(ptColors[i].r, ptColors[i].g, ptColors[i].b,
+                     ptColors[i + 1].r, ptColors[i + 1].g, ptColors[i + 1].b);
       }
       pipeTriMap.push({ start, end: triCount, index: idx });
     });
@@ -835,11 +885,16 @@ function buildSewerMeshes() {
     sewer.manholes.forEach((mh, idx) => {
       const start = triCount;
       const [x, y] = localXY(mh.lon, mh.lat);
-      const zTop = surfaceZ(mh.ground, mh.dem) + 0.02 * (view.terrainOn ? Math.max(view.terrainEx, 1) : 1); // 上端は地表面（地盤高）
+      const zTop = surfaceZ(mh.ground, mh.dem); // 上端＝DEM面（groundZ）そのもの
       const zBot = undergroundZ(mh.ground, mh.ground - mh.depth, mh.dem); // 人孔底高
       // 実寸の外形（型式で形状、sys_sizeで大きさ、sys_angleで回転）の角柱。
-      // 色は種類別の単色（深さグラデーションなし）
-      triCount += addPrism(pos, nor, col, manholeOutline(mh.shape, mh.radius, mh.angle), x, y, zBot, zTop, mh.color);
+      // 筒は種類別色で、人孔深が大きいほど全体を暗くし、下端はさらに
+      // 暗くする（深い埋設物ほど暗い）。上面は蓋の鉄色。
+      const mhTop = darkenByDepth(mh.color, Math.min(mh.depth, 1.6));
+      const mhBot = darkenByDepth(mh.color, mh.depth + 0.8);
+      const slope = view.terrainOn
+        ? [(mh.demGx || 0) * view.terrainEx, (mh.demGy || 0) * view.terrainEx] : [0, 0];
+      triCount += addPrism(pos, nor, col, manholeOutline(mh.shape, mh.radius, mh.angle), x, y, zBot, zTop, mhTop, mhBot, CAP_TOP_COLOR, slope);
       manholeTriMap.push({ start, end: triCount, index: idx });
     });
     const g = new THREE.BufferGeometry();
@@ -857,16 +912,20 @@ function buildSewerMeshes() {
     const pos = [], nor = [], col = [];
     for (const mh of sewer.manholes) {
       const [x, y] = localXY(mh.lon, mh.lat);
-      const z = surfaceZ(mh.ground, mh.dem) + 0.03 * (view.terrainOn ? Math.max(view.terrainEx, 1) : 1);
+      // 蓋上面＝DEM勾配面＋固定0.01m（Zファイト回避のみ。誇張に連動
+      // させないので、どの誇張でもDEM面から1cmで一致する）
+      const z = surfaceZ(mh.ground, mh.dem) + 0.01;
+      const sx = view.terrainOn ? (mh.demGx || 0) * view.terrainEx : 0;
+      const sy = view.terrainOn ? (mh.demGy || 0) * view.terrainEx : 0;
       const outline = manholeOutline(mh.shape, mh.radius, mh.angle);
       for (let i = 0; i < outline.length; i++) {
         const o1 = outline[i], o2 = outline[(i + 1) % outline.length];
         const pts = [[x, y, z],
-          [x + o1[0], y + o1[1], z],
-          [x + o2[0], y + o2[1], z]];
+          [x + o1[0], y + o1[1], z + o1[0] * sx + o1[1] * sy],
+          [x + o2[0], y + o2[1], z + o2[0] * sx + o2[1] * sy]];
         for (const pt of pts) {
           pos.push(pt[0], pt[1], pt[2]); nor.push(0, 0, 1);
-          col.push(mh.color.r, mh.color.g, mh.color.b);
+          col.push(CAP_TOP_COLOR.r, CAP_TOP_COLOR.g, CAP_TOP_COLOR.b); // 蓋上面は鉄色
         }
       }
     }
@@ -1081,6 +1140,7 @@ async function loadPipes() {
           // 実寸半径。管厚属性があれば外径＝呼び径＋管厚×2、なければ
           // 呼び径を外径として扱う（このデータに管厚属性はない）
           radius: outerM / 2,
+          pressure: p['管機能'] === '圧送管',
           color: new THREE.Color(p['管機能'] === '圧送管' ? '#ff7f0e' : depthColor((upDepth + downDepth) / 2)),
           props: p
         });
@@ -1388,7 +1448,7 @@ function updateOrbitSurface() {
   if (!under.target) return;
   const dem = nearestManholeDem(under.target.x, under.target.y);
   if (dem != null) under.targetDem = dem;
-  under.surfaceZ = view.terrainOn ? (under.targetDem || 0) * view.terrainEx : 0;
+  under.surfaceZ = groundZ(under.targetDem || 0);
   under.target.z = under.surfaceZ; // 注視点は地表に置き、地上/地下で跳ばない
 }
 function initOrbitFromMap() {
@@ -1604,10 +1664,10 @@ function snapshotBuildings() {
   return out;
 }
 async function sampleGroundDem(lon, lat) {
-  // 裏面・基礎用はDEM5A（z15）で十分で、タイル数が少なく速い。
-  // 無効値の地点だけ通常のDEM1A→5A→10Bフォールバックに回す。
-  const h = await sampleDemLayer('dem5a_png', 15, lon, lat, DEM5A_BIAS, 0);
-  return h != null ? h : sampleDem(lon, lat, 0);
+  // 裏面も蓋・建物と同じDEM（DEM1A→5A→10B、同じバイアス補正）で
+  // 実測し、groundZ で同じ地表基準に乗せる。以前はDEM5A優先で、
+  // DEM1A基準の蓋・建物下部と裏面がずれ得た（2026-12-23 統一）。
+  return sampleDem(lon, lat, 0);
 }
 let prebuildTimer = 0, prebuilding = false, prebuildQueued = false;
 function desiredExtent() {
@@ -1675,7 +1735,7 @@ async function buildUnderSurface() {
     const pos = new Float32Array(N * N * 3);
     grid.forEach((g, i) => {
       pos[i * 3] = g.x; pos[i * 3 + 1] = g.y;
-      pos[i * 3 + 2] = view.terrainOn ? (g.dem != null ? g.dem : (under.targetDem || 0)) * view.terrainEx : 0;
+      pos[i * 3 + 2] = groundZ(g.dem != null ? g.dem : (under.targetDem || 0));
     });
     const idx = [];
     for (let iy = 0; iy + 1 < N; iy++) {
@@ -1728,12 +1788,12 @@ async function buildUnderSurface() {
        （輪郭内最高DEM×誇張）に建物が埋まる。誇張を上げるほど埋没が
        深くなる（2026-12-23指摘「建物が地形に埋まっています」）。
        そこで建物は自前プリズムで描き、基準を輪郭内最高DEMに置く:
-       - 屋根Z = 最高DEM×地形誇張 + 建物高さ（山側でも全体がDEM表面の上）
-       - 壁の下端（スカート）Z = 最低DEM×地形誇張 - 0.3×max(誇張,1)
-         谷側でも地表に接して浮かず、山側は地形に隠れる基礎壁になる
+       - 屋根Z = groundZ(最高DEM) + 建物高さ（山側でも全体がDEM表面の上）
+       - 壁の下端Z = groundZ(頂点ごとのDEM) - 0.05（固定値）
+         頂点ごとにDEM面へ沿わせ、どの縮尺・誇張でも下部がDEM面に接する
        - 地下側の基礎プリズムは底面を最高DEM×誇張-2mまでに留め
          （浅い基礎）、地下施設と紛らわしい深い構造物にしない
-       DEMは輪郭頂点（間引き）＋長辺の中点＋重心（合計最大8点）を
+       DEMは輪郭の全頂点（多い場合は間引き補間）＋重心を
        DEM1A→5A→10Bで実測し、建物ごとにキャッシュする
        （誇張変更時は再実測せずジオメトリだけ作り直す）。 */
     const feats = under.buildingFeats
@@ -1750,19 +1810,32 @@ async function buildUnderSurface() {
       const key = f.centroid[0].toFixed(6) + ',' + f.centroid[1].toFixed(6) + ',' + f.pts.length;
       const cached = under.buildingDemCache.get(key);
       if (cached) return cached;
-      const step = Math.max(1, Math.ceil(f.pts.length / 6));
-      const samplePts = [f.centroid];
-      for (let i = 0; i < f.pts.length; i += step) samplePts.push(f.pts[i]);
-      for (let i = 0; i < f.pts.length && samplePts.length < 8; i++) {
-        const a = f.pts[i], b = f.pts[(i + 1) % f.pts.length];
-        const [ax, ay] = localXY(a[0], a[1]), [bx, by] = localXY(b[0], b[1]);
-        if (Math.hypot(bx - ax, by - ay) > 15) samplePts.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
-      }
-      const vals = (await Promise.all(samplePts.map(p => sampleDem(p[0], p[1], -1))))
-        .filter(v => v != null);
-      const stats = vals.length
-        ? { min: Math.min(...vals), max: Math.max(...vals) }
-        : { min: under.targetDem || 0, max: under.targetDem || 0 };
+      // 壁下端をDEM面に沿わせるため、輪郭の全頂点でDEMを実測する
+      // （頂点が多い建物は間引いて補間）。重心も屋根基準の候補に入れる
+      const step = Math.max(1, Math.ceil(f.pts.length / 12));
+      const idxs = [];
+      for (let i = 0; i < f.pts.length; i += step) idxs.push(i);
+      const [vVals, cVal] = await Promise.all([
+        Promise.all(idxs.map(i => sampleDem(f.pts[i][0], f.pts[i][1], -1))),
+        sampleDem(f.centroid[0], f.centroid[1], -1)
+      ]);
+      const known = vVals.filter(v => v != null);
+      if (cVal != null) known.push(cVal);
+      const fallback = known.length ? known.reduce((a, b) => a + b, 0) / known.length
+        : (under.targetDem || 0);
+      const vertDem = f.pts.map((_, i) => {
+        // 間引いた頂点は近傍の実測値で補間する
+        let best = null, bestD = Infinity;
+        idxs.forEach((j, k) => {
+          if (vVals[k] == null) return;
+          const d = Math.min(Math.abs(i - j), f.pts.length - Math.abs(i - j));
+          if (d < bestD) { bestD = d; best = vVals[k]; }
+        });
+        return best != null ? best : fallback;
+      });
+      const stats = known.length
+        ? { min: Math.min(...known), max: Math.max(...known), vertDem }
+        : { min: fallback, max: fallback, vertDem };
       under.buildingDemCache.set(key, stats);
       while (under.buildingDemCache.size > 12000) {
         under.buildingDemCache.delete(under.buildingDemCache.keys().next().value);
@@ -1783,11 +1856,10 @@ async function buildUnderSurface() {
         arr.col.push(col.r, col.g, col.b);
       }
     };
-    const groundZ = dem => view.terrainOn ? dem * view.terrainEx : 0;
     feats.forEach((f, fi) => {
       const st = statsList[fi];
       const topZ = groundZ(st.max) + f.height + (f.isOsm ? 0.05 : 0);
-      const skirtZ = groundZ(st.min) - (view.terrainOn ? 0.3 * Math.max(view.terrainEx, 1) : 0);
+      const skirtZ = groundZ(st.min) - 0.05;
       const foundZ = Math.max(skirtZ, groundZ(st.max) - 2); // 基礎は最高地表から2mまで
       const pts = f.pts.map(p => localXY(p[0], p[1]));
       const cen = pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length], [0, 0]);
@@ -1801,8 +1873,12 @@ async function buildUnderSurface() {
         if (nx * mx + ny * my < 0) { nx = -nx; ny = -ny; }
         const n = [nx, ny, 0];
         const t1 = [p1[0], p1[1], topZ], t2 = [p2[0], p2[1], topZ];
-        // 地上側: スカート（最低DEM）から屋根（最高DEM+高さ）まで
-        const s1 = [p1[0], p1[1], skirtZ], s2 = [p2[0], p2[1], skirtZ];
+        // 地上側: 壁下端は頂点ごとのDEM面（groundZ）に沿わせる。
+        // 固定-0.05mだけ沈めて、頂点間のDEMの膨らみでも隙間を作らない
+        // （誇張に連動させない。以前は最低DEM-0.3×誇張の水平スカートで、
+        // 誇張3倍では下端がDEM面から最大0.9m+高低差分ずれていた）
+        const s1 = [p1[0], p1[1], groundZ(st.vertDem[i]) - 0.05];
+        const s2 = [p2[0], p2[1], groundZ(st.vertDem[(i + 1) % pts.length]) - 0.05];
         triInto(above, s1, s2, t2, n, col); triInto(above, s1, t2, t1, n, col);
         triInto(above, [cen[0], cen[1], topZ], t1, t2, [0, 0, 1], col);
         // 地下側: 浅い基礎（最高DEM-2mまで）＋屋根＋基礎底面
