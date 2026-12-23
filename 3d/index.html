@@ -799,6 +799,19 @@ function addCylinder(pos, nor, col, p1, p2, r, sides, color, caps, color2) {
 }
 
 let threeScene = null, capScene = null, pipeMesh = null, pipeLineMesh = null, manholeMesh = null, capMesh = null;
+/* 地下施設（管円筒・中心線・人孔筒）の表示判定はここ1か所で決める。
+   透視ON、または地下視点（仰角>0、地面の下から見上げ）のときだけ表示。
+   以前は blend>0.02（仰角-12度付近から）で表示していたため、透視OFFでも
+   地平線寄りの地上視点で暗赤色の中心線が残って見えた（2026-12-23実画面）。
+   蓋上面（capMesh）は地表面のものなので判定に含めず常に表示する。 */
+function sewerVisible() { return view.xray || under.elevation > 0; }
+function updateSewerVisibility() {
+  const show = sewerVisible();
+  if (pipeMesh) pipeMesh.visible = show && view.pipeOn;
+  if (pipeLineMesh) pipeLineMesh.visible = show && view.pipeOn;
+  if (manholeMesh) manholeMesh.visible = show && view.manholeOn;
+  return show;
+}
 let pipeTriMap = [], manholeTriMap = [];
 /* 深度テストは常時有効だが、地下施設を描く直前に深度バッファだけを
    クリアする（sewerLayer.render 参照）。理由:
@@ -937,10 +950,7 @@ function buildSewerMeshes() {
     capMesh.frustumCulled = false;
     capScene.add(capMesh);
   }
-  const showUnder = view.xray || under.blend > 0.02; // 地下側では透視OFFでも地下施設を見せる
-  if (pipeMesh) pipeMesh.visible = showUnder && view.pipeOn;
-  if (pipeLineMesh) pipeLineMesh.visible = showUnder && view.pipeOn;
-  if (manholeMesh) manholeMesh.visible = showUnder && view.manholeOn;
+  updateSewerVisibility();
   map.triggerRepaint();
 }
 
@@ -1015,7 +1025,10 @@ const sewerLayer = {
     buildSewerMeshes();
   },
   render(gl, matrix) {
-    const clearDepth = (view.xray || under.blend > 0.02) && ((pipeMesh && pipeMesh.visible) || (manholeMesh && manholeMesh.visible));
+    // 描画直前にも判定を再適用する（状態変更と再構築の競合で
+    // 透視OFFなのに中心線だけ残る、を描画側でも防ぐ）
+    const show = updateSewerVisibility();
+    const clearDepth = show && ((pipeMesh && pipeMesh.visible) || (pipeLineMesh && pipeLineMesh.visible) || (manholeMesh && manholeMesh.visible));
     renderThree(this, threeScene, gl, matrix, clearDepth);
   }
 };
@@ -1036,7 +1049,7 @@ const capLayer = {
 
 /* クリック位置から地下の管渠・人孔を拾う（レイキャスト） */
 function pickSewer(point) {
-  if (!sewerLayer.projectionMatrix) return null;
+  if (!sewerLayer.projectionMatrix || !sewerVisible()) return null; // 透視OFFの地上では拾わない
   const rect = map.getCanvas().getBoundingClientRect();
   const ndc = new THREE.Vector2(point.x / rect.width * 2 - 1, -(point.y / rect.height) * 2 + 1);
   const inv = new THREE.Matrix4().copy(sewerLayer.projectionMatrix).invert();
@@ -1545,12 +1558,12 @@ function applyBlendPaint() {
   const prismReady = !!under.aboveBuildingMesh;
   if (map.getLayer('buildings')) {
     map.setPaintProperty('buildings', 'fill-extrusion-opacity',
-      (prismReady ? (x ? 0.10 : 0.15) : (x ? 0.35 : 1)) * (1 - blend));
+      (prismReady ? 0 : (x ? 0.35 : 1)) * (1 - blend)); // プリズム生成後は重心基準の段差を出さない
     map.setPaintProperty('buildings', 'fill-extrusion-color', x ? '#c4b6a2' : '#cfd6dd');
   }
   if (map.getLayer('osm-buildings')) {
     map.setPaintProperty('osm-buildings', 'fill-extrusion-opacity',
-      (prismReady ? (x ? 0.12 : 0.18) : (x ? 0.4 : 1)) * (1 - blend));
+      (prismReady ? 0 : (x ? 0.4 : 1)) * (1 - blend));
     map.setPaintProperty('osm-buildings', 'fill-extrusion-color', x ? '#a9c2d4' : '#8fb7d9');
   }
   applyHillshadeOpacity(parseFloat(document.getElementById('hillOpacity').value) * (x ? 0.8 : 1));
@@ -1592,10 +1605,7 @@ function applyOrbitVisuals() {
   /* 地形裏面・建物プリズムは背景生成で、管・人孔は先に見えるため
      「準備中」ステータスは出さない（残り続けて読み込み未完了に
      見えたため。2026-12-23調査）。 */
-  const showUnder = view.xray || under.blend > 0.02;
-  if (pipeMesh) pipeMesh.visible = showUnder && view.pipeOn;
-  if (pipeLineMesh) pipeLineMesh.visible = showUnder && view.pipeOn;
-  if (manholeMesh) manholeMesh.visible = showUnder && view.manholeOn;
+  updateSewerVisibility();
   if (under.group) {
     under.group.visible = under.blend > 0.01;
     under.group.traverse(o => {
@@ -1789,11 +1799,12 @@ async function buildUnderSurface() {
        深くなる（2026-12-23指摘「建物が地形に埋まっています」）。
        そこで建物は自前プリズムで描き、基準を輪郭内最高DEMに置く:
        - 屋根Z = groundZ(最高DEM) + 建物高さ（山側でも全体がDEM表面の上）
-       - 壁の下端Z = groundZ(頂点ごとのDEM) - 0.05（固定値）
-         頂点ごとにDEM面へ沿わせ、どの縮尺・誇張でも下部がDEM面に接する
+       - 壁の下端Z = groundZ(細分点ごとのDEM) - 0.08（固定値）
+         辺を約1.5m間隔に細分してDEM面へ沿わせ、どの縮尺・誇張でも
+         下部がDEM面に接する（頂点だけでは辺途中の窪みで浮く）
        - 地下側の基礎プリズムは底面を最高DEM×誇張-2mまでに留め
          （浅い基礎）、地下施設と紛らわしい深い構造物にしない
-       DEMは輪郭の全頂点（多い場合は間引き補間）＋重心を
+       DEMは輪郭の全頂点＋辺の細分点＋重心を
        DEM1A→5A→10Bで実測し、建物ごとにキャッシュする
        （誇張変更時は再実測せずジオメトリだけ作り直す）。 */
     const feats = under.buildingFeats
@@ -1807,35 +1818,58 @@ async function buildUnderSurface() {
       .sort((a, b) => a.dist - b.dist)
       .slice(0, 3500);
     const demStats = async f => {
-      const key = f.centroid[0].toFixed(6) + ',' + f.centroid[1].toFixed(6) + ',' + f.pts.length;
+      const key = 'edge1.5m:' + f.centroid[0].toFixed(6) + ',' + f.centroid[1].toFixed(6) + ',' + f.pts.length;
       const cached = under.buildingDemCache.get(key);
       if (cached) return cached;
-      // 壁下端をDEM面に沿わせるため、輪郭の全頂点でDEMを実測する
-      // （頂点が多い建物は間引いて補間）。重心も屋根基準の候補に入れる
-      const step = Math.max(1, Math.ceil(f.pts.length / 12));
-      const idxs = [];
-      for (let i = 0; i < f.pts.length; i += step) idxs.push(i);
-      const [vVals, cVal] = await Promise.all([
-        Promise.all(idxs.map(i => sampleDem(f.pts[i][0], f.pts[i][1], -1))),
+      /* 壁下端をDEM面に沿わせるため、輪郭の全頂点だけでなく辺の途中も
+         約1.5m間隔で細分してDEMを実測する。頂点だけ（以前は最大12点の
+         間引き＋最近傍補間）だと、辺の途中でDEMが窪む/膨らむ斜面縁で
+         下端の弦とDEM面に段差が出て、誇張3倍で浮いて見えた
+         （2026-12-23実画面）。細分点は上限80点/棟で、大きい建物は
+         間隔を広げる。重心も屋根基準（最高DEM）の候補に入れる。 */
+      const local = f.pts.map(p => localXY(p[0], p[1]));
+      let perimeter = 0;
+      for (let i = 0; i < local.length; i++) {
+        const a = local[i], b = local[(i + 1) % local.length];
+        perimeter += Math.hypot(b[0] - a[0], b[1] - a[1]);
+      }
+      const spacing = Math.max(1.5, perimeter / 80);
+      const ringPts = [];
+      for (let i = 0; i < f.pts.length; i++) {
+        const a = f.pts[i], b = f.pts[(i + 1) % f.pts.length];
+        const la = local[i], lb = local[(i + 1) % local.length];
+        const len = Math.hypot(lb[0] - la[0], lb[1] - la[1]);
+        const n = Math.max(1, Math.ceil(len / spacing));
+        for (let k = 0; k < n; k++) {
+          const t = k / n;
+          ringPts.push({
+            lonlat: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t],
+            xy: [la[0] + (lb[0] - la[0]) * t, la[1] + (lb[1] - la[1]) * t]
+          });
+        }
+      }
+      const [vals, cVal] = await Promise.all([
+        Promise.all(ringPts.map(r => sampleDem(r.lonlat[0], r.lonlat[1], -1))),
         sampleDem(f.centroid[0], f.centroid[1], -1)
       ]);
-      const known = vVals.filter(v => v != null);
+      const known = vals.filter(v => v != null);
       if (cVal != null) known.push(cVal);
       const fallback = known.length ? known.reduce((a, b) => a + b, 0) / known.length
         : (under.targetDem || 0);
-      const vertDem = f.pts.map((_, i) => {
-        // 間引いた頂点は近傍の実測値で補間する
+      // 欠測点は輪郭沿いの近傍実測値で補間する（最近傍）
+      const ring = ringPts.map((r, i) => {
+        if (vals[i] != null) return { xy: r.xy, dem: vals[i] };
         let best = null, bestD = Infinity;
-        idxs.forEach((j, k) => {
-          if (vVals[k] == null) return;
-          const d = Math.min(Math.abs(i - j), f.pts.length - Math.abs(i - j));
-          if (d < bestD) { bestD = d; best = vVals[k]; }
+        vals.forEach((v, j) => {
+          if (v == null) return;
+          const d = Math.min(Math.abs(i - j), vals.length - Math.abs(i - j));
+          if (d < bestD) { bestD = d; best = v; }
         });
-        return best != null ? best : fallback;
+        return { xy: r.xy, dem: best != null ? best : fallback };
       });
       const stats = known.length
-        ? { min: Math.min(...known), max: Math.max(...known), vertDem }
-        : { min: fallback, max: fallback, vertDem };
+        ? { min: Math.min(...known), max: Math.max(...known), ring }
+        : { min: fallback, max: fallback, ring };
       under.buildingDemCache.set(key, stats);
       while (under.buildingDemCache.size > 12000) {
         under.buildingDemCache.delete(under.buildingDemCache.keys().next().value);
@@ -1843,8 +1877,8 @@ async function buildUnderSurface() {
       return stats;
     };
     const statsList = [];
-    for (let i = 0; i < feats.length; i += 40) {
-      statsList.push(...await Promise.all(feats.slice(i, i + 40).map(demStats)));
+    for (let i = 0; i < feats.length; i += 20) { // 細分で実測点が増えたため同時実行を抑える
+      statsList.push(...await Promise.all(feats.slice(i, i + 20).map(demStats)));
       await new Promise(r => setTimeout(r, 0)); // 描画・操作へ譲る
     }
     const above = { pos: [], nor: [], col: [] };   // 地上側プリズム
@@ -1859,9 +1893,9 @@ async function buildUnderSurface() {
     feats.forEach((f, fi) => {
       const st = statsList[fi];
       const topZ = groundZ(st.max) + f.height + (f.isOsm ? 0.05 : 0);
-      const skirtZ = groundZ(st.min) - 0.05;
+      const skirtZ = groundZ(st.min) - 0.08;
       const foundZ = Math.max(skirtZ, groundZ(st.max) - 2); // 基礎は最高地表から2mまで
-      const pts = f.pts.map(p => localXY(p[0], p[1]));
+      const pts = st.ring.map(r => r.xy); // 辺を約1.5m間隔に細分した輪郭
       const cen = pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length], [0, 0]);
       const col = new THREE.Color(f.isOsm ? '#8fb7d9' : '#cfd6dd');
       for (let i = 0; i < pts.length; i++) {
@@ -1873,12 +1907,12 @@ async function buildUnderSurface() {
         if (nx * mx + ny * my < 0) { nx = -nx; ny = -ny; }
         const n = [nx, ny, 0];
         const t1 = [p1[0], p1[1], topZ], t2 = [p2[0], p2[1], topZ];
-        // 地上側: 壁下端は頂点ごとのDEM面（groundZ）に沿わせる。
-        // 固定-0.05mだけ沈めて、頂点間のDEMの膨らみでも隙間を作らない
-        // （誇張に連動させない。以前は最低DEM-0.3×誇張の水平スカートで、
-        // 誇張3倍では下端がDEM面から最大0.9m+高低差分ずれていた）
-        const s1 = [p1[0], p1[1], groundZ(st.vertDem[i]) - 0.05];
-        const s2 = [p2[0], p2[1], groundZ(st.vertDem[(i + 1) % pts.length]) - 0.05];
+        // 地上側: 壁下端は細分点ごとのDEM面（groundZ）に沿わせる。
+        // 固定-0.08mだけ沈めて、細分点間のDEMの窪みでも隙間を作らない
+        // （誇張に連動させない。頂点だけの弦では辺途中の窪み分だけ
+        // 下端がDEM面から離れ、誇張3倍で段差・浮きに見えた）
+        const s1 = [p1[0], p1[1], groundZ(st.ring[i].dem) - 0.08];
+        const s2 = [p2[0], p2[1], groundZ(st.ring[(i + 1) % pts.length].dem) - 0.08];
         triInto(above, s1, s2, t2, n, col); triInto(above, s1, t2, t1, n, col);
         triInto(above, [cen[0], cen[1], topZ], t1, t2, [0, 0, 1], col);
         // 地下側: 浅い基礎（最高DEM-2mまで）＋屋根＋基礎底面
