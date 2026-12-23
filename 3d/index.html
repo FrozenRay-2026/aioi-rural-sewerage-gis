@@ -51,21 +51,22 @@ main{flex:1;position:relative;min-width:0}
 #map{position:absolute;inset:0}
 #status{position:absolute;left:10px;bottom:34px;z-index:6;max-width:min(440px,calc(100% - 20px));background:rgba(255,255,255,.94);border:1px solid #ccc;border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.5;box-shadow:0 2px 10px rgba(0,0,0,.2)}
 #status:empty{display:none}
-/* 地下透視時の地中トーン: 画面周辺を暗い土色に落とし、地表の下を
-   覗いている感覚にする（参考: 暗背景＋半透明地表の地下可視化事例）。
+/* 地下透視時の地中トーン: 画面周辺をわずかに土色に落とす程度にし、
+   背景図の道路・地名・等高線が読める明るさを保つ（2026-12-23に
+   「見づらすぎる」指摘で大幅に弱めた）。
    クリックは透過させる。透視OFFでは消える。 */
-#undergroundTint{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .35s;
+#undergroundTint{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .15s;
   background:
-    radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0) 42%, rgba(24,14,8,.38) 100%),
-    linear-gradient(rgba(58,38,22,.16), rgba(24,14,8,.26));}
+    radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0) 55%, rgba(70,52,34,.10) 100%),
+    linear-gradient(rgba(120,92,60,.03), rgba(70,52,34,.06));}
 body.underground #undergroundTint{opacity:1}
 /* 深度スケール（土被り）: 地表0mから深いほど濃い色になる凡例を
    地図上に常時出し、地下の深さ感を補う。透視ONのときだけ表示。 */
 #depthScale{position:absolute;right:10px;top:96px;z-index:6;display:none;
-  background:rgba(28,19,13,.82);color:#f3e7da;border:1px solid rgba(255,255,255,.25);
+  background:rgba(255,252,246,.92);color:#3a3128;border:1px solid rgba(90,70,50,.35);
   border-radius:8px;padding:8px 10px;font-size:11px;line-height:1.5;pointer-events:none}
 body.underground #depthScale{display:block}
-#depthScale .bar{width:16px;height:92px;margin:4px auto;border:1px solid rgba(255,255,255,.5);
+#depthScale .bar{width:16px;height:92px;margin:4px auto;border:1px solid rgba(90,70,50,.5);
   background:linear-gradient(#f6e3c8 0%, #ee5a3c 18%, #c22e1e 55%, #5e0f14 100%)}
 #depthScale .row{display:flex;justify-content:space-between;gap:6px}
 #depthScale .ttl{font-weight:700;text-align:center}
@@ -121,8 +122,8 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
         <input type="range" id="terrainEx" min="0" max="3" step="0.1" value="1.4">
       </div>
       <div class="slider-row">
-        <label for="baseOpacity">背景図の不透明度（透視モード時） <span class="val" id="baseOpacityVal">25%</span></label>
-        <input type="range" id="baseOpacity" min="0" max="1" step="0.05" value="0.25">
+        <label for="baseOpacity">背景図の不透明度（透視モード時） <span class="val" id="baseOpacityVal">40%</span></label>
+        <input type="range" id="baseOpacity" min="0" max="1" step="0.05" value="0.4">
       </div>
       <div class="slider-row">
         <label for="hillOpacity">陰影起伏図の不透明度 <span class="val" id="hillOpacityVal">35%</span></label>
@@ -146,7 +147,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
         <li><span class="sw" style="background:#cfd6dd"></span>建物（高さは推定。下記参照）</li>
         <li><span class="sw" style="background:#8fb7d9"></span>建物（OpenStreetMapに高さ・階数あり）</li>
         <li><span class="sw" style="background:linear-gradient(90deg,#f6e3c8,#ee5a3c,#5e0f14)"></span>土被りの深さ（地表0m→管頂3m以上、濃いほど深い）</li>
-        <li><span class="sw" style="background:#241812"></span>管渠の溝影（地中に埋まっている表現）</li>
+        <li><span class="sw" style="background:#6b5138"></span>管渠の溝影（地中に埋まっている表現）</li>
       </ul>
     </section>
     <section class="about">
@@ -426,9 +427,9 @@ document.getElementById('panelToggle').addEventListener('click', () => document.
 function applyHillshadeOpacity(v) {
   if (!map.getLayer('hillshade')) return;
   const under = document.body.classList.contains('underground');
-  map.setPaintProperty('hillshade', 'hillshade-shadow-color', under ? 'rgba(26,16,10,' + Math.min(1, v * 1.5) + ')' : 'rgba(58,47,40,' + v + ')');
-  map.setPaintProperty('hillshade', 'hillshade-highlight-color', under ? 'rgba(214,178,140,' + (v * 0.55) + ')' : 'rgba(255,255,255,' + (v * 0.85) + ')');
-  map.setPaintProperty('hillshade', 'hillshade-accent-color', under ? 'rgba(94,64,40,' + (v * 0.9) + ')' : 'rgba(107,90,74,' + (v * 0.7) + ')');
+  map.setPaintProperty('hillshade', 'hillshade-shadow-color', under ? 'rgba(96,76,56,' + Math.min(1, v * 0.9) + ')' : 'rgba(58,47,40,' + v + ')');
+  map.setPaintProperty('hillshade', 'hillshade-highlight-color', under ? 'rgba(255,246,230,' + (v * 0.6) + ')' : 'rgba(255,255,255,' + (v * 0.85) + ')');
+  map.setPaintProperty('hillshade', 'hillshade-accent-color', under ? 'rgba(148,122,94,' + (v * 0.6) + ')' : 'rgba(107,90,74,' + (v * 0.7) + ')');
 }
 
 const num = v => { const n = parseFloat(v); return isFinite(n) ? n : null; };
@@ -610,7 +611,7 @@ function buildSewerMeshes() {
     const pos = [], nor = [], col = [];
     const dPos = [], dNor = [], dCol = []; // 溝影（ditch）: 管より太い暗い筒
     const gPos = [], gNor = [], gCol = []; // 発光: 管より太い加算合成の筒
-    const ditchColor = new THREE.Color('#1d120b');
+    const ditchColor = new THREE.Color('#6b5138');
     let triCount = 0;
     sewer.pipes.forEach((pipe, idx) => {
       const start = triCount;
@@ -649,19 +650,19 @@ function buildSewerMeshes() {
     dg.setAttribute('normal', new THREE.Float32BufferAttribute(dNor, 3));
     dg.setAttribute('color', new THREE.Float32BufferAttribute(dCol, 3));
     ditchMesh = new THREE.Mesh(dg, new THREE.MeshBasicMaterial({
-      vertexColors: true, transparent: true, opacity: 0.42,
+      vertexColors: true, transparent: true, opacity: 0.28,
       depthTest: true, depthWrite: false, side: THREE.DoubleSide
     }));
     ditchMesh.frustumCulled = false;
     ditchMesh.renderOrder = -1;
     threeScene.add(ditchMesh);
-    // 発光: 暗い地中で管が浮かび上がる加算合成の薄い筒
+    // 発光: 地中で管が浮かび上がる加算合成の薄い筒
     const gg = new THREE.BufferGeometry();
     gg.setAttribute('position', new THREE.Float32BufferAttribute(gPos, 3));
     gg.setAttribute('normal', new THREE.Float32BufferAttribute(gNor, 3));
     gg.setAttribute('color', new THREE.Float32BufferAttribute(gCol, 3));
     glowMesh = new THREE.Mesh(gg, new THREE.MeshBasicMaterial({
-      vertexColors: true, transparent: true, opacity: 0.16,
+      vertexColors: true, transparent: true, opacity: 0.10,
       blending: THREE.AdditiveBlending,
       depthTest: true, depthWrite: false, side: THREE.DoubleSide
     }));
@@ -678,7 +679,7 @@ function buildSewerMeshes() {
       const top = new THREE.Vector3(x, y, surfaceZ(mh.ground, mh.dem) + 0.02); // 蓋は地表面（地盤高）
       const bottom = new THREE.Vector3(x, y, undergroundZ(mh.ground, mh.ground - mh.depth, mh.dem)); // 人孔底高
       // 蓋側は元の色、底側は暗く落として地中へ沈むグラデーションにする
-      const bottomColor = mh.color.clone().multiplyScalar(0.38);
+      const bottomColor = mh.color.clone().multiplyScalar(0.55);
       triCount += addCylinder(pos, nor, col, bottom, top, mh.radius, 12, bottomColor, true, mh.color);
       manholeTriMap.push({ start, end: triCount, index: idx });
     });
@@ -1110,28 +1111,43 @@ function setVis(ids, on) {
 function applyXray() {
   const x = view.xray;
   document.body.classList.toggle('underground', x);
+  /* トーン遷移は即時にする（既定のフェードで数秒かかるのを防ぐ） */
+  const noFade = { duration: 0, delay: 0 };
+  for (const [id, props] of [
+    ['bg', ['background-color']],
+    ['pale', ['raster-opacity', 'raster-saturation', 'raster-brightness-max', 'raster-contrast']],
+    ['photo', ['raster-opacity', 'raster-saturation', 'raster-brightness-max', 'raster-contrast']],
+    ['hillshade', ['hillshade-shadow-color', 'hillshade-highlight-color', 'hillshade-accent-color']],
+    ['buildings', ['fill-extrusion-opacity', 'fill-extrusion-color']],
+    ['osm-buildings', ['fill-extrusion-opacity', 'fill-extrusion-color']]
+  ]) {
+    if (!map.getLayer(id)) continue;
+    for (const prop of props) {
+      try { map.setPaintProperty(id, prop + '-transition', noFade); } catch (e) { /* 未対応プロパティは無視 */ }
+    }
+  }
   /* 地形ドレープの描画順では不透明地表で地下を確実に覆えないため、
      透視OFFでは地下メッシュ自体を描かない（蓋だけ残す）。 */
   if (pipeMesh) pipeMesh.visible = x && view.pipeOn;
   if (manholeMesh) manholeMesh.visible = x && view.manholeOn;
-  /* 背景図（淡色地図・写真とも）は透視ONでスライダー値（初期25%）まで
+  /* 背景図（淡色地図・写真とも）は透視ONでスライダー値（初期40%）まで
      薄くして地下をはっきり見せる。透視OFFでは不透明に戻す。 */
   const baseOpacity = parseFloat(document.getElementById('baseOpacity').value);
   for (const id of ['pale', 'photo']) {
     if (!map.getLayer(id)) continue;
     map.setPaintProperty(id, 'raster-opacity', x ? baseOpacity : 1);
-    // 地下表示では背景図の彩度と明るさを落とし、土色の地中トーンにする
-    map.setPaintProperty(id, 'raster-saturation', x ? -0.72 : 0);
-    map.setPaintProperty(id, 'raster-brightness-max', x ? 0.58 : 1);
-    map.setPaintProperty(id, 'raster-contrast', x ? 0.08 : 0);
+    // 地下表示でも背景図が読めるよう、彩度・明るさはわずかだけ落とす
+    map.setPaintProperty(id, 'raster-saturation', x ? -0.15 : 0);
+    map.setPaintProperty(id, 'raster-brightness-max', x ? 0.95 : 1);
+    map.setPaintProperty(id, 'raster-contrast', 0);
   }
-  // 空・背景も暗い土色に落とす（地表の下を覗く画面にする）
-  if (map.getLayer('bg')) map.setPaintProperty('bg', 'background-color', x ? '#2a1d14' : '#dfe9ef');
+  // 空・背景は明るい暖色にし、地表の下を覗く画面でも暗くしない
+  if (map.getLayer('bg')) map.setPaintProperty('bg', 'background-color', x ? '#e9e1d2' : '#dfe9ef');
   if (map.setSky) {
     try {
       map.setSky(x
-        ? { 'sky-color': '#3a2a1e', 'horizon-color': '#57402c', 'fog-color': '#2a1d14',
-            'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.6,
+        ? { 'sky-color': '#b9d6e8', 'horizon-color': '#f2ead9', 'fog-color': '#e9e0cf',
+            'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.5, 'fog-ground-blend': 0.3,
             'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 12, 0.4, 16, 0] }
         : { 'sky-color': '#8ec9e8', 'horizon-color': '#eef6fb', 'fog-color': '#eef6fb',
             'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.4,
@@ -1139,16 +1155,16 @@ function applyXray() {
     } catch (e) { /* sky未対応でも地下表示自体は続行 */ }
   }
   if (map.getLayer('buildings')) {
-    map.setPaintProperty('buildings', 'fill-extrusion-opacity', x ? 0.22 : 1);
-    map.setPaintProperty('buildings', 'fill-extrusion-color', x ? '#8d7d6b' : '#cfd6dd');
+    map.setPaintProperty('buildings', 'fill-extrusion-opacity', x ? 0.35 : 1);
+    map.setPaintProperty('buildings', 'fill-extrusion-color', x ? '#c4b6a2' : '#cfd6dd');
   }
   if (map.getLayer('osm-buildings')) {
-    map.setPaintProperty('osm-buildings', 'fill-extrusion-opacity', x ? 0.28 : 1);
-    map.setPaintProperty('osm-buildings', 'fill-extrusion-color', x ? '#7d8a96' : '#8fb7d9');
+    map.setPaintProperty('osm-buildings', 'fill-extrusion-opacity', x ? 0.4 : 1);
+    map.setPaintProperty('osm-buildings', 'fill-extrusion-color', x ? '#a9c2d4' : '#8fb7d9');
   }
   if (ditchMesh) ditchMesh.visible = x && view.pipeOn;
   if (glowMesh) glowMesh.visible = x && view.pipeOn;
-  applyHillshadeOpacity(parseFloat(document.getElementById('hillOpacity').value) * (x ? 0.6 : 1));
+  applyHillshadeOpacity(parseFloat(document.getElementById('hillOpacity').value) * (x ? 0.8 : 1));
   map.triggerRepaint();
 }
 document.getElementById('ckXray').addEventListener('change', e => { view.xray = e.target.checked; applyXray(); });
@@ -1186,7 +1202,7 @@ document.getElementById('baseOpacity').addEventListener('input', e => {
 });
 document.getElementById('hillOpacity').addEventListener('input', e => {
   document.getElementById('hillOpacityVal').textContent = Math.round(e.target.value * 100) + '%';
-  applyHillshadeOpacity(parseFloat(e.target.value) * (view.xray ? 0.6 : 1));
+  applyHillshadeOpacity(parseFloat(e.target.value) * (view.xray ? 0.8 : 1));
 });
 document.getElementById('depthEx').addEventListener('input', e => {
   view.underEx = parseFloat(e.target.value);
