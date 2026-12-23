@@ -129,7 +129,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
       <h2>出典・高さの扱い</h2>
       <p>下水データ：相生市農業集落排水図（姫路市・播磨圏域連携中枢都市圏オープンデータカタログ、PDL1.0）。管渠は呼び径・管頂深・上流／下流管底高、人孔は人孔深・地盤高の属性を使い、公開先GeoJSONを直接参照しています（複製・保存なし）。</p>
       <p>地形・陰影：国土地理院 標高タイル（DEM）から3D地形と陰影起伏図を生成。背景・建物輪郭：地理院タイル（淡色地図・全国最新写真・最適化ベクトルタイル建物）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。</p>
-      <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒、人孔は地盤高（蓋）から人孔底高までの円柱として地下に配置しています。地下の深さ誇張は地盤高を基準に土被り・人孔深だけを倍率で伸ばすもので、標高そのものは誇張しません（地形誇張とは別）。管の半径は呼び径連動で見えるよう誇張し（最小半径0.35m）、人孔の太さも実寸より大きくしています。DEM標高は地盤高より系統的に高い（若狭野付近で約+2.8m）ため、地表の基準は地盤高に補正しています。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
+      <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒、人孔は地盤高（蓋）から人孔底高までの円柱として地下に配置しています。地下の深さ誇張は地盤高を基準に土被り・人孔深だけを倍率で伸ばすもので、標高そのものは誇張しません（地形誇張とは別）。管の半径は呼び径連動で見えるよう誇張し（最小半径0.35m）、人孔の太さも実寸より大きくしています。地表の基準は地点ごとにDEM標高を実測して地形に合わせています（DEMと地盤高の差は場所により若狭野付近で約+2.8m、全域中央値+0.54m）。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
       <p><a href="../">2Dマップ（図式再現版）</a>／<a href="https://city.himeji.gkan.jp/gkan/dataset/aioiruralsewerage" target="_blank" rel="noopener">元データ（カタログ）</a></p>
     </section>
   </aside>
@@ -300,11 +300,14 @@ function popupHtml(title, rows) {
    - 土被り = 管頂深（地表面から管頂まで）
    - 管頂高 = 管底高 + 呼び径(m)、管頂高 + 管頂深 = 地盤高
    - 人孔深 = 地盤高 - 人孔底高（人孔底は最下流管底に一致）
-   表示Z: 地表基準 = (地盤高 + DEM_OFFSET) * 地形誇張
+   表示Z: 地表基準 = その地点のDEM標高 * 地形誇張（地形メッシュと一致させる）
           地下の点 = 地表基準 - (地盤高 - その点の標高) * 地下誇張
-   DEM標高は地盤高より系統的に高い（若狭野付近で約+2.8m）ため補正する。
+   DEM標高と地盤高の差は場所で違う（若狭野付近で約+2.8m、全域中央値+0.54m）。
+   一律補正にすると若狭野以外で管が地形より上に出て宙に浮くため、
+   管端・人孔ごとにDEMタイルを実測して地表基準にする（2026-12-23修正）。
+   DEM取得前・失敗時は全域中央値+0.54mで代用する。
    地形OFF時は地表を0とし、深さだけを地下誇張で下げる。 */
-const DEM_OFFSET = 2.8;
+const DEM_OFFSET = 0.54; // DEM実測が取れない地点の代用（全域中央値）
 const ORIGIN = [134.442, 34.828];
 const sewer = { pipes: [], manholes: [], pipeExcluded: 0, manholeExcluded: 0 };
 const view = { terrainOn: true, terrainEx: 1.4, underEx: 2, xray: true, pipeOn: true, manholeOn: true };
@@ -312,8 +315,65 @@ function localXY(lon, lat) {
   return [(lon - ORIGIN[0]) * M_PER_DEG_LAT * Math.cos(ORIGIN[1] * Math.PI / 180),
           (lat - ORIGIN[1]) * M_PER_DEG_LAT];
 }
-function surfaceZ(ground) { return view.terrainOn ? (ground + DEM_OFFSET) * view.terrainEx : 0; }
-function undergroundZ(ground, elev) { return surfaceZ(ground) - (ground - elev) * view.underEx; }
+function surfaceZ(ground, dem) {
+  return view.terrainOn ? (dem != null ? dem : ground + DEM_OFFSET) * view.terrainEx : 0;
+}
+function undergroundZ(ground, elev, dem) {
+  return surfaceZ(ground, dem) - (ground - elev) * view.underEx;
+}
+
+/* DEMタイル(z14)を地点ごとに実測する。地形メッシュ標高と地表基準を一致させ、
+   管・人孔が地形より上に出ないようにするため。タイルはキャッシュする。 */
+const demTileCache = new Map();
+function demTile(z, x, y) {
+  const key = z + '/' + x + '/' + y;
+  if (!demTileCache.has(key)) {
+    demTileCache.set(key, (async () => {
+      try {
+        const res = await fetch('https://cyberjapandata.gsi.go.jp/xyz/dem_png/' + key + '.png');
+        if (!res.ok) return null;
+        const bmp = await createImageBitmap(await res.blob());
+        const cv = document.createElement('canvas');
+        cv.width = bmp.width; cv.height = bmp.height;
+        const ctx = cv.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(bmp, 0, 0);
+        return ctx.getImageData(0, 0, bmp.width, bmp.height);
+      } catch (e) { return null; }
+    })());
+  }
+  return demTileCache.get(key);
+}
+async function sampleDem(lon, lat) {
+  const z = 14, n = Math.pow(2, z);
+  const xf = (lon + 180) / 360 * n;
+  const latRad = lat * Math.PI / 180;
+  const yf = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n;
+  const img = await demTile(z, Math.floor(xf), Math.floor(yf));
+  if (!img) return null;
+  const px = Math.min(img.width - 1, Math.floor((xf % 1) * img.width));
+  const py = Math.min(img.height - 1, Math.floor((yf % 1) * img.height));
+  const i = (py * img.width + px) * 4;
+  const r = img.data[i], g = img.data[i + 1], b = img.data[i + 2];
+  if (r === 128 && g === 0 && b === 0) return null; // 無効値
+  const x = r * 65536 + g * 256 + b;
+  return x < 8388608 ? x * 0.01 : (x - 16777216) * 0.01;
+}
+let demAligned = false;
+async function alignToDem() {
+  if (demAligned) return;
+  demAligned = true;
+  const jobs = [];
+  for (const pipe of sewer.pipes) {
+    const a = pipe.pts[0], b = pipe.pts[pipe.pts.length - 1];
+    jobs.push(sampleDem(a[0], a[1]).then(v => { pipe.demUp = v; }));
+    jobs.push(sampleDem(b[0], b[1]).then(v => { pipe.demDown = v; }));
+  }
+  for (const mh of sewer.manholes) {
+    jobs.push(sampleDem(mh.lon, mh.lat).then(v => { mh.dem = v; }));
+  }
+  await Promise.all(jobs);
+  buildSewerMeshes();
+}
 
 /* 円筒（p1→p2、半径r）を三角形列に追加。色は頂点カラー。 */
 function addCylinder(pos, nor, col, p1, p2, r, sides, color, caps) {
@@ -385,11 +445,16 @@ function buildSewerMeshes() {
         const t = pipe.cum[i] / pipe.totalLen;
         const invert = pipe.upInvert + (pipe.downInvert - pipe.upInvert) * t;
         const ground = pipe.upGround + (pipe.downGround - pipe.upGround) * t;
+        const dem = pipe.demUp != null && pipe.demDown != null
+          ? pipe.demUp + (pipe.demDown - pipe.demUp) * t : (pipe.demUp != null ? pipe.demUp : pipe.demDown);
         const [x, y] = localXY(lon, lat);
-        return new THREE.Vector3(x, y, undergroundZ(ground, invert + pipe.diaM / 2));
+        return new THREE.Vector3(x, y, undergroundZ(ground, invert + pipe.diaM / 2, dem));
       });
       for (let i = 0; i + 1 < pts.length; i++) {
-        triCount += addCylinder(pos, nor, col, pts[i], pts[i + 1], pipe.radius, 8, pipe.color, false);
+        // 管頂の見た目が地表を超えないよう、土被りに対して半径を制限する
+        const coverMin = Math.min(pipe.upDepth, pipe.downDepth);
+        const rCap = Math.max(0.12, (coverMin + pipe.diaM / 2) * view.underEx - 0.15);
+        triCount += addCylinder(pos, nor, col, pts[i], pts[i + 1], Math.min(pipe.radius, rCap), 8, pipe.color, false);
       }
       pipeTriMap.push({ start, end: triCount, index: idx });
     });
@@ -407,8 +472,8 @@ function buildSewerMeshes() {
     sewer.manholes.forEach((mh, idx) => {
       const start = triCount;
       const [x, y] = localXY(mh.lon, mh.lat);
-      const top = new THREE.Vector3(x, y, surfaceZ(mh.ground) + 0.05); // 蓋は地表面（地盤高）
-      const bottom = new THREE.Vector3(x, y, undergroundZ(mh.ground, mh.ground - mh.depth)); // 人孔底高
+      const top = new THREE.Vector3(x, y, surfaceZ(mh.ground, mh.dem) + 0.02); // 蓋は地表面（地盤高）
+      const bottom = new THREE.Vector3(x, y, undergroundZ(mh.ground, mh.ground - mh.depth, mh.dem)); // 人孔底高
       triCount += addCylinder(pos, nor, col, bottom, top, mh.radius, 12, mh.color, true);
       manholeTriMap.push({ start, end: triCount, index: idx });
     });
@@ -426,7 +491,7 @@ function buildSewerMeshes() {
     const pos = [], nor = [], col = [];
     for (const mh of sewer.manholes) {
       const [x, y] = localXY(mh.lon, mh.lat);
-      const z = surfaceZ(mh.ground) + 0.12;
+      const z = surfaceZ(mh.ground, mh.dem) + 0.03;
       const sides = 12;
       for (let i = 0; i < sides; i++) {
         const a1 = i / sides * Math.PI * 2, a2 = (i + 1) / sides * Math.PI * 2;
@@ -670,6 +735,8 @@ map.on('load', async () => {
   } catch (e) {
     setStatus('manhole', '人孔データの取得に失敗しました（公開先に接続できません）。時間をおいて再読み込みしてください。');
   }
+
+  alignToDem(); // DEM実測で地表基準を地形メッシュに合わせ直す
 
   /* 処理場マーカー */
   try {
