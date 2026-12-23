@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>3Dビューワー｜【非公式】あいおい農業集落排水マップ</title>
-<meta name="description" content="相生市農業集落排水の管渠・人孔を、国土地理院DEMの3D地形・陰影起伏図・建物の立体表示の上に発生させる個人運営・非公式の3D地図ビューワーです。データは複製・保存せず公開先を直接参照します。">
+<meta name="description" content="相生市農業集落排水の管渠・人孔を土被り・管底高・人孔深に基づき道路の下（地下）に配置し、国土地理院DEMの3D地形・陰影起伏図・建物を半透明化して透視する個人運営・非公式の3D地図ビューワーです。データは複製・保存せず公開先を直接参照します。">
 <link rel="canonical" href="https://frozenray-2026.github.io/aioi-rural-sewerage-gis/3d/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="【非公式】あいおい農業集落排水マップ">
 <meta property="og:title" content="3Dビューワー｜【非公式】あいおい農業集落排水マップ">
-<meta property="og:description" content="相生市農業集落排水の管渠・人孔を、DEM 3D地形・陰影起伏図・建物の立体表示の上に発生させる非公式3D地図ビューワーです。">
+<meta property="og:description" content="相生市農業集落排水の管渠・人孔を地下に配置し、DEM 3D地形・陰影起伏図・建物を半透明化して透視する非公式3D地図ビューワーです。">
 <meta property="og:url" content="https://frozenray-2026.github.io/aioi-rural-sewerage-gis/3d/">
 <meta property="og:locale" content="ja_JP">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "3Dビューワー｜【非公式】あいおい農業集落排水マップ", "description": "相生市農業集落排水の管渠・人孔をDEM 3D地形・陰影起伏図・建物の立体表示の上に発生させる非公式3D地図ビューワーです。", "url": "https://frozenray-2026.github.io/aioi-rural-sewerage-gis/3d/", "inLanguage": "ja", "isPartOf": {"@type": "WebSite", "name": "【非公式】あいおい農業集落排水マップ", "url": "https://frozenray-2026.github.io/aioi-rural-sewerage-gis/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "3Dビューワー｜【非公式】あいおい農業集落排水マップ", "description": "相生市農業集落排水の管渠・人孔を地下に配置しDEM 3D地形・陰影起伏図・建物を半透明化して透視する非公式3D地図ビューワーです。", "url": "https://frozenray-2026.github.io/aioi-rural-sewerage-gis/3d/", "inLanguage": "ja", "isPartOf": {"@type": "WebSite", "name": "【非公式】あいおい農業集落排水マップ", "url": "https://frozenray-2026.github.io/aioi-rural-sewerage-gis/"}}</script>
 <link rel="preconnect" href="https://www.googletagmanager.com">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-4SHRYDQ8MY"></script>
 <script>
@@ -69,7 +69,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
 <header>
   <div>
     <h1>【非公式】あいおい農業集落排水マップ 3Dビューワー</h1>
-    <p class="subtitle">DEM地形・陰影起伏図・建物の上に、管渠と人孔を3Dで発生表示</p>
+    <p class="subtitle">土被り・管底高・人孔深で地下に配置した管渠・人孔を透視表示</p>
   </div>
   <div>
     <button id="panelToggle" type="button">レイヤ</button>
@@ -78,14 +78,15 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
 </header>
 <div id="layout">
   <aside id="panel">
-    <p class="notice"><strong>個人運営・非公式</strong>のサイトです。相生市とは無関係です。管渠・人孔は実際は地下にありますが、この画面では地表の上に立体化して見せています（深さ・太さは誇張表示）。公式の施設情報ではありません。</p>
+    <p class="notice"><strong>個人運営・非公式</strong>のサイトです。相生市とは無関係です。管渠・人孔は道路の下（地下）に、土被り（管頂深）・管底高・人孔深に基づいて配置しています。透視モードでは地表を半透明にして地下を見せます。深さと太さは見やすくするため誇張できます。公式の施設情報ではありません。</p>
     <section>
       <h2>レイヤ</h2>
       <label><input type="checkbox" id="ckTerrain" checked> 3D地形（国土地理院DEM）</label>
       <label><input type="checkbox" id="ckHillshade" checked> 陰影起伏図（半透明）</label>
       <label><input type="checkbox" id="ckBuildings" checked> 建物（立体）</label>
-      <label><input type="checkbox" id="ckPipe" checked> 管渠（3D）</label>
-      <label><input type="checkbox" id="ckManhole" checked> 人孔（円柱）</label>
+      <label><input type="checkbox" id="ckXray" checked> 透視モード（地表を半透明にして地下を見る）</label>
+      <label><input type="checkbox" id="ckPipe" checked> 管渠（地下）</label>
+      <label><input type="checkbox" id="ckManhole" checked> 人孔（地盤高から人孔底まで）</label>
       <label><input type="checkbox" id="ckPlant" checked> 処理場</label>
       <div class="slider-row">
         <label for="baseSelect">背景地図</label>
@@ -106,8 +107,8 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
         <input type="range" id="hillOpacity" min="0" max="0.85" step="0.05" value="0.35">
       </div>
       <div class="slider-row">
-        <label for="depthEx">人孔の深さ誇張 <span class="val" id="depthExVal">2.5倍</span></label>
-        <input type="range" id="depthEx" min="0.5" max="6" step="0.5" value="2.5">
+        <label for="depthEx">地下の深さ誇張（土被り・人孔深） <span class="val" id="depthExVal">2倍</span></label>
+        <input type="range" id="depthEx" min="1" max="4" step="0.25" value="2">
       </div>
       <p><button id="resetView" type="button">若狭野町付近へ戻る</button></p>
       <p>操作：ドラッグで移動、右ドラッグ（スマホは2本指）で傾き・回転、ホイール／ピンチで拡大縮小。管渠・人孔・建物をクリックすると属性が出ます。</p>
@@ -115,9 +116,9 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
     <section>
       <h2>凡例</h2>
       <ul class="legend">
-        <li><span class="sw" style="background:#d42a1e"></span>管渠（普通管渠。濃いほど管頂深が深い）</li>
+        <li><span class="sw" style="background:#d42a1e"></span>管渠（普通管渠。濃いほど土被り＝管頂深が深い）</li>
         <li><span class="sw" style="background:#ff7f0e"></span>管渠（圧送管）</li>
-        <li><span class="sw cyl" style="background:#a0001e"></span>人孔（円柱の高さ＝人孔深×誇張）</li>
+        <li><span class="sw cyl" style="background:#a0001e"></span>人孔（蓋＝地盤高、下端＝人孔底高）</li>
         <li><span class="sw cyl" style="background:#ff7f0e"></span>人孔（ポンプ）</li>
         <li><span class="sw cyl" style="background:#1e6fd4"></span>人孔（吐け口）</li>
         <li><span class="sw" style="background:#cfd6dd"></span>建物（高さは推定。下記参照）</li>
@@ -128,7 +129,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
       <h2>出典・高さの扱い</h2>
       <p>下水データ：相生市農業集落排水図（姫路市・播磨圏域連携中枢都市圏オープンデータカタログ、PDL1.0）。管渠は呼び径・管頂深・上流／下流管底高、人孔は人孔深・地盤高の属性を使い、公開先GeoJSONを直接参照しています（複製・保存なし）。</p>
       <p>地形・陰影：国土地理院 標高タイル（DEM）から3D地形と陰影起伏図を生成。背景・建物輪郭：地理院タイル（淡色地図・全国最新写真・最適化ベクトルタイル建物）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。</p>
-      <p>管渠の太さは呼び径の約4倍（最小0.8m）、人孔の太さも実寸より大きく誇張しています。地盤高・管底高は測地成果2024ではありません。</p>
+      <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒、人孔は地盤高（蓋）から人孔底高までの円柱として地下に配置しています。地下の深さ誇張は地盤高を基準に土被り・人孔深だけを倍率で伸ばすもので、標高そのものは誇張しません（地形誇張とは別）。管の半径は呼び径連動で見えるよう誇張し（最小半径0.35m）、人孔の太さも実寸より大きくしています。DEM標高は地盤高より系統的に高い（若狭野付近で約+2.8m）ため、地表の基準は地盤高に補正しています。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
       <p><a href="../">2Dマップ（図式再現版）</a>／<a href="https://city.himeji.gkan.jp/gkan/dataset/aioiruralsewerage" target="_blank" rel="noopener">元データ（カタログ）</a></p>
     </section>
   </aside>
@@ -139,6 +140,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
 </div>
 <footer>個人運営・非公式｜相生市とは無関係です｜出典：相生市農業集落排水図（PDL1.0）／地理院タイル／© OpenStreetMap contributors｜データは公開先を直接参照</footer>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/three@0.149.0/build/three.min.js"></script>
 <script>
 'use strict';
 const BASE = 'https://www.geospatial.jp/ckan/dataset/b0b601cf-70cb-4dcd-be5f-7d1742dd8fc3/resource/';
@@ -264,48 +266,23 @@ const M_PER_DEG_LAT = 111320;
 function offsetPoint(lon, lat, dxM, dyM) {
   return [lon + dxM / (M_PER_DEG_LAT * Math.cos(lat * Math.PI / 180)), lat + dyM / M_PER_DEG_LAT];
 }
-/* 線 → 幅のあるリボンポリゴン（管渠の3D化） */
-function ribbon(coords, widthM) {
-  if (coords.length < 2) return null;
-  const left = [], right = [];
-  for (let i = 0; i < coords.length; i++) {
-    const a = coords[Math.max(0, i - 1)], b = coords[Math.min(coords.length - 1, i + 1)];
-    let dx = (b[0] - a[0]) * Math.cos(coords[i][1] * Math.PI / 180), dy = b[1] - a[1];
-    const len = Math.hypot(dx, dy) || 1e-9;
-    dx /= len; dy /= len;
-    left.push(offsetPoint(coords[i][0], coords[i][1], -dy * widthM / 2, dx * widthM / 2));
-    right.push(offsetPoint(coords[i][0], coords[i][1], dy * widthM / 2, -dx * widthM / 2));
-  }
-  const ring = left.concat(right.reverse());
-  ring.push(ring[0]);
-  return ring;
-}
-function circle(lon, lat, radiusM, n) {
-  const ring = [];
-  for (let i = 0; i < (n || 14); i++) {
-    const t = i / (n || 14) * Math.PI * 2;
-    ring.push(offsetPoint(lon, lat, Math.cos(t) * radiusM, Math.sin(t) * radiusM));
-  }
-  ring.push(ring[0]);
-  return ring;
-}
 function depthColor(depth) {
   // 管頂深 0.5m=明るい赤 → 3m以上=濃い赤
   const t = Math.max(0, Math.min(1, ((depth == null ? 1.2 : depth) - 0.5) / 2.5));
   const r = Math.round(238 - 110 * t), g = Math.round(90 - 70 * t), b = Math.round(60 - 40 * t);
   return 'rgb(' + r + ',' + g + ',' + b + ')';
 }
-async function fetchJsonRetry(urlStr, tries) {
+async function fetchJsonRetry(urlStr) {
+  // 公開先(geospatial.jp)は503を返すことがあるため、1・2・4秒待って再試行する。
+  // 呼び出し側は直列に取得し、同時接続を1件に制限する。
   let lastErr;
-  for (let i = 0; i < (tries || 3); i++) {
+  for (const wait of [0, 1000, 2000, 4000]) {
+    if (wait) await new Promise(r => setTimeout(r, wait));
     try {
       const res = await fetch(urlStr);
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return await res.json();
-    } catch (e) {
-      lastErr = e;
-      await new Promise(r => setTimeout(r, 800 * (i + 1)));
-    }
+    } catch (e) { lastErr = e; }
   }
   throw lastErr;
 }
@@ -314,6 +291,206 @@ function popupHtml(title, rows) {
   return '<h3>' + esc(title) + '</h3>' + rows.filter(r => r[1] !== '' && r[1] != null)
     .map(r => esc(r[0]) + '：' + esc(r[1])).join('<br>');
 }
+
+
+/* ===== 下水の地下3D配置（Three.jsカスタムレイヤ） =====
+   MapLibre fill-extrusion は terrain 有効時に負の base が0にクランプされ
+   地下に置けないため、実標高で描くカスタムレイヤを使う。
+   用語と関係（実データ検証済み）:
+   - 土被り = 管頂深（地表面から管頂まで）
+   - 管頂高 = 管底高 + 呼び径(m)、管頂高 + 管頂深 = 地盤高
+   - 人孔深 = 地盤高 - 人孔底高（人孔底は最下流管底に一致）
+   表示Z: 地表基準 = (地盤高 + DEM_OFFSET) * 地形誇張
+          地下の点 = 地表基準 - (地盤高 - その点の標高) * 地下誇張
+   DEM標高は地盤高より系統的に高い（若狭野付近で約+2.8m）ため補正する。
+   地形OFF時は地表を0とし、深さだけを地下誇張で下げる。 */
+const DEM_OFFSET = 2.8;
+const ORIGIN = [134.442, 34.828];
+const sewer = { pipes: [], manholes: [], pipeExcluded: 0, manholeExcluded: 0 };
+const view = { terrainOn: true, terrainEx: 1.4, underEx: 2, xray: true, pipeOn: true, manholeOn: true };
+function localXY(lon, lat) {
+  return [(lon - ORIGIN[0]) * M_PER_DEG_LAT * Math.cos(ORIGIN[1] * Math.PI / 180),
+          (lat - ORIGIN[1]) * M_PER_DEG_LAT];
+}
+function surfaceZ(ground) { return view.terrainOn ? (ground + DEM_OFFSET) * view.terrainEx : 0; }
+function undergroundZ(ground, elev) { return surfaceZ(ground) - (ground - elev) * view.underEx; }
+
+/* 円筒（p1→p2、半径r）を三角形列に追加。色は頂点カラー。 */
+function addCylinder(pos, nor, col, p1, p2, r, sides, color, caps) {
+  const axis = new THREE.Vector3().subVectors(p2, p1);
+  const len = axis.length();
+  if (len < 1e-6) return 0;
+  axis.divideScalar(len);
+  const ref = Math.abs(axis.z) < 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
+  const u = new THREE.Vector3().crossVectors(axis, ref).normalize();
+  const v = new THREE.Vector3().crossVectors(axis, u).normalize();
+  const ring = (c) => {
+    const pts = [];
+    for (let i = 0; i < sides; i++) {
+      const t = i / sides * Math.PI * 2;
+      const n = new THREE.Vector3().addScaledVector(u, Math.cos(t)).addScaledVector(v, Math.sin(t));
+      pts.push({ p: new THREE.Vector3().copy(c).addScaledVector(n, r), n });
+    }
+    return pts;
+  };
+  const A = ring(p1), B = ring(p2);
+  let tris = 0;
+  const tri = (a, b, c, na, nb, nc) => {
+    for (const [pt, n] of [[a, na], [b, nb], [c, nc]]) {
+      pos.push(pt.x, pt.y, pt.z); nor.push(n.x, n.y, n.z); col.push(color.r, color.g, color.b);
+    }
+    tris++;
+  };
+  for (let i = 0; i < sides; i++) {
+    const j = (i + 1) % sides;
+    tri(A[i].p, B[i].p, B[j].p, A[i].n, B[i].n, B[j].n);
+    tri(A[i].p, B[j].p, A[j].p, A[i].n, B[j].n, A[j].n);
+    if (caps) {
+      const nTop = axis.clone(), nBot = axis.clone().negate();
+      tri(p2, B[i].p, B[j].p, nTop, nTop, nTop);
+      tri(p1, A[j].p, A[i].p, nBot, nBot, nBot);
+    }
+  }
+  return tris;
+}
+
+let threeScene = null, pipeMesh = null, manholeMesh = null, pipeTriMap = [], manholeTriMap = [];
+const sewerMaterial = () => new THREE.MeshLambertMaterial({
+  vertexColors: true, side: THREE.DoubleSide, depthTest: !view.xray
+});
+function buildSewerMeshes() {
+  if (!threeScene) return;
+  for (const m of [pipeMesh, manholeMesh]) {
+    if (m) { threeScene.remove(m); m.geometry.dispose(); m.material.dispose(); }
+  }
+  pipeMesh = manholeMesh = null; pipeTriMap = []; manholeTriMap = [];
+  if (view.pipeOn && sewer.pipes.length) {
+    const pos = [], nor = [], col = [];
+    let triCount = 0;
+    sewer.pipes.forEach((pipe, idx) => {
+      const start = triCount;
+      // 中心線: 管底高+呼び径/2 の標高を上流→下流で補間し、勾配どおり傾ける
+      const pts = pipe.pts.map(([lon, lat], i) => {
+        const t = pipe.cum[i] / pipe.totalLen;
+        const invert = pipe.upInvert + (pipe.downInvert - pipe.upInvert) * t;
+        const ground = pipe.upGround + (pipe.downGround - pipe.upGround) * t;
+        const [x, y] = localXY(lon, lat);
+        return new THREE.Vector3(x, y, undergroundZ(ground, invert + pipe.diaM / 2));
+      });
+      for (let i = 0; i + 1 < pts.length; i++) {
+        triCount += addCylinder(pos, nor, col, pts[i], pts[i + 1], pipe.radius, 8, pipe.color, false);
+      }
+      pipeTriMap.push({ start, end: triCount, index: idx });
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    pipeMesh = new THREE.Mesh(g, sewerMaterial());
+    pipeMesh.frustumCulled = false;
+    threeScene.add(pipeMesh);
+  }
+  if (view.manholeOn && sewer.manholes.length) {
+    const pos = [], nor = [], col = [];
+    let triCount = 0;
+    sewer.manholes.forEach((mh, idx) => {
+      const start = triCount;
+      const [x, y] = localXY(mh.lon, mh.lat);
+      const top = new THREE.Vector3(x, y, surfaceZ(mh.ground) + 0.05); // 蓋は地表面（地盤高）
+      const bottom = new THREE.Vector3(x, y, undergroundZ(mh.ground, mh.ground - mh.depth)); // 人孔底高
+      triCount += addCylinder(pos, nor, col, bottom, top, mh.radius, 12, mh.color, true);
+      manholeTriMap.push({ start, end: triCount, index: idx });
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    manholeMesh = new THREE.Mesh(g, sewerMaterial());
+    manholeMesh.frustumCulled = false;
+    threeScene.add(manholeMesh);
+  }
+  map.triggerRepaint();
+}
+
+const sewerLayer = {
+  id: 'sewer-3d', type: 'custom', renderingMode: '3d',
+  onAdd(mapArg, gl) {
+    this.camera = new THREE.Camera();
+    threeScene = new THREE.Scene();
+    threeScene.add(new THREE.AmbientLight(0xffffff, 0.75));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+    sun.position.set(-0.5, -0.8, 1); // 北西上空（陰影起伏図の光源方位315°に合わせる）
+    threeScene.add(sun);
+    this.renderer = new THREE.WebGLRenderer({ canvas: mapArg.getCanvas(), context: gl, antialias: true });
+    this.renderer.autoClear = false;
+    buildSewerMeshes();
+  },
+  render(gl, matrix) {
+    const mc = maplibregl.MercatorCoordinate.fromLngLat(ORIGIN, 0);
+    const sc = mc.meterInMercatorCoordinateUnits();
+    // ローカル座標: x=東(m), y=北(m), z=標高(m)。メルカトルは y=南向きのため -sc。
+    const l = new THREE.Matrix4().makeTranslation(mc.x, mc.y, mc.z)
+      .multiply(new THREE.Matrix4().makeScale(sc, -sc, sc));
+    this.camera.projectionMatrix = new THREE.Matrix4().fromArray(matrix).multiply(l);
+    this.projectionMatrix = this.camera.projectionMatrix;
+    this.renderer.resetState();
+    this.renderer.render(threeScene, this.camera);
+  }
+};
+
+/* クリック位置から地下の管渠・人孔を拾う（レイキャスト） */
+function pickSewer(point) {
+  if (!sewerLayer.projectionMatrix) return null;
+  const rect = map.getCanvas().getBoundingClientRect();
+  const ndc = new THREE.Vector2(point.x / rect.width * 2 - 1, -(point.y / rect.height) * 2 + 1);
+  const inv = new THREE.Matrix4().copy(sewerLayer.projectionMatrix).invert();
+  const near = new THREE.Vector3(ndc.x, ndc.y, -1).applyMatrix4(inv);
+  const far = new THREE.Vector3(ndc.x, ndc.y, 1).applyMatrix4(inv);
+  const raycaster = new THREE.Raycaster(near, far.sub(near).normalize());
+  const targets = [];
+  if (manholeMesh) targets.push({ mesh: manholeMesh, map: manholeTriMap, kind: 'manhole' });
+  if (pipeMesh) targets.push({ mesh: pipeMesh, map: pipeTriMap, kind: 'pipe' });
+  let best = null;
+  for (const t of targets) {
+    const hits = raycaster.intersectObject(t.mesh);
+    if (!hits.length) continue;
+    const hit = hits[0];
+    const range = t.map.find(r => hit.faceIndex >= r.start && hit.faceIndex < r.end);
+    if (range && (!best || hit.distance < best.distance)) {
+      best = { kind: t.kind, index: range.index, distance: hit.distance };
+    }
+  }
+  return best;
+}
+
+/* 選択区間の縦断図（地盤高・管頂・管底） */
+function profileSvg(pipe) {
+  const W = 264, H = 104, padL = 34, padR = 8, padT = 14, padB = 18;
+  const elevs = [pipe.upGround, pipe.downGround, pipe.upInvert, pipe.downInvert];
+  let hi = Math.max(...elevs), lo = Math.min(...elevs);
+  if (hi - lo < 1) { hi += 0.5; lo -= 0.5; }
+  const X = t => padL + t * (W - padL - padR);
+  const Y = e => padT + (hi - e) / (hi - lo) * (H - padT - padB);
+  const line = (a, b, color, dash) =>
+    '<line x1="' + X(0) + '" y1="' + Y(a) + '" x2="' + X(1) + '" y2="' + Y(b) +
+    '" stroke="' + color + '" stroke-width="2"' + (dash ? ' stroke-dasharray="4 3"' : '') + '/>';
+  const upCrown = pipe.upInvert + pipe.diaM, downCrown = pipe.downInvert + pipe.diaM;
+  return '<svg width="' + W + '" height="' + H + '" style="background:#fafafa;border:1px solid #ddd;margin-top:6px">'
+    + '<polygon points="' + X(0) + ',' + Y(upCrown) + ' ' + X(1) + ',' + Y(downCrown) + ' '
+    + X(1) + ',' + Y(pipe.downInvert) + ' ' + X(0) + ',' + Y(pipe.upInvert) + '" fill="rgba(212,42,30,.18)"/>'
+    + line(pipe.upGround, pipe.downGround, '#8a6d3b')
+    + line(upCrown, downCrown, '#e07b00', true)
+    + line(pipe.upInvert, pipe.downInvert, '#d42a1e')
+    + '<text x="' + X(0) + '" y="' + (H - 4) + '" font-size="10">上流</text>'
+    + '<text x="' + (X(1) - 22) + '" y="' + (H - 4) + '" font-size="10">下流</text>'
+    + '<text x="2" y="' + (Y(hi) + 3) + '" font-size="9" fill="#666">' + hi.toFixed(1) + 'm</text>'
+    + '<text x="2" y="' + (Y(lo) + 3) + '" font-size="9" fill="#666">' + lo.toFixed(1) + 'm</text>'
+    + '<text x="' + (X(0.5) - 52) + '" y="11" font-size="10" fill="#8a6d3b">地盤高</text>'
+    + '<text x="' + (X(0.5) - 14) + '" y="11" font-size="10" fill="#e07b00">管頂</text>'
+    + '<text x="' + (X(0.5) + 22) + '" y="11" font-size="10" fill="#d42a1e">管底</text>'
+    + '</svg>';
+}
+const fmt = (v, d) => v == null ? '欠測' : v.toFixed(d == null ? 2 : d);
 
 let plantMarkers = [];
 map.on('load', async () => {
@@ -340,87 +517,83 @@ map.on('load', async () => {
       'fill-extrusion-opacity': 0.95
     }
   });
-  map.addSource('pipes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-  map.addLayer({
-    id: 'pipes', type: 'fill-extrusion', source: 'pipes',
-    paint: {
-      'fill-extrusion-color': ['get', '_color'],
-      'fill-extrusion-height': ['get', '_h'],
-      'fill-extrusion-base': 0,
-      'fill-extrusion-opacity': 0.96
-    }
-  });
-  map.addSource('manholes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-  map.addLayer({
-    id: 'manholes', type: 'fill-extrusion', source: 'manholes',
-    paint: {
-      'fill-extrusion-color': ['get', '_color'],
-      'fill-extrusion-height': ['*', ['get', '_depth'], 2.5],
-      'fill-extrusion-base': 0,
-      'fill-extrusion-opacity': 0.97
-    }
-  });
+  map.addLayer(sewerLayer);
+  applyXray();
 
-  /* 管渠 */
+  /* 管渠（地下配置）: 公開先への同時接続を避けるため直列に取得する */
   setStatus('pipe', '管渠を読み込み中…');
   try {
     const gj = await fetchJsonRetry(PIPE_URL);
-    const feats = [];
     for (const f of gj.features) {
       const p = f.properties || {};
-      const dia = num(p['呼び径']);
-      const widthM = Math.max(0.8, Math.min(2.5, (dia || 150) / 1000 * 4));
-      const depth = num(p['上流管頂深']);
-      const lines = f.geometry.type === 'MultiLineString' ? f.geometry.coordinates
-        : f.geometry.type === 'LineString' ? [f.geometry.coordinates] : [];
+      const diaMm = num(p['呼び径']);
+      const upInvert = num(p['上流管底高']), downInvert = num(p['下流管底高']);
+      let upDepth = num(p['上流管頂深']), downDepth = num(p['下流管頂深']);
+      if (upDepth != null && upDepth < 0) upDepth = null;   // 異常値
+      if (downDepth != null && downDepth < 0) downDepth = null;
+      const lines = f.geometry && f.geometry.type === 'MultiLineString' ? f.geometry.coordinates
+        : f.geometry && f.geometry.type === 'LineString' ? [f.geometry.coordinates] : [];
+      // 管底高が欠測の区間は標高が決まらないため3D表示から除外する
+      if (!lines.length || upInvert == null || downInvert == null || diaMm == null) {
+        sewer.pipeExcluded++; continue;
+      }
+      const diaM = diaMm / 1000;
+      // 土被り欠測は他端、両端欠測は中央値1.37mで補完し、地盤高を逆算する
+      const depthAssumed = upDepth == null || downDepth == null;
+      if (upDepth == null) upDepth = downDepth == null ? 1.37 : downDepth;
+      if (downDepth == null) downDepth = upDepth;
+      const upGround = upInvert + diaM + upDepth;     // 管底高+呼び径+土被り=地盤高
+      const downGround = downInvert + diaM + downDepth;
       for (const line of lines) {
-        const ring = ribbon(line, widthM);
-        if (!ring) continue;
-        feats.push({
-          type: 'Feature',
-          geometry: { type: 'Polygon', coordinates: [ring] },
-          properties: {
-            _color: p['管機能'] === '圧送管' ? '#ff7f0e' : depthColor(depth),
-            _h: 0.9 + widthM * 0.5,
-            '施設番号': p['施設番号'], '管機能': p['管機能'], '呼び径(mm)': p['呼び径'],
-            '上流管頂深(m)': p['上流管頂深'], '下流管頂深(m)': p['下流管頂深'],
-            '上流管底高(m)': p['上流管底高'], '下流管底高(m)': p['下流管底高'],
-            '管材質': p['管材質'], '処理区': p['処理区']
-          }
+        if (line.length < 2) continue;
+        const cum = [0];
+        for (let i = 1; i < line.length; i++) {
+          const [x1, y1] = localXY(line[i - 1][0], line[i - 1][1]);
+          const [x2, y2] = localXY(line[i][0], line[i][1]);
+          cum.push(cum[i - 1] + Math.hypot(x2 - x1, y2 - y1));
+        }
+        const totalLen = cum[cum.length - 1] || 1;
+        const gradient = num(p['勾配']) != null ? num(p['勾配'])
+          : (upInvert - downInvert) / totalLen * 1000;
+        sewer.pipes.push({
+          pts: line, cum, totalLen, diaM, upInvert, downInvert, upDepth, downDepth,
+          upGround, downGround, depthAssumed, gradient,
+          radius: Math.max(0.35, Math.min(0.8, diaM / 2 * 3)),
+          color: new THREE.Color(p['管機能'] === '圧送管' ? '#ff7f0e' : depthColor((upDepth + downDepth) / 2)),
+          props: p
         });
       }
     }
-    map.getSource('pipes').setData({ type: 'FeatureCollection', features: feats });
-    setStatus('pipe', '管渠 ' + gj.features.length.toLocaleString() + '区間を3D表示中');
+    buildSewerMeshes();
+    setStatus('pipe', '管渠 ' + sewer.pipes.length.toLocaleString() + '区間を地下に表示中'
+      + (sewer.pipeExcluded ? '（管底高等の欠測 ' + sewer.pipeExcluded + '区間は除外）' : ''));
   } catch (e) {
     setStatus('pipe', '管渠データの取得に失敗しました（公開先に接続できません）。時間をおいて再読み込みしてください。');
   }
 
-  /* 人孔 */
+  /* 人孔（地盤高から人孔底高まで） */
   setStatus('manhole', '人孔を読み込み中…');
   try {
     const gj = await fetchJsonRetry(MANHOLE_URL);
-    const feats = [];
     for (const f of gj.features) {
       const p = f.properties || {};
       if (p['人孔機能'] === 'ダミー') continue;
-      const [lon, lat] = f.geometry.coordinates;
-      const radiusM = Math.max(0.45, Math.min(1.1, (num(p.sys_size) || 1000) / 1000 * 0.55));
-      const depth = num(p['人孔深']) || 1.5;
-      feats.push({
-        type: 'Feature',
-        geometry: { type: 'Polygon', coordinates: [circle(lon, lat, radiusM)] },
-        properties: {
-          _color: p['人孔機能'] === 'ポンプ' ? '#ff7f0e' : p['人孔機能'] === '吐け口' ? '#1e6fd4' : '#a0001e',
-          _depth: depth,
-          '施設番号': p['施設番号'], '人孔機能': p['人孔機能'], '人孔型式': p['人孔型式'],
-          '人孔深(m)': p['人孔深'], '地盤高(m)': p['地盤高'], 'ポンプ名称': p['ポンプ名称'],
-          '処理区': p['処理区']
-        }
+      const ground = num(p['地盤高']), depth = num(p['人孔深']);
+      if (!f.geometry || ground == null || depth == null || depth <= 0) {
+        sewer.manholeExcluded++; continue;
+      }
+      sewer.manholes.push({
+        lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1],
+        ground, depth,
+        radius: Math.max(0.5, Math.min(1.2, (num(p.sys_size) || 1000) / 1000 * 0.6)),
+        color: new THREE.Color(p['人孔機能'] === 'ポンプ' ? '#ff7f0e'
+          : p['人孔機能'] === '吐け口' ? '#1e6fd4' : '#a0001e'),
+        props: p
       });
     }
-    map.getSource('manholes').setData({ type: 'FeatureCollection', features: feats });
-    setStatus('manhole', '人孔 ' + feats.length.toLocaleString() + '基を円柱表示中（高さ＝人孔深×誇張）');
+    buildSewerMeshes();
+    setStatus('manhole', '人孔 ' + sewer.manholes.length.toLocaleString() + '基を地下に表示中（蓋＝地盤高）'
+      + (sewer.manholeExcluded ? '（欠測 ' + sewer.manholeExcluded + '基は除外）' : ''));
   } catch (e) {
     setStatus('manhole', '人孔データの取得に失敗しました（公開先に接続できません）。時間をおいて再読み込みしてください。');
   }
@@ -507,43 +680,78 @@ map.on('load', async () => {
   setTimeout(() => { setStatus('pipe', null); setStatus('manhole', null); setStatus('osm', null); }, 12000);
 });
 
-/* クリックで属性 */
+/* クリックで属性（地下の管渠・人孔を優先） */
 map.on('click', e => {
-  const layers = ['manholes', 'pipes', 'osm-buildings', 'buildings'].filter(id => map.getLayer(id));
+  const picked = pickSewer(e.point);
+  if (picked && picked.kind === 'pipe') {
+    const pipe = sewer.pipes[picked.index], p = pipe.props;
+    const html = popupHtml('管渠（地下）', [
+      ['施設番号', p['施設番号']], ['管機能', p['管機能']],
+      ['呼び径', Math.round(pipe.diaM * 1000) + 'mm'],
+      ['土被り（管頂深）上流／下流', fmt(pipe.upDepth) + 'm ／ ' + fmt(pipe.downDepth) + 'm'
+        + (pipe.depthAssumed ? '（欠測のため補完）' : '')],
+      ['管底高 上流／下流', fmt(pipe.upInvert, 3) + 'm ／ ' + fmt(pipe.downInvert, 3) + 'm'],
+      ['管頂高 上流／下流', fmt(pipe.upInvert + pipe.diaM, 3) + 'm ／ ' + fmt(pipe.downInvert + pipe.diaM, 3) + 'm'],
+      ['地盤高 上流／下流', fmt(pipe.upGround, 3) + 'm ／ ' + fmt(pipe.downGround, 3) + 'm'],
+      ['勾配', fmt(pipe.gradient, 2) + '‰'],
+      ['区間距離', p['区間距離'] ? p['区間距離'] + 'm' : ''],
+      ['管材質', p['管材質']], ['処理区', p['処理区']]
+    ]) + profileSvg(pipe);
+    new maplibregl.Popup({ maxWidth: '320px' }).setLngLat(e.lngLat).setHTML(html).addTo(map);
+    return;
+  }
+  if (picked && picked.kind === 'manhole') {
+    const mh = sewer.manholes[picked.index], p = mh.props;
+    const html = popupHtml('人孔', [
+      ['施設番号', p['施設番号']], ['人孔機能', p['人孔機能']], ['人孔型式', p['人孔型式']],
+      ['地盤高（蓋）', fmt(mh.ground, 3) + 'm'],
+      ['人孔深', fmt(mh.depth, 3) + 'm'],
+      ['人孔底高', fmt(mh.ground - mh.depth, 3) + 'm'],
+      ['ポンプ名称', p['ポンプ名称']], ['処理区', p['処理区']]
+    ]);
+    new maplibregl.Popup().setLngLat(e.lngLat).setHTML(html).addTo(map);
+    return;
+  }
+  const layers = ['osm-buildings', 'buildings'].filter(id => map.getLayer(id));
   const hits = map.queryRenderedFeatures(e.point, { layers });
   if (!hits.length) return;
   const f = hits[0];
-  let html;
-  if (f.layer.id === 'pipes') {
-    html = popupHtml('管渠', Object.entries(f.properties).filter(([k]) => !k.startsWith('_')));
-  } else if (f.layer.id === 'manholes') {
-    html = popupHtml('人孔', Object.entries(f.properties).filter(([k]) => !k.startsWith('_')));
-  } else if (f.layer.id === 'osm-buildings') {
-    html = popupHtml(f.properties.name || '建物（OpenStreetMap）', [
-      ['高さ(m)', f.properties.height], ['階数', f.properties.levels],
-      ['表示高さ(m)', Math.round(f.properties._h * 10) / 10]
-    ]);
-  } else {
-    html = popupHtml('建物（地理院タイル）', [['高さ', '推定（種別による）']]);
-  }
+  const html = f.layer.id === 'osm-buildings'
+    ? popupHtml(f.properties.name || '建物（OpenStreetMap）', [
+        ['高さ(m)', f.properties.height], ['階数', f.properties.levels],
+        ['表示高さ(m)', Math.round(f.properties._h * 10) / 10]
+      ])
+    : popupHtml('建物（地理院タイル）', [['高さ', '推定（種別による）']]);
   new maplibregl.Popup().setLngLat(e.lngLat).setHTML(html).addTo(map);
 });
-map.on('mouseenter', 'pipes', () => map.getCanvas().style.cursor = 'pointer');
-map.on('mouseleave', 'pipes', () => map.getCanvas().style.cursor = '');
 
 /* 操作系 */
 function setVis(ids, on) {
   for (const id of ids) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
 }
+/* 透視モード: 地表（背景・陰影・建物）を半透明化し、地下の管渠・人孔を見せる。
+   OFFでは深度テストを有効化し、地下施設は地表に隠れる（人孔の蓋のみ見える）。 */
+function applyXray() {
+  const x = view.xray;
+  for (const id of ['pale', 'photo']) {
+    if (map.getLayer(id)) map.setPaintProperty(id, 'raster-opacity', x ? 0.38 : 1);
+  }
+  if (map.getLayer('buildings')) map.setPaintProperty('buildings', 'fill-extrusion-opacity', x ? 0.25 : 0.92);
+  if (map.getLayer('osm-buildings')) map.setPaintProperty('osm-buildings', 'fill-extrusion-opacity', x ? 0.3 : 0.95);
+  applyHillshadeOpacity(parseFloat(document.getElementById('hillOpacity').value) * (x ? 0.6 : 1));
+  for (const m of [pipeMesh, manholeMesh]) if (m) m.material.depthTest = !x;
+  map.triggerRepaint();
+}
+document.getElementById('ckXray').addEventListener('change', e => { view.xray = e.target.checked; applyXray(); });
 document.getElementById('ckTerrain').addEventListener('change', e => {
-  map.setTerrain(e.target.checked
-    ? { source: 'dem', exaggeration: parseFloat(document.getElementById('terrainEx').value) }
-    : null);
+  view.terrainOn = e.target.checked;
+  map.setTerrain(e.target.checked ? { source: 'dem', exaggeration: view.terrainEx } : null);
+  buildSewerMeshes(); // 地表基準が変わるため地下配置を再計算
 });
 document.getElementById('ckHillshade').addEventListener('change', e => setVis(['hillshade'], e.target.checked));
 document.getElementById('ckBuildings').addEventListener('change', e => setVis(['buildings', 'osm-buildings'], e.target.checked));
-document.getElementById('ckPipe').addEventListener('change', e => setVis(['pipes'], e.target.checked));
-document.getElementById('ckManhole').addEventListener('change', e => setVis(['manholes'], e.target.checked));
+document.getElementById('ckPipe').addEventListener('change', e => { view.pipeOn = e.target.checked; buildSewerMeshes(); });
+document.getElementById('ckManhole').addEventListener('change', e => { view.manholeOn = e.target.checked; buildSewerMeshes(); });
 document.getElementById('ckPlant').addEventListener('change', e => {
   for (const m of plantMarkers) m.getElement().style.display = e.target.checked ? '' : 'none';
 });
@@ -551,21 +759,26 @@ document.getElementById('baseSelect').addEventListener('change', e => {
   setVis(['pale'], e.target.value === 'pale');
   setVis(['photo'], e.target.value === 'photo');
 });
+let rebuildQueued = false;
+function queueRebuild() {
+  if (rebuildQueued) return;
+  rebuildQueued = true;
+  requestAnimationFrame(() => { rebuildQueued = false; buildSewerMeshes(); });
+}
 document.getElementById('terrainEx').addEventListener('input', e => {
+  view.terrainEx = parseFloat(e.target.value);
   document.getElementById('terrainExVal').textContent = e.target.value + '倍';
-  if (document.getElementById('ckTerrain').checked) {
-    map.setTerrain({ source: 'dem', exaggeration: parseFloat(e.target.value) });
-  }
+  if (view.terrainOn) map.setTerrain({ source: 'dem', exaggeration: view.terrainEx });
+  queueRebuild();
 });
 document.getElementById('hillOpacity').addEventListener('input', e => {
   document.getElementById('hillOpacityVal').textContent = Math.round(e.target.value * 100) + '%';
-  applyHillshadeOpacity(parseFloat(e.target.value));
+  applyHillshadeOpacity(parseFloat(e.target.value) * (view.xray ? 0.6 : 1));
 });
 document.getElementById('depthEx').addEventListener('input', e => {
+  view.underEx = parseFloat(e.target.value);
   document.getElementById('depthExVal').textContent = e.target.value + '倍';
-  if (map.getLayer('manholes')) {
-    map.setPaintProperty('manholes', 'fill-extrusion-height', ['*', ['get', '_depth'], parseFloat(e.target.value)]);
-  }
+  queueRebuild();
 });
 document.getElementById('resetView').addEventListener('click', () => map.flyTo(HOME));
 </script>
