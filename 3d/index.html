@@ -158,7 +158,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
       <label><input type="checkbox" id="ckXray" checked> 透視モード（地表を半透明にして地下を見る）</label>
       <label><input type="checkbox" id="ckPipe" checked> 管渠（地下）</label>
       <label><input type="checkbox" id="ckManhole" checked> 人孔（地盤高から人孔底まで）</label>
-      <label><input type="checkbox" id="ckPlant" checked> 処理場（箱・名称）</label>
+      <label><input type="checkbox" id="ckPlant" checked> 処理場（地物・名称）</label>
       <div class="slider-row">
         <label for="baseSelect">背景地図</label>
         <select id="baseSelect">
@@ -189,7 +189,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
       </div>
       <p><button id="underViewBtn2" type="button" aria-pressed="false">地下から</button></p>
       <p><button id="resetView" type="button">若狭野町付近へ戻る</button></p>
-      <p>操作：Google Earthと同じです。スマホは1本指ドラッグで移動、2本指ピンチで拡大縮小、2本指を回して方位回転、2本指上下ドラッグで傾き変更（上へドラッグし続けると地平線を越えて地面の下へ潜り、管渠・人孔を見上げる視点までシームレスに回ります。下へドラッグすると地上へ戻ります）。ダブルタップで拡大、ダブルタップしたまま下へスライドで拡大・上へスライドで縮小。PCは左ドラッグで移動、ホイール／右ドラッグ上下／ダブルクリックで拡大縮小（右ダブルクリックで縮小）、Shift+左ドラッグ（または中ボタンドラッグ）で回転・傾き、Ctrl+左ドラッグ（MacはCommand+左ドラッグ）で見回し。矢印キーで移動、Shift+矢印キーで回転・傾き、＋／−キーで拡大縮小、Nキーまたは方位記号で北向き、Uキーで真上からの表示、スペースキーで動きを止めます。地図上の検索欄では、施設番号と名称（マンホールはポンプ名称、処理場は施設名称）だけで検索できます。結果を選ぶとその場所へ移動して属性が出て、対象の施設自体が次に検索するまで黄色く点滅します。管渠・人孔をタップ／クリックすると属性が出ます（地上・地下・透視ON/OFFのいずれでも出ます）。処理場は名称をタップ／クリックすると属性が出ます。通常の建物には属性表示はありません。</p>
+      <p>操作：Google Earthと同じです。スマホは1本指ドラッグで移動、2本指ピンチで拡大縮小、2本指を回して方位回転、2本指上下ドラッグで傾き変更（上へドラッグし続けると地平線を越えて地面の下へ潜り、管渠・人孔を見上げる視点までシームレスに回ります。下へドラッグすると地上へ戻ります）。ダブルタップで拡大、ダブルタップしたまま下へスライドで拡大・上へスライドで縮小。PCは左ドラッグで移動、ホイール／右ドラッグ上下／ダブルクリックで拡大縮小（右ダブルクリックで縮小）、Shift+左ドラッグ（または中ボタンドラッグ）で回転・傾き、Ctrl+左ドラッグ（MacはCommand+左ドラッグ）で見回し。矢印キーで移動、Shift+矢印キーで回転・傾き、＋／−キーで拡大縮小、Nキーまたは方位記号で北向き、Uキーで真上からの表示、スペースキーで動きを止めます。地図上の検索欄では、施設番号と名称（マンホールはポンプ名称、処理場は施設名称）だけで検索できます。結果を選ぶとその場所へ移動して属性が出て、対象の施設自体が次に検索するまで黄色く点滅します。管渠・人孔をタップ／クリックすると属性が出ます（地上・地下・透視ON/OFFのいずれでも出ます）。処理場は名称または処理場地物（着色した建物／箱）をタップ／クリックすると属性が出ます（属性に「Google Mapを開く」リンク付き）。通常の建物には属性表示はありません。</p>
     </section>
     <section>
       <h2>凡例</h2>
@@ -202,14 +202,14 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
         <li><span class="sw" style="background:repeating-linear-gradient(90deg,#6b5a3a 0 1px,transparent 1px 6px),repeating-linear-gradient(0deg,#6b5a3a 0 1px,transparent 1px 6px)"></span>地表面メッシュ（DEM格子。デフォルトで常に表示、レイヤでオンオフ可。背景図は地下からも裏面で読める向きに表示）</li>
         <li><span class="sw" style="background:#f1f4f6"></span>建物（高さは推定。下記参照。地下視点でも見える）</li>
         <li><span class="sw" style="background:#d9eaf7"></span>建物（OpenStreetMapに高さ・階数あり）</li>
-        <li><span class="sw" style="background:#b96a4b"></span>処理場（ポイントデータ。標準的な建物と同じサイズの箱10m×8m×高さ6mで表示し、ほかの建物と区別できる少し濃い色。名称をクリックすると属性が出る）</li>
+        <li><span class="sw" style="background:#b96a4b"></span>処理場（ポイントデータ。建物データと被ればその建物を着色し、被らなければ標準的な建物と同じサイズの箱10m×8m×高さ6mで表示する処理場地物。ほかの建物と区別できる少し濃い色。名称または処理場地物をクリックすると属性が出る）</li>
         <li><span class="sw" style="background:#ffeb00"></span>検索で選んだ施設（施設自体が黄色く点滅する。次に検索するまで続く）</li>
       </ul>
     </section>
     <section class="about">
       <h2>出典・高さの扱い</h2>
       <p>下水データ：相生市農業集落排水図（姫路市・播磨圏域連携中枢都市圏オープンデータカタログ、PDL1.0）。管渠は呼び径・管頂深・上流／下流管底高、人孔は人孔深・地盤高の属性を使い、公開先GeoJSONを直接参照しています（複製・保存なし）。</p>
-      <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図（標準）・標準地図・全国最新写真・最適化ベクトルタイル建物）とOpenStreetMap（© OpenStreetMap contributors、ODbL）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m／その他一部4m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。建物は輪郭内の最高DEM標高の上に建て（屋根＝最高DEM×地形誇張＋高さ。高さ自体には地形誇張を掛けないため、誇張を変えても建物自体の高さは一定です。壁の下端は輪郭の辺を細分した点ごとのDEM面に沿わせます）、斜面でも地形に埋まらず、どの縮尺・誇張でも下部がDEM面に接してDEMとずれません。背景地図は少し濃く、建物は色自体を薄くし、透視モード時と地下視点では最初の透過設定（不透明度0.32）で表示します。黒いマンホール面は人孔上面に付けるのではなく、DEM面（勾配込み）へ投影し、建物に隠れた面は建物の色に薄く透けて、建物の奥にあると分かるように表示します。人孔上面自体には色を付けず、筒上部は薄い灰色のままです。建物は地下視点（地面の下から見上げる視点）でも表示し、底面はDEM面ちょうどに半透明のフットプリントと輪郭線で示し、屋根輪郭・縦辺の稜線も出すため、地表面の上に立っていることが分かります。建物・マンホールの影は表示しません。地表面メッシュ（DEM格子）はデフォルトで常に表示し、レイヤのチェックでオンオフできます。背景図は地下視点でも地表面メッシュの裏面に表示し、管渠・人孔はその手前に描きます。淡色地図は最適化ベクトルタイルから描き、道路等の位置は地理座標どおりで、地名だけ裏面から読める向きにしています。標準地図・OpenStreetMap・全国最新写真はそのまま貼ります（地下では地名が裏面表示になります）。処理場はポイントデータのため、標準的な建物と同じサイズの箱（平面10m×8m、高さ6m）を地点に置き、ほかの建物と区別できる少し濃い色で表示します。箱の下端は輪郭点ごとのDEM面に沿わせ、屋根は輪郭内最高DEM面から6m上です（高さ自体に地形誇張は掛けません）。名称は箱の屋根位置に追随して地上・地下のどちらでも表示し、名称をクリックすると処理場の属性が出ます。通常の建物には属性表示はありません。</p>
+      <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図（標準）・標準地図・全国最新写真・最適化ベクトルタイル建物）とOpenStreetMap（© OpenStreetMap contributors、ODbL）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m／その他一部4m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。建物は輪郭内の最高DEM標高の上に建て（屋根＝最高DEM×地形誇張＋高さ。高さ自体には地形誇張を掛けないため、誇張を変えても建物自体の高さは一定です。壁の下端は輪郭の辺を細分した点ごとのDEM面に沿わせます）、斜面でも地形に埋まらず、どの縮尺・誇張でも下部がDEM面に接してDEMとずれません。背景地図は少し濃く、建物は色自体を薄くし、透視モード時と地下視点では最初の透過設定（不透明度0.32）で表示します。黒いマンホール面は人孔上面に付けるのではなく、DEM面（勾配込み）へ投影し、建物に隠れた面は建物の色に薄く透けて、建物の奥にあると分かるように表示します。人孔上面自体には色を付けず、筒上部は薄い灰色のままです。建物は地下視点（地面の下から見上げる視点）でも表示し、底面はDEM面ちょうどに半透明のフットプリントと輪郭線で示し、屋根輪郭・縦辺の稜線も出すため、地表面の上に立っていることが分かります。建物・マンホールの影は表示しません。地表面メッシュ（DEM格子）はデフォルトで常に表示し、レイヤのチェックでオンオフできます。背景図は地下視点でも地表面メッシュの裏面に表示し、管渠・人孔はその手前に描きます。淡色地図は最適化ベクトルタイルから描き、道路等の位置は地理座標どおりで、地名だけ裏面から読める向きにしています。標準地図・OpenStreetMap・全国最新写真はそのまま貼ります（地下では地名が裏面表示になります）。処理場はポイントデータです。建物データと被る場合は、その建物自体をほかの建物と区別できる少し濃い色で着色し、自動発生の箱は出しません。被る建物がない場合だけ、標準的な建物と同じサイズの箱（平面10m×8m、高さ6m）を地点に置きます。着色した建物・箱とも下端は輪郭点ごとのDEM面に沿わせ、屋根は輪郭内最高DEM面から建物高さ（箱は6m）上です（高さ自体に地形誇張は掛けません）。名称は処理場地物の屋根位置に追随して地上・地下のどちらでも表示し、名称または処理場地物（着色した建物／箱）をクリックすると処理場の属性が出ます（属性末尾に人孔と同じ「Google Mapを開く」リンク付き）。通常の建物には属性表示はありません。</p>
       <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒で、描画は人孔側面との接点で止め、人孔中心まで伸ばしません（管底高・勾配の数値は元のままです）。普通管渠には管底高の高い側から低い側への自然流下方向を、管と同じ色の矢印で中心点の横に示します（圧送管には付けず、画面上で管が短く見えるときは矢印を隠します）。人孔は上端をDEM面に合わせ（地盤高がDEMより高ければ筒を削り、低ければ伸ばします）、下端は人孔底高のままの型式別角柱として地下に配置しています。DEMへ投影した黒いマンホール面は透視モードでなくとも上から見えます。管底高・管頂・人孔底の表示位置は本来のままです。地下の深さ誇張は地盤高を基準に土被り・人孔深を伸ばすもので、地形誇張を上げたときは深さにも同じ倍率を連動させて地形の起伏と縮尺を合わせます（地形誇張1倍未満では深さは縮めません）。地下埋設物は深いものほど暗い色にしています。管渠は土被りが深いほど明るい橙赤から暗い濃赤へ（圧送管は橙を保って暗く）、人孔筒は灰色で、地表面近くは薄い灰色、地下深くほど濃い灰色になります（種類による色分けはしません。人孔機能はクリック属性で確認できます）。人孔上面には色を付けず、黒いマンホール面はDEMへ投影します。管の太さは表示直径の下限を150mmとし、呼び径150mm未満の管も表示直径150mmで描きます（65mm管も表示直径0.150m、150mm管は0.150m、250mm管は実寸の0.250m）。クリック属性の呼び径・管底高・勾配は実値のままです。属性に管厚があれば外径＝呼び径＋管厚×2を基準にし、その外径が150mm未満なら表示直径150mmにしますが、このデータには管厚属性がないため呼び径を外径として扱っています（管頂高＝管底高＋呼び径の関係もこの扱いです）。人孔も実寸で（ただし表示径の下限は50cm。内径50cm未満は直径50cmで描きます。クリック属性の内径は実値です）、属性の内径短辺・内径長辺（cm）を直径（一辺・長径）として、型式に応じた形状（円形・角形・小判形など）で描いています。小型人孔（小口径人孔、表示対象783基）は内径15〜42cm（大半は30・35cm）と小さく、それ以外は小判形60×90cm、１号90cm、２号120cm、３号150cm、４号180cm、特殊人孔（角形）200〜350cmです。投影面も筒と同じ径です。sys_sizeは2D図式の記号サイズ（1000／1250）で実寸ではないため使っていません。内径欠測時（不明・特殊の一部）は型式の代表値（小型30cm→表示50cm、小判形60×90cm、特殊150cm、その他90cm）で代用しています。地表の基準は地点ごとにDEM1A標高を実測して地形に合わせています。人孔地盤高との串刺し検証（有効2,914基）でDEM1A−地盤高は中央値−0.17m（p5〜p95で−0.30〜−0.06m）のため、+0.17m補正して路面（地盤高）に合わせています。DEM1Aが取れない地点はDEM5A（+0.21m補正）で代用します。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
       <p><a href="../">2Dマップ（図式再現版）</a>／<a href="https://city.himeji.gkan.jp/gkan/dataset/aioiruralsewerage" target="_blank" rel="noopener">元データ（カタログ）</a></p>
     </section>
@@ -956,6 +956,11 @@ function addCylinder(pos, nor, col, p1, p2, r, sides, color, caps, color2, dep, 
 
 let threeScene = null, capScene = null, surfaceScene = null, baseScene = null, pipeMesh = null, pipeLineMesh = null, pipeArrowMesh = null, manholeMesh = null, capMesh = null, capGhostMesh = null;
 let plants = [], plantBoxMesh = null, plantDepthMesh = null, plantEdgeMesh = null;
+let plantBuildingMesh = null, plantBuildingDepthMesh = null;
+let plantBuildingNormalMesh = null, plantBuildingNormalDepthMesh = null;
+let plantBuildingNormalEdgeMesh = null;
+let plantBoxTriMap = [], plantBuildingTriMap = [];
+let osmBuildingFeats = []; // OSM実高さ建物（処理場との重なり判定にも使う）
 let selectedSearchFacility = null; // 検索で選んだ施設 {kind, index}
 let searchBlinkMeshes = []; // 黄色く点滅させる対象施設自体の重ね描き
 let searchBlinkGhostMesh = null; // 建物に隠れたマンホール面の黄色い重ね描き
@@ -1141,15 +1146,29 @@ const markBuildingStencil = mat => {
   mat.stencilZPass = THREE.ReplaceStencilOp;
   return mat;
 };
-/* 処理場はポイントデータ（伊藤さん指示 2026-12-24）。標準的な建物と
-   同じサイズの箱（平面10m×8m、高さ6m＝普通建物の推定高さ）を地点に
-   置き、名称を箱の屋根位置に追随させる。名称クリックで属性を表示する
-   （通常の建物には属性表示なし。処理場だけ属性あり）。
-   箱の色はほかの建物（通常 #f1f4f6、OSM #d9eaf7）と区別できる
-   少し濃い色 #b96a4b にする。接地は通常建物と同じ方式で、壁下端は
-   輪郭点（四隅と辺の中点）ごとのDEM面-0.08m、屋根は輪郭内最高DEM面
-   ＋6m。高さ自体に地形誇張は掛けないため、誇張を変えても箱の高さは
-   一定で、下部はDEM面に接したままになる。 */
+/* 処理場はポイントデータ（伊藤さん指示 2026-12-24）。
+   建物データと被っていれば、その建物自体を処理場の色で着色表示し、
+   自動発生の箱は出さない。被る建物がない場合だけ、標準的な建物と
+   同じサイズの箱（平面10m×8m、高さ6m＝普通建物の推定高さ）を
+   地点に置く。名称は着色した建物／箱の屋根位置に追随させ、名称
+   クリックで属性を表示する（通常の建物には属性表示なし。処理場
+   だけ属性あり）。
+   重なり判定は、表示範囲の建物スナップショット任せにしない。
+   地理院最適化ベクトルタイル BldA を処理場地点のタイル（z16）で
+   直接参照し、地点が建物輪郭内にあるか、輪郭から2m以内にある
+   建物を被る建物とする（2mはデータ間の位置ずれの許容。これより
+   離れていれば箱を出す）。OSM実高さ建物が被る場合も同じ扱いで、
+   同じ建物なら実高さのOSM輪郭を優先する。表示範囲の建物
+   スナップショットで初めて見つかった場合も、自動の箱を消して
+   その建物を着色する。
+   着色した建物は通常建物プリズムから除き、処理場側で同じ輪郭・
+   高さのプリズムを処理場の色で描く。処理場チェックOFFのときは
+   同じ建物を通常建物の色で描くため、建物自体は消えない。
+   箱・着色建物の色はほかの建物（通常 #f1f4f6、OSM #d9eaf7）と
+   区別できる少し濃い色 #b96a4b にする。接地は通常建物と同じ
+   方式で、壁下端は輪郭点ごとのDEM面-0.08m、屋根は輪郭内最高
+   DEM面＋建物高さ（箱は6m）。高さ自体に地形誇張は掛けないため、
+   誇張を変えても高さは一定で、下部はDEM面に接したままになる。 */
 const PLANT_BOX_WIDTH = 10, PLANT_BOX_DEPTH = 8, PLANT_BOX_HEIGHT = 6;
 const PLANT_BOX_OUTLINE = [
   [-PLANT_BOX_WIDTH / 2, -PLANT_BOX_DEPTH / 2], [0, -PLANT_BOX_DEPTH / 2],
@@ -1157,6 +1176,262 @@ const PLANT_BOX_OUTLINE = [
   [PLANT_BOX_WIDTH / 2, PLANT_BOX_DEPTH / 2], [0, PLANT_BOX_DEPTH / 2],
   [-PLANT_BOX_WIDTH / 2, PLANT_BOX_DEPTH / 2], [-PLANT_BOX_WIDTH / 2, 0]
 ];
+const PLANT_BUILDING_TOLERANCE = 2; // m。輪郭からこの距離以内なら被るとみなす
+function ringLocalPoints(ring) {
+  const pts = (ring || []).slice();
+  if (pts.length > 1 && pts[0][0] === pts[pts.length - 1][0] &&
+      pts[0][1] === pts[pts.length - 1][1]) pts.pop();
+  return pts.map(p => localXY(p[0], p[1]));
+}
+function polygonAreaLocal(pts) {
+  let a = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], q = pts[(i + 1) % pts.length];
+    a += p[0] * q[1] - q[0] * p[1];
+  }
+  return Math.abs(a) / 2;
+}
+function pointInRingLocal(x, y, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i][0], yi = pts[i][1];
+    const xj = pts[j][0], yj = pts[j][1];
+    if ((yi > y) !== (yj > y) &&
+        x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function pointSegmentDistanceLocal(x, y, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const len2 = dx * dx + dy * dy;
+  const t = len2 ? Math.max(0, Math.min(1,
+    ((x - a[0]) * dx + (y - a[1]) * dy) / len2)) : 0;
+  return Math.hypot(x - (a[0] + dx * t), y - (a[1] + dy * t));
+}
+function pointRingDistanceLocal(x, y, pts) {
+  let best = Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    best = Math.min(best, pointSegmentDistanceLocal(
+      x, y, pts[i], pts[(i + 1) % pts.length]));
+  }
+  return best;
+}
+function buildingCandidate(plant, ring, height, isOsm, source, holes) {
+  if (!ring || ring.length < 3 || !height || plant.x == null) return null;
+  const local = ringLocalPoints(ring);
+  if (local.length < 3) return null;
+  const holeLocals = (holes || []).map(ringLocalPoints)
+    .filter(pts => pts.length >= 3);
+  // 穴（中庭）の中は建物の実体ではないため、被るとはみなさない。
+  // ただし穴の縁から2m以内なら位置ずれの許容として被るとみなす。
+  const inside = pointInRingLocal(plant.x, plant.y, local) &&
+    !holeLocals.some(pts => pointInRingLocal(plant.x, plant.y, pts));
+  const distance = inside ? 0 : Math.min(
+    pointRingDistanceLocal(plant.x, plant.y, local),
+    ...holeLocals.map(pts =>
+      pointRingDistanceLocal(plant.x, plant.y, pts)));
+  if (distance > PLANT_BUILDING_TOLERANCE) return null;
+  let crossSum = 0, cx = 0, cy = 0;
+  for (let i = 0; i < local.length; i++) {
+    const a = local[i], b = local[(i + 1) % local.length];
+    const cross = a[0] * b[1] - b[0] * a[1];
+    crossSum += cross;
+    cx += (a[0] + b[0]) * cross;
+    cy += (a[1] + b[1]) * cross;
+  }
+  const centroidXY = Math.abs(crossSum) > 1e-9
+    ? [cx / (3 * crossSum), cy / (3 * crossSum)]
+    : local.reduce((a, p) =>
+      [a[0] + p[0] / local.length, a[1] + p[1] / local.length], [0, 0]);
+  const centroid = localToLngLat(centroidXY[0], centroidXY[1]);
+  return {
+    ring: ring.slice(), height, isOsm: !!isOsm, source, distance,
+    area: polygonAreaLocal(local), centroid, centroidXY,
+    key: source + ':' + centroid[0].toFixed(6) + ',' +
+      centroid[1].toFixed(6) + ':' + ring.length + ':' + height
+  };
+}
+function setPlantOverlapBuilding(plant, candidate, prepare = true) {
+  if (!candidate) return false;
+  const cur = plant.overlapBuilding;
+  if (cur) {
+    const samePlace = Math.hypot(
+      candidate.centroidXY[0] - cur.centroidXY[0],
+      candidate.centroidXY[1] - cur.centroidXY[1]) < 10;
+    const preferOsm = candidate.isOsm && !cur.isOsm && samePlace &&
+      candidate.distance <= cur.distance + 0.1;
+    const clearlyCloser = candidate.distance < cur.distance - 0.5;
+    if (!preferOsm && !clearlyCloser) return false;
+  }
+  plant.overlapBuilding = candidate;
+  plant.buildingRing = candidate.ring; // 地物クリック判定でも使う
+  plant.buildingHeight = candidate.height;
+  plant.buildingRingPts = null;
+  plant.buildingDemMax = null;
+  plant.buildingDemCenter = null;
+  plant.buildingDemKey = null;
+  const dem = plant.demMax != null ? plant.demMax
+    : (plant.labelDem != null ? plant.labelDem : (under.targetDem || 0));
+  plant.labelZ = groundZ(dem) + candidate.height;
+  if (prepare) {
+    buildPlantBoxes(); // 自動の箱をまず消す（建物DEM実測後に着色建物を出す）
+    void preparePlantBuildingDem(plant);
+  }
+  return true;
+}
+async function samplePlantBuildingDem(plant) {
+  const candidate = plant.overlapBuilding;
+  if (!candidate) return;
+  const ring = candidate.ring.slice();
+  if (ring.length > 1 && ring[0][0] === ring[ring.length - 1][0] &&
+      ring[0][1] === ring[ring.length - 1][1]) ring.pop();
+  const local = ring.map(p => localXY(p[0], p[1]));
+  let perimeter = 0;
+  for (let i = 0; i < local.length; i++) {
+    const a = local[i], b = local[(i + 1) % local.length];
+    perimeter += Math.hypot(b[0] - a[0], b[1] - a[1]);
+  }
+  const spacing = Math.max(1.5, perimeter / 80);
+  const ringPts = [];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length];
+    const la = local[i], lb = local[(i + 1) % local.length];
+    const len = Math.hypot(lb[0] - la[0], lb[1] - la[1]);
+    const n = Math.max(1, Math.ceil(len / spacing));
+    for (let k = 0; k < n; k++) {
+      const t = k / n;
+      ringPts.push({
+        lonlat: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t],
+        xy: [la[0] + (lb[0] - la[0]) * t, la[1] + (lb[1] - la[1]) * t],
+        orig: k === 0
+      });
+    }
+  }
+  const [vals, cVal] = await Promise.all([
+    Promise.all(ringPts.map(r => sampleDem(r.lonlat[0], r.lonlat[1], 0))),
+    sampleDem(candidate.centroid[0], candidate.centroid[1], 0)
+  ]);
+  if (plant.overlapBuilding !== candidate) return; // 候補が差し替わっていたら捨てる
+  const known = vals.filter(v => v != null);
+  if (cVal != null) known.push(cVal);
+  const fallback = known.length
+    ? known.reduce((a, b) => a + b, 0) / known.length
+    : (plant.demMax != null ? plant.demMax
+      : (plant.labelDem != null ? plant.labelDem : (under.targetDem || 0)));
+  plant.buildingRingPts = ringPts.map((r, i) => ({
+    xy: r.xy, orig: r.orig, dem: vals[i] != null ? vals[i] : fallback
+  }));
+  plant.buildingDemCenter = cVal != null ? cVal : fallback;
+  plant.buildingDemMax = Math.max(
+    ...plant.buildingRingPts.map(r => r.dem), plant.buildingDemCenter);
+  plant.buildingDemKey = candidate.key;
+  plant.labelZ = groundZ(plant.buildingDemMax) + candidate.height;
+}
+async function preparePlantBuildingDem(plant) {
+  const candidate = plant.overlapBuilding;
+  if (!candidate || plant.buildingDemKey === candidate.key) return;
+  const token = ++plant.buildingDemToken;
+  await samplePlantBuildingDem(plant);
+  if (token !== plant.buildingDemToken) return;
+  buildPlantBoxes();
+  applyOrbitVisuals();
+}
+const plantBuildingTileCache = new Map();
+function fetchPlantBuildingTile(z, tx, ty) {
+  const key = z + '/' + tx + '/' + ty;
+  if (!plantBuildingTileCache.has(key)) {
+    plantBuildingTileCache.set(key, fetch(
+      'https://cyberjapandata.gsi.go.jp/xyz/optimal_bvmap-v1/' + key + '.pbf')
+      .then(async r => {
+        if (r.status === 404) return null; // 建物データなし
+        if (!r.ok) throw new Error('building tile ' + r.status);
+        return decodeMvt(await r.arrayBuffer());
+      })
+      .catch(e => {
+        plantBuildingTileCache.delete(key); // 失敗は固定しない
+        throw e;
+      }));
+  }
+  return plantBuildingTileCache.get(key);
+}
+async function checkPlantGsiBuilding(plant) {
+  const z = 16, n = Math.pow(2, z);
+  const fx = (plant.lon + 180) / 360 * n;
+  const latRad = plant.lat * Math.PI / 180;
+  const fy = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) /
+    Math.PI) / 2 * n;
+  const tx = Math.floor(fx), ty = Math.floor(fy);
+  const tileSizeM = 40075016.686 * Math.cos(latRad) / n;
+  const xOffsets = [0], yOffsets = [0];
+  if ((fx - tx) * tileSizeM < 10) xOffsets.push(-1);
+  if ((tx + 1 - fx) * tileSizeM < 10) xOffsets.push(1);
+  if ((fy - ty) * tileSizeM < 10) yOffsets.push(-1);
+  if ((ty + 1 - fy) * tileSizeM < 10) yOffsets.push(1);
+  try {
+    const tiles = [];
+    for (const dy of yOffsets) for (const dx of xOffsets) {
+      tiles.push({ tx: tx + dx, ty: ty + dy,
+        layers: await fetchPlantBuildingTile(z, tx + dx, ty + dy) });
+    }
+    let best = null;
+    for (const tile of tiles) {
+      const layer = tile.layers && tile.layers.BldA;
+      if (!layer) continue;
+      for (const feat of layer.features) {
+        if (feat.type !== 3 || !feat.paths.length) continue;
+        const height = ({ '3102': 12, '3112': 4, '3111': 3 })[
+          String(feat.props.vt_code)] || 6;
+        // 外環／穴は巻き方向の符号に頼らず、輪郭の入れ子深さで決める
+        // （偶数深さ＝外環、奇数深さ＝穴）。穴を建物として着色しない。
+        const pathInfos = feat.paths
+          .filter(path => path.length >= 3)
+          .map(path => ({
+            path,
+            depth: feat.paths.filter(other => other !== path &&
+              other.length >= 3 &&
+              pointInRingLocal(path[0][0], path[0][1], other)).length,
+            ring: path.map(pt => {
+              const mx = (tile.tx + pt[0] / layer.extent) / n;
+              const my = (tile.ty + pt[1] / layer.extent) / n;
+              return [mx * 360 - 180,
+                Math.atan(Math.sinh(Math.PI * (1 - 2 * my))) * 180 / Math.PI];
+            })
+          }));
+        for (const info of pathInfos) {
+          if (info.depth % 2 !== 0) continue;
+          const holes = pathInfos
+            .filter(other => other.depth % 2 === 1 &&
+              pointInRingLocal(other.path[0][0], other.path[0][1], info.path))
+            .map(other => other.ring);
+          const candidate = buildingCandidate(
+            plant, info.ring, height, false, 'gsi', holes);
+          if (candidate && (!best || candidate.distance < best.distance ||
+              (candidate.distance === best.distance &&
+               candidate.area < best.area))) best = candidate;
+        }
+      }
+    }
+    if (best) setPlantOverlapBuilding(plant, best, false);
+    plant.buildingChecked = true;
+  } catch (e) {
+    // 判定できない間は自動の箱で表示し、スナップショットで
+    // 建物が見つかればそちらへ切り替える。
+    plant.buildingChecked = false;
+  }
+}
+function checkPlantOsmBuilding(plant, prepare = true) {
+  let best = null;
+  for (const feat of osmBuildingFeats) {
+    const ring = feat.geometry && feat.geometry.coordinates &&
+      feat.geometry.coordinates[0];
+    const candidate = buildingCandidate(
+      plant, ring, num(feat.properties && feat.properties._h), true, 'osm');
+    if (candidate && (!best || candidate.distance < best.distance ||
+        (candidate.distance === best.distance &&
+         candidate.area < best.area))) best = candidate;
+  }
+  return best ? setPlantOverlapBuilding(plant, best, prepare) : false;
+}
 async function samplePlantDem(plant) {
   const [x, y] = localXY(plant.lon, plant.lat);
   plant.x = x; plant.y = y;
@@ -1174,45 +1449,119 @@ async function samplePlantDem(plant) {
   plant.demCenter = vals[vals.length - 1] != null
     ? vals[vals.length - 1] : fallback;
   plant.demMax = Math.max(...plant.demPoints, plant.demCenter);
+  if (plant.overlapBuilding) {
+    await samplePlantBuildingDem(plant);
+  } else {
+    plant.labelZ = groundZ(plant.demMax) + PLANT_BOX_HEIGHT;
+  }
+}
+function disposePlantMesh(mesh, sharedGeometry) {
+  if (!mesh) return;
+  if (capScene) capScene.remove(mesh);
+  if (!sharedGeometry) mesh.geometry.dispose();
+  mesh.material.dispose();
 }
 function buildPlantBoxes() {
-  disposeSearchBlinkMeshes('plant'); // 箱の作り直しに合わせて後で作り直す
-  if (capScene && plantDepthMesh) {
-    capScene.remove(plantDepthMesh);
-    plantDepthMesh.material.dispose(); // ジオメトリは箱本体と共有
-  }
-  if (capScene && plantBoxMesh) {
-    capScene.remove(plantBoxMesh);
-    plantBoxMesh.geometry.dispose();
-    plantBoxMesh.material.dispose();
-  }
-  if (capScene && plantEdgeMesh) {
-    capScene.remove(plantEdgeMesh);
-    plantEdgeMesh.geometry.dispose();
-    plantEdgeMesh.material.dispose();
-  }
+  disposeSearchBlinkMeshes('plant'); // 作り直しに合わせて後で作り直す
+  disposePlantMesh(plantDepthMesh, true); // ジオメトリは箱本体と共有
+  disposePlantMesh(plantBoxMesh);
+  disposePlantMesh(plantBuildingDepthMesh, true);
+  disposePlantMesh(plantBuildingMesh);
+  disposePlantMesh(plantBuildingNormalDepthMesh, true);
+  disposePlantMesh(plantBuildingNormalMesh);
+  disposePlantMesh(plantEdgeMesh);
+  disposePlantMesh(plantBuildingNormalEdgeMesh);
   plantBoxMesh = plantDepthMesh = plantEdgeMesh = null;
-  // 名称の屋根高さは箱が作れない間（capScene未生成・DEM実測前）でも
-  // 現在の地形誇張に合わせておく。実測済みは最高DEM、未実測は仮DEM。
+  plantBuildingMesh = plantBuildingDepthMesh = null;
+  plantBuildingNormalMesh = plantBuildingNormalDepthMesh = null;
+  plantBuildingNormalEdgeMesh = null;
+  plantBoxTriMap = [];
+  plantBuildingTriMap = [];
+  // 名称の屋根高さは描画メッシュが作れない間（capScene未生成・
+  // DEM実測前）でも現在の地形誇張に合わせておく。
   for (const plant of plants) {
-    const dem = plant.demMax != null ? plant.demMax : plant.labelDem;
-    if (dem != null) plant.labelZ = groundZ(dem) + PLANT_BOX_HEIGHT;
+    if (plant.overlapBuilding) {
+      const dem = plant.buildingDemMax != null ? plant.buildingDemMax
+        : (plant.demMax != null ? plant.demMax : plant.labelDem);
+      if (dem != null) {
+        plant.labelZ = groundZ(dem) + plant.overlapBuilding.height;
+      }
+    } else {
+      const dem = plant.demMax != null ? plant.demMax : plant.labelDem;
+      if (dem != null) plant.labelZ = groundZ(dem) + PLANT_BOX_HEIGHT;
+    }
   }
   if (!capScene) return;
-  const ready = plants.filter(p => p.demPoints);
-  if (!ready.length) return;
-  const pos = [], nor = [], col = [], edgePos = [];
+  const boxArr = { pos: [], nor: [], col: [] };
+  const bldArr = { pos: [], nor: [], col: [] };
+  const normalArr = { pos: [], nor: [], col: [] };
+  const edgePos = [], normalEdgePos = [];
   const wallCol = new THREE.Color('#b96a4b');
   const roofCol = new THREE.Color('#c47b58');
   const baseCol = wallCol.clone().multiplyScalar(0.82);
-  const tri = (a, b, c, n, color) => {
+  const triInto = (arr, a, b, c, n, color) => {
     for (const pt of [a, b, c]) {
-      pos.push(pt[0], pt[1], pt[2]);
-      nor.push(n[0], n[1], n[2]);
-      col.push(color.r, color.g, color.b);
+      arr.pos.push(pt[0], pt[1], pt[2]);
+      arr.nor.push(n[0], n[1], n[2]);
+      arr.col.push(color.r, color.g, color.b);
     }
   };
-  for (const plant of ready) {
+  const seenPlantBuildings = new Map(); // 同じ建物を二重に描かない
+  plants.forEach((plant, index) => {
+    if (plant.overlapBuilding) {
+      const seenRange = seenPlantBuildings.get(plant.overlapBuilding.key);
+      if (seenRange) {
+        plantBuildingTriMap.push({ index, ...seenRange });
+        return;
+      }
+      // 被る建物がある場合は自動の箱を出さない。建物輪郭のDEM実測が
+      // 済むまでは名称だけを出し、実測後に着色した建物を出す。
+      if (!plant.buildingRingPts || plant.buildingDemMax == null) return;
+      const candidate = plant.overlapBuilding;
+      const topZ = groundZ(plant.buildingDemMax) + candidate.height;
+      plant.labelZ = topZ;
+      const cen = candidate.centroidXY;
+      const cenBotZ = groundZ(plant.buildingDemCenter != null
+        ? plant.buildingDemCenter : plant.buildingDemMax) - 0.08;
+      const normalCol = new THREE.Color(
+        candidate.isOsm ? '#d9eaf7' : '#f1f4f6');
+      const normalBaseCol = normalCol.clone().multiplyScalar(0.88);
+      const start = bldArr.pos.length / 9;
+      const pts = plant.buildingRingPts;
+      for (let i = 0; i < pts.length; i++) {
+        const p1 = pts[i], p2 = pts[(i + 1) % pts.length];
+        const dx = p2.xy[0] - p1.xy[0], dy = p2.xy[1] - p1.xy[1];
+        const len = Math.hypot(dx, dy) || 1;
+        let nx = dy / len, ny = -dx / len;
+        const mx = (p1.xy[0] + p2.xy[0]) / 2 - cen[0];
+        const my = (p1.xy[1] + p2.xy[1]) / 2 - cen[1];
+        if (nx * mx + ny * my < 0) { nx = -nx; ny = -ny; }
+        const n = [nx, ny, 0];
+        const b1 = [p1.xy[0], p1.xy[1], groundZ(p1.dem) - 0.08];
+        const b2 = [p2.xy[0], p2.xy[1], groundZ(p2.dem) - 0.08];
+        const t1 = [p1.xy[0], p1.xy[1], topZ];
+        const t2 = [p2.xy[0], p2.xy[1], topZ];
+        triInto(bldArr, b1, b2, t2, n, wallCol);
+        triInto(bldArr, b1, t2, t1, n, wallCol);
+        triInto(bldArr, [cen[0], cen[1], topZ], t1, t2, [0, 0, 1], roofCol);
+        triInto(bldArr, [cen[0], cen[1], cenBotZ], b2, b1, [0, 0, -1], baseCol);
+        triInto(normalArr, b1, b2, t2, n, normalCol);
+        triInto(normalArr, b1, t2, t1, n, normalCol);
+        triInto(normalArr, [cen[0], cen[1], topZ], t1, t2, [0, 0, 1], normalCol);
+        triInto(normalArr, [cen[0], cen[1], cenBotZ], b2, b1, [0, 0, -1], normalBaseCol);
+        edgePos.push(t1[0], t1[1], t1[2], t2[0], t2[1], t2[2]);
+        normalEdgePos.push(t1[0], t1[1], t1[2], t2[0], t2[1], t2[2]);
+        if (p1.orig) {
+          edgePos.push(b1[0], b1[1], b1[2], t1[0], t1[1], t1[2]);
+          normalEdgePos.push(b1[0], b1[1], b1[2], t1[0], t1[1], t1[2]);
+        }
+      }
+      const range = { start, end: bldArr.pos.length / 9 };
+      seenPlantBuildings.set(candidate.key, range);
+      plantBuildingTriMap.push({ index, ...range });
+      return;
+    }
+    if (!plant.demPoints) return;
     const topZ = groundZ(plant.demMax) + PLANT_BOX_HEIGHT;
     plant.labelZ = topZ;
     const cenBotZ = groundZ(plant.demCenter) - 0.08;
@@ -1220,6 +1569,7 @@ function buildPlantBoxes() {
       x: plant.x + dx, y: plant.y + dy,
       botZ: groundZ(plant.demPoints[i]) - 0.08
     }));
+    const start = boxArr.pos.length / 9;
     for (let i = 0; i < pts.length; i++) {
       const p1 = pts[i], p2 = pts[(i + 1) % pts.length];
       const dx = p2.x - p1.x, dy = p2.y - p1.y;
@@ -1227,64 +1577,123 @@ function buildPlantBoxes() {
       const n = [dy / len, -dx / len, 0]; // 反時計回り外形の外向き法線
       const b1 = [p1.x, p1.y, p1.botZ], b2 = [p2.x, p2.y, p2.botZ];
       const t1 = [p1.x, p1.y, topZ], t2 = [p2.x, p2.y, topZ];
-      tri(b1, b2, t2, n, wallCol); tri(b1, t2, t1, n, wallCol);
-      tri([plant.x, plant.y, topZ], t1, t2, [0, 0, 1], roofCol);
-      tri([plant.x, plant.y, cenBotZ], b2, b1, [0, 0, -1], baseCol);
+      triInto(boxArr, b1, b2, t2, n, wallCol);
+      triInto(boxArr, b1, t2, t1, n, wallCol);
+      triInto(boxArr, [plant.x, plant.y, topZ], t1, t2, [0, 0, 1], roofCol);
+      triInto(boxArr, [plant.x, plant.y, cenBotZ], b2, b1, [0, 0, -1], baseCol);
       edgePos.push(t1[0], t1[1], t1[2], t2[0], t2[1], t2[2]);
       if (i % 2 === 0) { // 四隅の縦辺だけ
         edgePos.push(b1[0], b1[1], b1[2], t1[0], t1[1], t1[2]);
       }
     }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  plantBoxMesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({
-    vertexColors: true, transparent: true, opacity: 0.78,
-    side: THREE.DoubleSide, depthWrite: false,
-    depthTest: true, depthFunc: THREE.LessEqualDepth,
-    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
-  }));
-  plantBoxMesh.frustumCulled = false;
-  plantBoxMesh.renderOrder = 5.1; // 通常建物の色（5）の直後
-  capScene.add(plantBoxMesh);
-  /* 深度プリパス: 建物の深度プリパス（renderOrder 4）より前に箱の
-     最前面深度を確定させる。手前にあるものを手前に描くためで、
-     箱が建物より手前なら建物の色・ステンシル記録が箱の画素で落ち、
-     箱が建物の奥なら建物の深度に負けて箱の色が出ない。半透明でも
-     三角形の格納順で前後が逆転しない。ステンシルは記録しない
-     （建物に隠れたマンホール面の重ね描きを箱の上に漏らさない）。 */
-  plantDepthMesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({
-    colorWrite: false, transparent: false, side: THREE.DoubleSide,
-    depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth
-  }));
-  plantDepthMesh.frustumCulled = false;
-  plantDepthMesh.renderOrder = 3.9;
-  capScene.add(plantDepthMesh);
-  const eg = new THREE.BufferGeometry();
-  eg.setAttribute('position', new THREE.Float32BufferAttribute(edgePos, 3));
-  plantEdgeMesh = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({
-    color: 0x7a3f2a, transparent: true, opacity: 0.55,
-    depthTest: true, depthWrite: false
-  }));
-  plantEdgeMesh.frustumCulled = false;
-  plantEdgeMesh.renderOrder = 6.1; // 建物・箱の色の後。深度テストで前後を守る
-  capScene.add(plantEdgeMesh);
+    plantBoxTriMap.push({ index, start, end: boxArr.pos.length / 9 });
+  });
+  const makeColorMesh = (arr, opacity, markStencil) => {
+    if (!arr.pos.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(arr.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(arr.nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(arr.col, 3));
+    const mat = new THREE.MeshLambertMaterial({
+      vertexColors: true, transparent: true, opacity,
+      side: THREE.DoubleSide, depthWrite: false,
+      depthTest: true, depthFunc: THREE.LessEqualDepth,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+    });
+    if (markStencil) markBuildingStencil(mat);
+    const mesh = new THREE.Mesh(g, mat);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 5.1; // 通常建物の色（5）の直後
+    capScene.add(mesh);
+    return mesh;
+  };
+  /* 深度プリパス: 建物の深度プリパス（renderOrder 4）より前に
+     処理場側の最前面深度を確定させる。手前にあるものを手前に
+     描くためで、半透明でも三角形の格納順で前後が逆転しない。
+     着色した建物は実在の建物なのでステンシルを記録し、建物に
+     隠れたマンホール面が薄く透ける。自動の箱はステンシルを
+     記録しない（重ね描きを箱の上に漏らさない）。 */
+  const makeDepthMesh = (colorMesh, markStencil) => {
+    if (!colorMesh) return null;
+    const mat = new THREE.MeshBasicMaterial({
+      colorWrite: false, transparent: false, side: THREE.DoubleSide,
+      depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth
+    });
+    if (markStencil) markBuildingStencil(mat);
+    const mesh = new THREE.Mesh(colorMesh.geometry, mat);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 3.9;
+    capScene.add(mesh);
+    return mesh;
+  };
+  plantBoxMesh = makeColorMesh(boxArr, 0.78, false);
+  plantDepthMesh = makeDepthMesh(plantBoxMesh, false);
+  plantBuildingMesh = makeColorMesh(bldArr, 0.78, true);
+  plantBuildingDepthMesh = makeDepthMesh(plantBuildingMesh, true);
+  plantBuildingNormalMesh = makeColorMesh(normalArr, 0.32, true);
+  plantBuildingNormalDepthMesh =
+    makeDepthMesh(plantBuildingNormalMesh, true);
+  const makeEdgeMesh = (positions, color, opacity, renderOrder) => {
+    if (!positions.length) return null;
+    const eg = new THREE.BufferGeometry();
+    eg.setAttribute('position',
+      new THREE.Float32BufferAttribute(positions, 3));
+    const mesh = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({
+      color, transparent: true, opacity,
+      depthTest: true, depthWrite: false
+    }));
+    mesh.frustumCulled = false;
+    mesh.renderOrder = renderOrder;
+    capScene.add(mesh);
+    return mesh;
+  };
+  plantEdgeMesh = makeEdgeMesh(edgePos, 0x7a3f2a, 0.55, 6.1);
+  plantBuildingNormalEdgeMesh =
+    makeEdgeMesh(normalEdgePos, 0x46525e, 0, 6);
   rebuildSearchBlinkMeshes('plant');
   updatePlantAppearance();
 }
 function updatePlantAppearance() {
   const plantOn = document.getElementById('ckPlant').checked;
-  if (plantBoxMesh) {
-    plantBoxMesh.visible = plantOn;
-    // 透視ONの地上と地下では少し濃い半透明、透視OFFの地上では不透明
-    const groundOpacity = view.xray ? 0.78 : 1;
-    plantBoxMesh.material.opacity =
-      groundOpacity + (0.78 - groundOpacity) * under.blend;
+  const buildingsOn = document.getElementById('ckBuildings').checked;
+  // 透視ONの地上と地下では少し濃い半透明、透視OFFの地上では不透明
+  const groundOpacity = view.xray ? 0.78 : 1;
+  const coloredOpacity =
+    groundOpacity + (0.78 - groundOpacity) * under.blend;
+  for (const mesh of [plantBoxMesh, plantBuildingMesh]) {
+    if (!mesh) continue;
+    mesh.visible = plantOn;
+    mesh.material.opacity = coloredOpacity;
   }
   if (plantDepthMesh) plantDepthMesh.visible = plantOn;
+  if (plantBuildingDepthMesh) plantBuildingDepthMesh.visible = plantOn;
   if (plantEdgeMesh) plantEdgeMesh.visible = plantOn;
+  /* 処理場チェックOFFでは、着色していた建物を通常建物の色・透過で
+     描く（建物チェックOFFなら消す）。処理場チェックONでは建物
+     チェックOFFでも着色した建物・箱は処理場として表示する。 */
+  const normalGroundOpacity = view.xray ? 0.32 : 1;
+  const normalOpacity =
+    normalGroundOpacity + (0.32 - normalGroundOpacity) * under.blend;
+  if (plantBuildingNormalMesh) {
+    plantBuildingNormalMesh.visible = !plantOn && buildingsOn;
+    const mat = plantBuildingNormalMesh.material;
+    mat.opacity = normalOpacity;
+    const transparent = normalOpacity < 0.999;
+    mat.depthWrite = !transparent;
+    if (mat.transparent !== transparent) {
+      mat.transparent = transparent;
+      mat.needsUpdate = true;
+    }
+  }
+  if (plantBuildingNormalDepthMesh) {
+    plantBuildingNormalDepthMesh.visible =
+      !plantOn && buildingsOn && normalOpacity < 0.999;
+  }
+  if (plantBuildingNormalEdgeMesh) {
+    plantBuildingNormalEdgeMesh.visible =
+      !plantOn && buildingsOn && under.blend > 0.01;
+    plantBuildingNormalEdgeMesh.material.opacity = 0.55 * under.blend;
+  }
   applySearchBlinkPhase();
   updatePlantLabels();
 }
@@ -1317,7 +1726,7 @@ function updatePlantLabels() {
 
 /* 検索で選んだ施設自体の黄色い点滅（伊藤さん指示 2026-12-24）。
    赤い円の目印ではなく、管渠の円筒・中心線、人孔の筒・DEM投影面、
-   処理場の箱そのものと同じ形状を黄色で重ね、0.5秒ごとに
+   処理場は着色した建物／箱そのものと同じ形状を黄色で重ね、0.5秒ごとに
    黄色／元の色を切り替える。次に検索（検索欄への入力）するまで
    続け、別の施設を選んだらそちらへ移る。深度テストは有効のまま
    なので、手前にあるものを手前に描く原則は崩さない（建物に隠れた
@@ -1501,30 +1910,42 @@ function rebuildSearchBlinkMeshes(scope) {
   } else if ((!scope || scope === 'plant') && kind === 'plant' && capScene) {
     const plant = plants[index];
     if (!plant || plant.x == null || plant.y == null) return;
-    const demMax = plant.demMax != null ? plant.demMax
-      : (plant.labelDem != null ? plant.labelDem : (under.targetDem || 0));
-    const topZ = groundZ(demMax) + PLANT_BOX_HEIGHT;
-    const cenBotZ = groundZ(plant.demCenter != null
-      ? plant.demCenter : demMax) - 0.08;
-    const pts = PLANT_BOX_OUTLINE.map(([dx, dy], i) => ({
-      x: plant.x + dx, y: plant.y + dy,
-      botZ: groundZ(plant.demPoints ? plant.demPoints[i] : demMax) - 0.08
-    }));
-    const pos = [];
-    const tri = (a, b, c) => pos.push(...a, ...b, ...c);
-    for (let i = 0; i < pts.length; i++) {
-      const p1 = pts[i], p2 = pts[(i + 1) % pts.length];
-      const b1 = [p1.x, p1.y, p1.botZ], b2 = [p2.x, p2.y, p2.botZ];
-      const t1 = [p1.x, p1.y, topZ], t2 = [p2.x, p2.y, topZ];
-      tri(b1, b2, t2); tri(b1, t2, t1);
-      tri([plant.x, plant.y, topZ], t1, t2);
-      tri([plant.x, plant.y, cenBotZ], b2, b1);
+    // 着色した建物／自動の箱そのものの三角形を抜き出して黄色くする。
+    const facility =
+      extractSearchBlinkTriangles(plantBuildingMesh, plantBuildingTriMap, index) ||
+      extractSearchBlinkTriangles(plantBoxMesh, plantBoxTriMap, index);
+    if (facility) {
+      facility.renderOrder = 5.2; // 処理場の色（5.1）の直後、稜線（6.1）より前
+      addSearchBlinkMesh(facility, capScene, 'plant', 'plant');
+    } else if (!plant.overlapBuilding) {
+      // 箱メッシュ未生成の間だけ、箱形状をその場で作って点滅させる。
+      // 被る建物がある場合は箱形状で点滅させず、着色建物の生成後に
+      // buildPlantBoxes から作り直す。
+      const demMax = plant.demMax != null ? plant.demMax
+        : (plant.labelDem != null ? plant.labelDem : (under.targetDem || 0));
+      const topZ = groundZ(demMax) + PLANT_BOX_HEIGHT;
+      const cenBotZ = groundZ(plant.demCenter != null
+        ? plant.demCenter : demMax) - 0.08;
+      const pts = PLANT_BOX_OUTLINE.map(([dx, dy], i) => ({
+        x: plant.x + dx, y: plant.y + dy,
+        botZ: groundZ(plant.demPoints ? plant.demPoints[i] : demMax) - 0.08
+      }));
+      const pos = [];
+      const tri = (a, b, c) => pos.push(...a, ...b, ...c);
+      for (let i = 0; i < pts.length; i++) {
+        const p1 = pts[i], p2 = pts[(i + 1) % pts.length];
+        const b1 = [p1.x, p1.y, p1.botZ], b2 = [p2.x, p2.y, p2.botZ];
+        const t1 = [p1.x, p1.y, topZ], t2 = [p2.x, p2.y, topZ];
+        tri(b1, b2, t2); tri(b1, t2, t1);
+        tri([plant.x, plant.y, topZ], t1, t2);
+        tri([plant.x, plant.y, cenBotZ], b2, b1);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      const box = new THREE.Mesh(g, searchBlinkMaterial());
+      box.renderOrder = 5.2;
+      addSearchBlinkMesh(box, capScene, 'plant', 'plant');
     }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    const box = new THREE.Mesh(g, searchBlinkMaterial());
-    box.renderOrder = 5.2; // 処理場の箱（5.1）の直後、稜線（6.1）より前
-    addSearchBlinkMesh(box, capScene, 'plant', 'plant');
   }
   applySearchBlinkPhase();
 }
@@ -1536,7 +1957,9 @@ function plantPopupHtml(plant) {
     ['設置場所', p['設置場所']],
     ['処理方式', p['処理方式']],
     ['計画人口', population == null || population === '' ? '' : population + '人']
-  ]);
+  ]) + '<br><a href="https://www.google.com/maps/search/?api=1&amp;query='
+    + encodeURIComponent(plant.lat + ',' + plant.lon)
+    + '" target="_blank" rel="noopener">Google Mapを開く</a>';
 }
 function showPlantPopup(plant, point) {
   showPickPopup(plantPopupHtml(plant), point);
@@ -2197,7 +2620,7 @@ const capLayer = {
     capScene = makeScene();
     ensureRenderer(mapArg, gl);
     buildSewerMeshes();
-    buildPlantBoxes(); // 処理場データが先に届いていた場合
+    buildPlantBoxes(); // 処理場データが先に届いていた場合（着色建物／箱）
   },
   render(gl, matrix) {
     // 建物画素のステンシル記録はこのレイヤ内だけで使う
@@ -2205,7 +2628,7 @@ const capLayer = {
     gl.clearStencil(0);
     gl.clear(gl.STENCIL_BUFFER_BIT);
     renderThree(this, capScene, gl, matrix);
-    updatePlantLabels(); // 名称を箱の屋根位置へ追随させる
+    updatePlantLabels(); // 名称を着色建物／箱の屋根位置へ追随させる
     gl.stencilMask(0xff);
     gl.clearStencil(0);
     gl.clear(gl.STENCIL_BUFFER_BIT);
@@ -2428,8 +2851,9 @@ async function loadManholes() {
 }
 let plantsLoadStarted = false;
 async function loadPlants() {
-  /* 処理場はポイントデータ。標準的な建物と同じサイズの箱＋名称で
-     表示し、名称クリックで属性を出す。
+  /* 処理場はポイントデータ。建物データと被ればその建物を着色し、
+     被らなければ標準的な建物と同じサイズの箱で表示する。名称・
+     地物クリックで属性を出す。
      【箱・名称が出なかった原因・2026-12-24調査】以前は冒頭で
      「if (!map.loaded()) await map.once('load')」と地図のloadを
      待っていたが、loadPlantsは管渠・人孔の取得完了後に呼ばれる。
@@ -2439,7 +2863,7 @@ async function loadPlants() {
      そのため待ちが永久に解けず、処理場GeoJSONの取得自体が
      始まらず、箱も名称も絵に出なかった（競合で管・人孔が地図
      loadより先に終わった場合だけ出る不安定な状態だった）。
-     名称ラベルは地図コンテナへ付けるだけ、箱はcapSceneが無ければ
+     名称ラベルは地図コンテナへ付けるだけ、地物はcapSceneが無ければ
      buildPlantBoxesが何もせず capLayer.onAdd 側で作り直すため、
      地図のloadを待つ必要はない。待ちを外して即取得する。 */
   if (plantsLoadStarted) return;
@@ -2454,13 +2878,18 @@ async function loadPlants() {
         lon: f.geometry.coordinates[0],
         lat: f.geometry.coordinates[1],
         props: f.properties || {},
-        label: null, labelZ: null
+        label: null, labelZ: null,
+        overlapBuilding: null, buildingRing: null, buildingHeight: null,
+        buildingChecked: false, buildingRingPts: null,
+        buildingDemMax: null, buildingDemCenter: null,
+        buildingDemKey: null, buildingDemToken: 0
       }));
     if (!plants.length) throw new Error('処理場ポイントがありません');
     /* 名称はDEM実測の完了を待たず先に出す。仮の屋根高さは最寄り
-       人孔のDEM（無ければ注視点DEM）＋箱高さで、DEM実測後に
-       buildPlantBoxesが正確な屋根位置へ直す。DEM取得が混んで
-       いても名称クリックで属性だけは出せるようにするため。 */
+       人孔のDEM（無ければ注視点DEM）＋箱高さで、建物との重なり
+       判定とDEM実測後に buildPlantBoxes が正確な屋根位置へ直す。
+       DEM取得が混んでいても名称クリックで属性だけは出せるように
+       するため。 */
     for (const plant of plants) {
       const [x, y] = localXY(plant.lon, plant.lat);
       plant.x = x; plant.y = y;
@@ -2487,13 +2916,20 @@ async function loadPlants() {
     setStatus('plant', null);
     refreshFacilitySearch(); // 検索欄に入力済みなら結果を更新する
     applyOrbitVisuals(); // 名称を仮位置へ配置し、再描画させる
-    // 箱の接地のため輪郭点・中心のDEMを実測してから箱を出す
-    await Promise.all(plants.map(samplePlantDem));
+    // 建物データとの重なりを判定してから、着色建物／箱の接地のため
+    // 輪郭点・中心のDEMを実測する。被る建物があれば自動の箱は出さない。
+    await Promise.all(plants.map(async plant => {
+      checkPlantOsmBuilding(plant, false); // OSMが先に届いていれば使う
+      await checkPlantGsiBuilding(plant);
+      await samplePlantDem(plant);
+    }));
     buildPlantBoxes();
+    // 通常建物プリズム側に同じ建物が残っていれば除くため作り直す
+    if (plants.some(plant => plant.overlapBuilding)) schedulePrebuild(true);
     applyOrbitVisuals();
   } catch (e) {
     plantsLoadStarted = false; // 再試行できる状態に戻す
-    setStatus('plant', '処理場データの取得に失敗しました。箱と名称は表示できていません。');
+    setStatus('plant', '処理場データの取得に失敗しました。地物と名称は表示できていません。');
   }
 }
 async function loadOsmBuildings() {
@@ -2563,6 +2999,9 @@ async function loadOsmBuildings() {
         });
       }
     }
+    osmBuildingFeats = feats;
+    // OSM建物が処理場と被れば、その建物を着色する（自動の箱は消す）
+    for (const plant of plants) checkPlantOsmBuilding(plant, true);
     for (let i = 0; i < 120 && !map.getSource('osmBuildings'); i++) {
       await new Promise(r => setTimeout(r, 500)); // 地図側のソース追加待ち
     }
@@ -2702,7 +3141,184 @@ function manholePopupHtml(mh) {
     + encodeURIComponent(mh.lat + ',' + mh.lon)
     + '" target="_blank" rel="noopener">Google Mapを開く</a>';
 }
+/* 処理場地物（着色した建物／自動発生の箱）のクリック判定
+   （伊藤さん指示 2026-12-24）。名称だけでなく、地物自体を
+   タップ／クリックしても属性を表示する。通常の建物は対象外で、
+   処理場ポイントに被る建物だけを処理場地物として拾う。
+   箱は輪郭（10m×8m）の上下端を画面へ投影した凸包で判定する。
+   着色建物は、地上側ではクリック位置の建物ポリゴンを取得し、
+   そのポリゴンが処理場ポイントを含む（または箱と被る範囲で
+   近い）場合に拾う。地下側では建物ポリゴンの画面位置が
+   オービット投影とずれるため、箱の凸包判定と、処理場に
+   記録された建物輪郭（あれば）の投影で判定する。 */
+function pickPlantFeature(point, touch) {
+  if (!document.getElementById('ckPlant').checked || !plants.length) return null;
+  const matrix = capLayer.projectionMatrix || sewerLayer.projectionMatrix;
+  const canvas = map.getCanvas();
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  if (!W || !H) return null;
+  const tolerance = touch ? 10 : 6;
+  const v4 = new THREE.Vector4();
+  const project = (x, y, z) => {
+    if (!matrix) return null;
+    v4.set(x, y, z, 1).applyMatrix4(matrix);
+    if (v4.w <= 0) return null;
+    const nx = v4.x / v4.w, ny = v4.y / v4.w, nz = v4.z / v4.w;
+    if (nz < -1.05 || nz > 1.05) return null;
+    return { x: (nx + 1) / 2 * W, y: (1 - ny) / 2 * H };
+  };
+  const cross = (o, a, b) =>
+    (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const convexHull = pts => {
+    const sorted = pts.slice().sort((a, b) => a.x - b.x || a.y - b.y);
+    if (sorted.length < 3) return sorted;
+    const lower = [], upper = [];
+    for (const p of sorted) {
+      while (lower.length >= 2 &&
+          cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) {
+        lower.pop();
+      }
+      lower.push(p);
+    }
+    for (let i = sorted.length - 1; i >= 0; i--) {
+      const p = sorted[i];
+      while (upper.length >= 2 &&
+          cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) {
+        upper.pop();
+      }
+      upper.push(p);
+    }
+    lower.pop(); upper.pop();
+    return lower.concat(upper);
+  };
+  const segDist = (a, b) => {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const len2 = dx * dx + dy * dy;
+    let t = len2 ? ((point.x - a.x) * dx + (point.y - a.y) * dy) / len2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(point.x - (a.x + dx * t), point.y - (a.y + dy * t));
+  };
+  const hullDistance = hull => {
+    if (!hull.length) return Infinity;
+    if (hull.length === 1) {
+      return Math.hypot(point.x - hull[0].x, point.y - hull[0].y);
+    }
+    let inside = hull.length >= 3, edgeDist = Infinity;
+    for (let i = 0; i < hull.length; i++) {
+      const a = hull[i], b = hull[(i + 1) % hull.length];
+      edgeDist = Math.min(edgeDist, segDist(a, b));
+      if (cross(a, b, point) < 0) inside = false;
+    }
+    return inside ? 0 : edgeDist;
+  };
+  // 処理場に記録された建物輪郭（着色建物）があればそれを使う。
+  // 輪郭は [経度,緯度] の配列、またはローカル座標の配列を想定する。
+  const plantRingLocal = plant => {
+    const ring = plant.buildingRing || plant.featureRing || plant.ring ||
+      plant.outline || plant.footprint;
+    if (!Array.isArray(ring) || ring.length < 3) return null;
+    const pts = [];
+    for (const pt of ring) {
+      if (Array.isArray(pt) && pt.length >= 2) {
+        // 経緯度らしい値ならローカル座標へ、そうでなければそのまま
+        if (Math.abs(pt[0]) > 90 && Math.abs(pt[1]) <= 90) {
+          pts.push(localXY(pt[0], pt[1]));
+        } else pts.push([pt[0], pt[1]]);
+      } else if (pt && pt.x != null && pt.y != null) pts.push([pt.x, pt.y]);
+      else if (pt && pt.lon != null && pt.lat != null) {
+        pts.push(localXY(pt.lon, pt.lat));
+      }
+    }
+    return pts.length >= 3 ? pts : null;
+  };
+  let best = null;
+  const consider = (plant, dist) => {
+    if (dist > tolerance) return;
+    if (!best || dist < best.distance) best = { plant, distance: dist };
+  };
+  for (const plant of plants) {
+    const [x, y] = plant.x != null && plant.y != null
+      ? [plant.x, plant.y] : localXY(plant.lon, plant.lat);
+    const dem = plant.demMax != null ? plant.demMax
+      : (plant.labelDem != null ? plant.labelDem : (under.targetDem || 0));
+    const topZ = plant.labelZ != null ? plant.labelZ
+      : groundZ(dem) + PLANT_BOX_HEIGHT;
+    const botZ = groundZ(plant.buildingDemCenter != null
+      ? plant.buildingDemCenter
+      : (plant.demCenter != null ? plant.demCenter : dem)) - 0.08;
+    const ring = plantRingLocal(plant);
+    const outline = ring || PLANT_BOX_OUTLINE.map(([dx, dy]) => [x + dx, y + dy]);
+    const screen = [];
+    for (const [px, py] of outline) {
+      const top = project(px, py, topZ), bot = project(px, py, botZ);
+      if (top) screen.push(top);
+      if (bot) screen.push(bot);
+    }
+    if (screen.length) consider(plant, hullDistance(convexHull(screen)));
+  }
+  if (best) return best.plant;
+  /* 着色建物: 地上側ではクリック位置の建物ポリゴンで判定する。
+     建物が処理場ポイントを含むか、箱（10m×8m）と被る範囲
+     （ポイントから約7m以内）にある場合だけ処理場地物とする。
+     通常の建物クリックで属性が出ない仕様は維持する。 */
+  if (under.blend < 0.5 &&
+      document.getElementById('ckBuildings').checked) {
+    const layers = ['osm-buildings', 'buildings'].filter(id => map.getLayer(id));
+    let feats = [];
+    try {
+      feats = layers.length
+        ? map.queryRenderedFeatures([point.x, point.y], { layers }) : [];
+    } catch (e) { feats = []; }
+    const pointInRing = (lon, lat, ring) => {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i], [xj, yj] = ring[j];
+        if ((yi > lat) !== (yj > lat) &&
+            lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+      }
+      return inside;
+    };
+    const ringDistanceM = (plant, ring) => {
+      const [px, py] = localXY(plant.lon, plant.lat);
+      if (pointInRing(plant.lon, plant.lat, ring)) return 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < ring.length; i++) {
+        const a = localXY(ring[i][0], ring[i][1]);
+        const b = localXY(ring[(i + 1) % ring.length][0],
+          ring[(i + 1) % ring.length][1]);
+        const dx = b[0] - a[0], dy = b[1] - a[1];
+        const len2 = dx * dx + dy * dy;
+        let t = len2 ? ((px - a[0]) * dx + (py - a[1]) * dy) / len2 : 0;
+        t = Math.max(0, Math.min(1, t));
+        bestDist = Math.min(bestDist,
+          Math.hypot(px - (a[0] + dx * t), py - (a[1] + dy * t)));
+      }
+      return bestDist;
+    };
+    let bestPlant = null, bestDist = Infinity;
+    for (const f of feats) {
+      if (!f.geometry) continue;
+      const polys = f.geometry.type === 'Polygon'
+        ? [f.geometry.coordinates]
+        : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
+      for (const poly of polys) {
+        if (!poly.length || !poly[0] || poly[0].length < 4) continue;
+        for (const plant of plants) {
+          const d = ringDistanceM(plant, poly[0]);
+          if (d < bestDist) { bestDist = d; bestPlant = plant; }
+        }
+      }
+    }
+    if (bestPlant && bestDist <= 7) return bestPlant;
+  }
+  return null;
+}
 function handlePick(point, lngLat, touch) {
+  const plant = pickPlantFeature(point, touch);
+  if (plant) {
+    showPlantPopup(plant, point);
+    return;
+  }
   const picked = pickSewer(point, touch);
   if (picked && picked.kind === 'pipe') {
     showPickPopup(pipePopupHtml(sewer.pipes[picked.index]), point);
@@ -2712,8 +3328,7 @@ function handlePick(point, lngLat, touch) {
     showPickPopup(manholePopupHtml(sewer.manholes[picked.index]), point);
     return;
   }
-  // 通常建物の属性表示は不要（伊藤さん指示）。管渠・人孔以外は閉じるだけ。
-  // 処理場は名称クリックで別途属性を表示する。
+  // 通常建物の属性表示は不要（伊藤さん指示）。管渠・人孔・処理場地物以外は閉じるだけ。
   hidePickPopup();
 }
 
@@ -2739,7 +3354,7 @@ function handlePick(point, lngLat, touch) {
    Ctrl+左ドラッグで見回し、矢印キー等。慣性あり）。
    管渠・人孔のクリック属性は地上・地下・透視ON/OFFのいずれでも有効
    （画面距離判定、混合後の投影行列を使う）。通常建物の属性表示は
-   しない。処理場は箱＋名称で表示し、名称クリックで属性を出す。
+   しない。処理場は処理場地物（着色した建物／箱）＋名称で表示し、名称・地物のどちらをクリックしても属性を出す。
    ボタンはカメラが地表面より下／上になる仰角へアニメーションで
    回すショートカットで、Escでも地上へ回る。切替では注視点・方位・
    距離を固定し、仰角の大きさを地上／地下で揃えて同じ場所を保つ。 */
@@ -3065,7 +3680,7 @@ function applyOrbitVisuals() {
   setUnderFog();
   const tint = document.getElementById('undergroundTint');
   if (tint) tint.style.opacity = view.xray ? String(1 - under.blend) : '0';
-  // 処理場の箱・名称は地上・地下のどちらでも表示する
+  // 処理場の着色建物／箱・名称は地上・地下のどちらでも表示する
   updatePlantAppearance();
   applySearchBlinkPhase();
   // Google Earthと同様、＋／−と方位記号は地上・地下のどちらでも使える。
@@ -3713,10 +4328,41 @@ async function buildUnderSurface() {
         if (pts.length > 1 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1]) pts.pop();
         const c = pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length], [0, 0]);
         const [lx, ly] = localXY(c[0], c[1]);
-        return { ...f, pts, centroid: c, dist: Math.hypot(lx - cx, ly - cy) };
+        const localRing = pts.map(p => localXY(p[0], p[1]));
+        return { ...f, pts, centroid: c, centroidXY: [lx, ly],
+          localRing, area: polygonAreaLocal(localRing),
+          dist: Math.hypot(lx - cx, ly - cy) };
       })
       .sort((a, b) => a.dist - b.dist)
-      .slice(0, 3500);
+      .slice(0, 3500)
+      /* 処理場と被る建物は通常建物プリズムから除く。同じ建物を
+         処理場側で着色して描くためで、処理場チェックOFFのときは
+         処理場側が通常建物の色で描く。直接判定（地理院タイル・
+         OSM）で見つからなくても、スナップショットの建物が処理場
+         ポイントを含む場合はその建物を着色対象にする。直接判定で
+         被らないと確定している場合は除かない（中庭の穴など）。 */
+      .filter(f => !plants.some(plant => {
+        if (plant.x == null || plant.y == null) return false;
+        const inside = pointInRingLocal(plant.x, plant.y, f.localRing);
+        if (plant.overlapBuilding) {
+          if (inside) return true;
+          const centroidDist = Math.hypot(
+            f.centroidXY[0] - plant.overlapBuilding.centroidXY[0],
+            f.centroidXY[1] - plant.overlapBuilding.centroidXY[1]);
+          const areaRatio = plant.overlapBuilding.area > 0
+            ? f.area / plant.overlapBuilding.area : 0;
+          return centroidDist < 8 && areaRatio > 0.4 && areaRatio < 2.5;
+        }
+        if (inside && (plant.buildingChecked !== true || f.isOsm)) {
+          const candidate = buildingCandidate(
+            plant, f.pts, f.height, f.isOsm, 'snapshot');
+          if (candidate) {
+            setPlantOverlapBuilding(plant, candidate, true);
+            return true;
+          }
+        }
+        return false;
+      }));
     const demStats = async f => {
       const key = 'edge1.5m:' + f.centroid[0].toFixed(6) + ',' + f.centroid[1].toFixed(6) + ',' + f.pts.length;
       const cached = under.buildingDemCache.get(key);
@@ -4573,7 +5219,7 @@ document.getElementById('ckTerrain').addEventListener('change', e => {
   view.terrainOn = e.target.checked;
   map.setTerrain(e.target.checked ? { source: 'dem', exaggeration: view.terrainEx } : null);
   buildSewerMeshes(); // 地表基準が変わるため地下配置を再計算
-  buildPlantBoxes(); // 処理場の箱もDEM面へ接地し直す
+  buildPlantBoxes(); // 処理場の着色建物／箱もDEM面へ接地し直す
   updateOrbitSurface();
   schedulePrebuild(true); // 地形の裏面メッシュも作り直す（旧メッシュは残る）
   applyOrbitVisuals();
@@ -4605,7 +5251,7 @@ document.getElementById('terrainEx').addEventListener('input', e => {
   document.getElementById('terrainExVal').textContent = e.target.value + '倍';
   if (view.terrainOn) map.setTerrain({ source: 'dem', exaggeration: view.terrainEx });
   queueRebuild();
-  buildPlantBoxes(); // 箱の高さは一定のまま、接地だけ誇張に追随させる
+  buildPlantBoxes(); // 建物・箱の高さは一定のまま、接地だけ誇張に追随させる
   updateOrbitSurface();
   schedulePrebuild(true); // 裏面の高さも誇張に合わせる（旧メッシュは残る）
   applyOrbitVisuals();
