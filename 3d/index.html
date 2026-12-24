@@ -179,7 +179,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
       <ul class="legend">
         <li><span class="sw" style="background:linear-gradient(90deg,#f67a40,#3e080e)"></span>管渠（普通管渠。土被り＝管頂深が深いほど暗い。太さは呼び径の実寸、中心線も表示）</li>
         <li><span class="sw" style="background:linear-gradient(90deg,#ff7f0e,#522904)"></span>管渠（圧送管。深いほど暗い橙。太さは呼び径の実寸、中心線も表示）</li>
-        <li><span class="sw cyl" style="background:linear-gradient(180deg,#d9d9d9,#3f3f3f)"></span>人孔（筒は灰色。地表面近くは薄い灰色、地下深くほど濃い灰色。大きさ・形状は型式とsys_sizeの実寸。上端＝DEM面（地盤高がDEMより高ければ筒を削り、低ければ伸ばす）、下端＝人孔底高）</li>
+        <li><span class="sw cyl" style="background:linear-gradient(180deg,#d9d9d9,#3f3f3f)"></span>人孔（筒は灰色。地表面近くは薄い灰色、地下深くほど濃い灰色。大きさは内径の実寸で、小型（小口径・桝）は内径15〜42cm、それ以外は小判形60×90cm・１号90cm・２号120cm・３号150cm・４号180cm。蓋も同じ径。上端＝DEM面（地盤高がDEMより高ければ筒を削り、低ければ伸ばす）、下端＝人孔底高）</li>
         <li><span class="sw cyl" style="background:#000"></span>人孔の蓋上面（黒。DEM面に一致し、透視OFFでも上から見える）</li>
         <li><span class="sw" style="background:repeating-linear-gradient(90deg,#6b5a3a 0 1px,transparent 1px 6px),repeating-linear-gradient(0deg,#6b5a3a 0 1px,transparent 1px 6px)"></span>地表面メッシュ（DEM格子。デフォルトで常に表示、レイヤでオンオフ可。背景図は地下からも裏面で読める向きに表示）</li>
         <li><span class="sw" style="background:#cfd6dd"></span>建物（高さは推定。下記参照。地下視点でも見える）</li>
@@ -190,8 +190,8 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
     <section class="about">
       <h2>出典・高さの扱い</h2>
       <p>下水データ：相生市農業集落排水図（姫路市・播磨圏域連携中枢都市圏オープンデータカタログ、PDL1.0）。管渠は呼び径・管頂深・上流／下流管底高、人孔は人孔深・地盤高の属性を使い、公開先GeoJSONを直接参照しています（複製・保存なし）。</p>
-      <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図・全国最新写真・最適化ベクトルタイル建物）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m／その他一部4m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。建物は輪郭内の最高DEM標高の上に建て（屋根＝最高DEM×地形誇張＋高さ、壁の下端は輪郭の辺を細分した点ごとのDEM面に沿わせる）、斜面でも地形に埋まらず、どの縮尺・誇張でも下部がDEM面に接します。マンホールの蓋上面もDEM面（勾配込み）に一致させています。建物は地下視点（地面の下から見上げる視点）でも表示します。建物・マンホールの影は表示しません。地表面メッシュ（DEM格子）はデフォルトで常に表示し、レイヤのチェックでオンオフできます。背景図（淡色地図・全国最新写真）は地下視点でも、地表面メッシュの裏面に貼って地名が読める向き（鏡文字にならないよう左右反転）で表示します。</p>
-      <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒、人孔は上端をDEM面に合わせ（地盤高がDEMより高ければ筒を削り、低ければ伸ばします）、下端は人孔底高のままの型式別角柱として地下に配置しています。蓋は透視モードでなくとも上から見えます。管底高・管頂・人孔底の表示位置は本来のままです。地下の深さ誇張は地盤高を基準に土被り・人孔深を伸ばすもので、地形誇張を上げたときは深さにも同じ倍率を連動させて地形の起伏と縮尺を合わせます（地形誇張1倍未満では深さは縮めません）。地下埋設物は深いものほど暗い色にしています。管渠は土被りが深いほど明るい橙赤から暗い濃赤へ（圧送管は橙を保って暗く）、人孔筒は灰色で、地表面近くは薄い灰色、地下深くほど濃い灰色になります（種類による色分けはしません。人孔機能はクリック属性で確認できます）。マンホールの蓋上面は黒です。管の太さは実寸で、表示直径＝呼び径です（65mm管は直径0.065m、150mm管は0.150m、250mm管は0.250m）。属性に管厚があれば外径＝呼び径＋管厚×2で描きますが、このデータには管厚属性がないため呼び径を外径として扱っています（管頂高＝管底高＋呼び径の関係もこの扱いです）。人孔も実寸で、sys_size（mm）を直径（一辺・長径）として、型式に応じた形状（円形・角形・小判形など）で描いています（sys_size欠測・異常値時は直径1.0m）。地表の基準は地点ごとにDEM1A標高を実測して地形に合わせています。人孔地盤高との串刺し検証（有効2,914基）でDEM1A−地盤高は中央値−0.17m（p5〜p95で−0.30〜−0.06m）のため、+0.17m補正して路面（地盤高）に合わせています。DEM1Aが取れない地点はDEM5A（+0.21m補正）で代用します。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
+      <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図・全国最新写真・最適化ベクトルタイル建物）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m／その他一部4m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。建物は輪郭内の最高DEM標高の上に建て（屋根＝最高DEM×地形誇張＋高さ、壁の下端は輪郭の辺を細分した点ごとのDEM面に沿わせる）、斜面でも地形に埋まらず、どの縮尺・誇張でも下部がDEM面に接します。マンホールの蓋上面もDEM面（勾配込み）に一致させています。建物は地下視点（地面の下から見上げる視点）でも表示します。建物・マンホールの影は表示しません。地表面メッシュ（DEM格子）はデフォルトで常に表示し、レイヤのチェックでオンオフできます。背景図（淡色地図・全国最新写真）は地下視点でも、地表面メッシュの裏面に地理座標どおり貼って表示し、管渠・人孔はその手前に描きます。</p>
+      <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒、人孔は上端をDEM面に合わせ（地盤高がDEMより高ければ筒を削り、低ければ伸ばします）、下端は人孔底高のままの型式別角柱として地下に配置しています。蓋は透視モードでなくとも上から見えます。管底高・管頂・人孔底の表示位置は本来のままです。地下の深さ誇張は地盤高を基準に土被り・人孔深を伸ばすもので、地形誇張を上げたときは深さにも同じ倍率を連動させて地形の起伏と縮尺を合わせます（地形誇張1倍未満では深さは縮めません）。地下埋設物は深いものほど暗い色にしています。管渠は土被りが深いほど明るい橙赤から暗い濃赤へ（圧送管は橙を保って暗く）、人孔筒は灰色で、地表面近くは薄い灰色、地下深くほど濃い灰色になります（種類による色分けはしません。人孔機能はクリック属性で確認できます）。マンホールの蓋上面は黒です。管の太さは実寸で、表示直径＝呼び径です（65mm管は直径0.065m、150mm管は0.150m、250mm管は0.250m）。属性に管厚があれば外径＝呼び径＋管厚×2で描きますが、このデータには管厚属性がないため呼び径を外径として扱っています（管頂高＝管底高＋呼び径の関係もこの扱いです）。人孔も実寸で、属性の内径短辺・内径長辺（cm）を直径（一辺・長径）として、型式に応じた形状（円形・角形・小判形など）で描いています。小型人孔（小口径人孔、表示対象783基）は内径15〜42cm（大半は30・35cm）と小さく、それ以外は小判形60×90cm、１号90cm、２号120cm、３号150cm、４号180cm、特殊人孔（角形）200〜350cmです。蓋も筒と同じ径です。sys_sizeは2D図式の記号サイズ（1000／1250）で実寸ではないため使っていません。内径欠測時（不明・特殊の一部）は型式の代表値（小型30cm、小判形60×90cm、特殊150cm、その他90cm）で代用しています。地表の基準は地点ごとにDEM1A標高を実測して地形に合わせています。人孔地盤高との串刺し検証（有効2,914基）でDEM1A−地盤高は中央値−0.17m（p5〜p95で−0.30〜−0.06m）のため、+0.17m補正して路面（地盤高）に合わせています。DEM1Aが取れない地点はDEM5A（+0.21m補正）で代用します。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
       <p><a href="../">2Dマップ（図式再現版）</a>／<a href="https://city.himeji.gkan.jp/gkan/dataset/aioiruralsewerage" target="_blank" rel="noopener">元データ（カタログ）</a></p>
     </section>
   </aside>
@@ -557,10 +557,30 @@ function manholeShape(type) {
   if (t.slice(0, 2) === '属性') return 'decagon';
   return 'circle'; // ０〜７号・Y号・小口・桝・特殊人孔（円形）・不明・その他
 }
-function manholeOutline(shape, r, angleDeg) {
-  // 実寸の外形（中心からの相対座標、単位m）。r=sys_size/2。
-  // 正方形は一辺=sys_size、楕円は長径=sys_size・短径=0.8×sys_size、
-  // 多角形は外接円直径=sys_size。回転は2D版と同じく -sys_angle。
+function manholeSize(p) {
+  // 実寸は属性「内径短辺」「内径長辺」（cm）。sys_sizeは2D図式の
+  // 記号サイズ（小口径・桝1000、その他1250）で実寸ではないため使わない。
+  // 実データ: 小口径人孔 内径15〜42cm（大半30・35cm）、桝15・20cm、
+  // 小判形60×90cm、１号90cm、２号120cm、３号150cm、４号180cm、
+  // 特殊人孔（角形）200〜350cm。小型（小口径・桝）は小さい径、
+  // それ以外は通常径で描き分ける。欠測時は型式の代表値で代用する。
+  const ok = v => { const n = num(v); return n != null && n >= 10 && n <= 500 ? n : null; };
+  let short = ok(p['内径短辺']), long = ok(p['内径長辺']);
+  if (short != null && long != null && long < short) [short, long] = [long, short];
+  if (short == null && long == null) {
+    const t = String(p['人孔型式'] || '');
+    if (t.includes('小口径') || t.includes('桝')) short = 30;
+    else if (t.includes('小判')) { short = 60; long = 90; }
+    else if (t.includes('特殊')) short = 150;
+    else short = 90; // １号相当
+  }
+  const major = long != null ? long : short;
+  return { radius: major / 200, aspect: short != null && long != null ? short / long : 1 };
+}
+function manholeOutline(shape, r, angleDeg, aspect) {
+  // 実寸の外形（中心からの相対座標、単位m）。r=内径長辺（無ければ短辺）/2。
+  // 角形は長辺×短辺、楕円は長径×短径（小判形90×60cm）、円形は内径。
+  // 回転は2D版と同じく -sys_angle。
   const rot = -(angleDeg || 0) * Math.PI / 180;
   const pt = (x, y) => [x * Math.cos(rot) - y * Math.sin(rot),
                         x * Math.sin(rot) + y * Math.cos(rot)];
@@ -568,10 +588,10 @@ function manholeOutline(shape, r, angleDeg) {
     const a = i / n * Math.PI * 2 + Math.PI / 2;
     return pt(Math.cos(a) * r, Math.sin(a) * (ry == null ? r : ry));
   });
-  if (shape === 'square') return [pt(-r, -r), pt(r, -r), pt(r, r), pt(-r, r)];
+  if (shape === 'square') { const ry = r * (aspect || 1); return [pt(-r, -ry), pt(r, -ry), pt(r, ry), pt(-r, ry)]; }
   if (shape === 'pentagon') return gon(5);
   if (shape === 'decagon') return gon(10);
-  if (shape === 'ellipse') return gon(24, r * 0.8);
+  if (shape === 'ellipse') return gon(24, r * (aspect || 0.8));
   if (shape === 'line') return [pt(-r, -r * 0.08), pt(r, -r * 0.08), pt(r, r * 0.08), pt(-r, r * 0.08)];
   return gon(24);
 }
@@ -885,7 +905,7 @@ function addCylinder(pos, nor, col, p1, p2, r, sides, color, caps, color2, dep, 
   return tris;
 }
 
-let threeScene = null, capScene = null, surfaceScene = null, pipeMesh = null, pipeLineMesh = null, manholeMesh = null, capMesh = null;
+let threeScene = null, capScene = null, surfaceScene = null, baseScene = null, pipeMesh = null, pipeLineMesh = null, manholeMesh = null, capMesh = null;
 /* 建物・マンホールの影は表示しない（伊藤さん指示 2026-12-24）。
    以前は接地感のためDEM面に影ポリゴンを描いていたが廃止した。
    陰影起伏図（地形の陰影）レイヤ自体は従来どおり表示切替できる。 */
@@ -1127,14 +1147,14 @@ function buildSewerMeshes() {
       const [x, y] = localXY(mh.lon, mh.lat);
       const zTop = manholeTopZ(mh); // 筒上端＝DEM面ちょうど（地盤高がDEMより高ければ削り、低ければ伸ばす）
       const zBot = undergroundZ(mh.ground, mh.ground - mh.depth, mh.dem); // 人孔底高
-      // 実寸の外形（型式で形状、sys_sizeで大きさ、sys_angleで回転）の角柱。
+      // 実寸の外形（型式で形状、内径短辺・長辺で大きさ、sys_angleで回転）の角柱。
       // 筒は灰色で、地表面近く（上端）は薄い灰色、人孔底（深さ＝人孔深）
       // ほど濃い灰色へのグラデーション。上面は蓋の黒。
       const mhTop = manholeGrey(0);
       const mhBot = manholeGrey(mh.depth);
       const slope = view.terrainOn
         ? [(mh.demGx || 0) * view.terrainEx, (mh.demGy || 0) * view.terrainEx] : [0, 0];
-      triCount += addPrism(pos, nor, col, manholeOutline(mh.shape, mh.radius, mh.angle), x, y, zBot, zTop, mhTop, mhBot, CAP_TOP_COLOR, slope, dep);
+      triCount += addPrism(pos, nor, col, manholeOutline(mh.shape, mh.radius, mh.angle, mh.aspect), x, y, zBot, zTop, mhTop, mhBot, CAP_TOP_COLOR, slope, dep);
       manholeTriMap.push({ start, end: triCount, index: idx });
     });
     const g = new THREE.BufferGeometry();
@@ -1158,7 +1178,7 @@ function buildSewerMeshes() {
       const z = manholeTopZ(mh);
       const sx = view.terrainOn ? (mh.demGx || 0) * view.terrainEx : 0;
       const sy = view.terrainOn ? (mh.demGy || 0) * view.terrainEx : 0;
-      const outline = manholeOutline(mh.shape, mh.radius, mh.angle);
+      const outline = manholeOutline(mh.shape, mh.radius, mh.angle, mh.aspect);
       for (let i = 0; i < outline.length; i++) {
         const o1 = outline[i], o2 = outline[(i + 1) % outline.length];
         const pts = [[x, y, z],
@@ -1305,6 +1325,21 @@ const sewerLayer = {
    読める）、蓋・建物はその面の上に接地して見えるようにする。
    地表面メッシュは深度を書くため、建物スカート・蓋側面の
    地表下部分は面に隠れ、隙間が見えない。 */
+/* 背景図の裏面表示は地下施設より前の専用レイヤで描く。
+   以前は地表面メッシュと同じ surfaceLayer（地下施設の後）で描いて
+   いたため、不透明度0.65〜0.9の背景図が管中心線（深度を書かない
+   1px線）を覆い、地下視点で管渠ネットワークがほとんど見えなく
+   なった（2026-12-24目視）。専用レイヤを地下施設の前に置けば、
+   地下施設側の深度クリア後に管・人孔が背景図の手前に描かれる。 */
+const baseLayer = {
+  id: 'base-under', type: 'custom', renderingMode: '3d',
+  onAdd(mapArg, gl) {
+    this.camera = new THREE.Camera();
+    baseScene = makeScene();
+    ensureRenderer(mapArg, gl);
+  },
+  render(gl, matrix) { if (baseScene) renderThree(this, baseScene, gl, matrix); }
+};
 const surfaceLayer = {
   id: 'ground-surface', type: 'custom', renderingMode: '3d',
   onAdd(mapArg, gl) {
@@ -1522,10 +1557,9 @@ async function loadManholes() {
       sewer.manholes.push({
         lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1],
         ground, depth,
-        // 実寸半径: sys_size（mm）を人孔直径として扱う。欠測・異常値は
-        // 直径1.0m（半径0.5m）で代用する
-        radius: (() => { const sz = num(p.sys_size);
-          return sz != null && sz >= 100 && sz <= 5000 ? sz / 2000 : 0.5; })(),
+        // 実寸半径: 内径短辺・内径長辺（cm）から。小型（小口径・桝）は
+        // 内径15〜42cm、それ以外は60×90〜180cmで描き分ける
+        ...manholeSize(p),
         shape: manholeShape(p['人孔型式']),
         angle: num(p.sys_angle) || 0,
         props: p
@@ -1727,6 +1761,7 @@ map.on('load', () => {
   // 地形メッシュの深度テストを受ける（蓋は地表面のものなので、丘の裏の
   // 蓋が前景地形を透けて空に浮いて見えないようにする。地下施設は
   // その後で深度をクリアして透視表示する）。
+  map.addLayer(baseLayer, 'buildings'); // 背景図裏面は地下施設より前（管・人孔を覆わない）
   map.addLayer(sewerLayer, 'buildings');
   map.addLayer(surfaceLayer, 'buildings'); // 地下施設の上に地表面の面
   map.addLayer(capLayer, 'buildings');     // 蓋・建物は地表面の上
@@ -1761,6 +1796,7 @@ function handlePick(point, lngLat, touch) {
     const mh = sewer.manholes[picked.index], p = mh.props;
     const html = popupHtml('人孔', [
       ['施設番号', p['施設番号']], ['人孔機能', p['人孔機能']], ['人孔型式', p['人孔型式']],
+      ['内径', p['内径短辺'] ? p['内径短辺'] + 'cm' + (p['内径長辺'] ? '×' + p['内径長辺'] + 'cm' : '') : ''], 
       ['地盤高（蓋）', fmt(mh.ground, 3) + 'm'],
       ['人孔深', fmt(mh.depth, 3) + 'm'],
       ['人孔底高', fmt(mh.ground - mh.depth, 3) + 'm'],
@@ -2020,7 +2056,7 @@ function applyOrbitVisuals() {
     // 地下では管・人孔より奥の面として薄く残す（深度は書かない）。
     under.surfaceMesh.visible = view.meshOn;
     under.surfaceMesh.material.opacity = Math.max(
-      (view.xray ? 0.22 : 0.02) * surfaceVeilFactor(), 0.16 * under.blend); // 管が見える濃さに抑える（0.62では管が消えた、2026-12-23指摘。0.34でも有限範囲の縁がシート状に見えたため0.22＋外周フェード、2026-12-24）
+      (view.xray ? 0.22 : 0.02) * surfaceVeilFactor(), 0.08 * under.blend); // 管が見える濃さに抑える（0.62では管が消えた、2026-12-23指摘。0.34でも有限範囲の縁がシート状に見えたため0.22＋外周フェード、2026-12-24）
     under.surfaceMesh.material.depthWrite = surfaceVeilFactor() > 0.5;
   }
   if (under.surfaceWire) {
@@ -2031,12 +2067,13 @@ function applyOrbitVisuals() {
     // 背景図は地下からもビュー可能（伊藤さん指示 2026-12-24）。
     // 地上側はMapLibreの背景ラスタが担い、地下へ回るほどフェード
     // アウトする（applyBlendPaint）代わりに、地表面メッシュ裏面に
-    // 貼った背景図テクスチャをフェードインさせる。テクスチャは
-    // 左右反転済みで、裏面から見ても地名が鏡文字にならない。
+    // 貼った背景図テクスチャをフェードインさせる。描画は地下施設
+    // より前の baseLayer で行い、管・人孔が常に手前に来る。
+    // 不透明度も抑え、背景図が管渠ネットワークを覆わない濃さにする。
     const baseOpacity = parseFloat(document.getElementById('baseOpacity').value);
     under.baseMesh.visible = under.blend > 0.01;
     under.baseMesh.material.opacity =
-      under.blend * (view.xray ? Math.max(baseOpacity, 0.65) : 0.9);
+      under.blend * (view.xray ? Math.max(baseOpacity, 0.5) : 0.72);
   }
   // 地上からの透視では地下施設の色を落として地表面の下にあると読ませ、
   // 地下視点（blend→1）では本来の色に戻す
@@ -2058,7 +2095,7 @@ function applyOrbitVisuals() {
       u.uFogNear.value = sewerUniforms.uFogNear.value;
       u.uFogFar.value = sewerUniforms.uFogFar.value;
     }
-    if (pipeLineMesh) pipeLineMesh.material.opacity = view.xray ? 0.90 : 0.55; // 初期表示のネットワークは中心線が担う。薄いと管渠が見えない（2026-12-23指摘）
+    if (pipeLineMesh) pipeLineMesh.material.opacity = Math.max(view.xray ? 0.90 : 0.55, 0.95 * under.blend); // 地下では背景図の手前でネットワークをはっきり見せる // 初期表示のネットワークは中心線が担う。薄いと管渠が見えない（2026-12-23指摘）
     if (under.surfaceSkirt) {
       // 土断面の壁は真横付近でだけ出す。見下ろし視点では有限範囲の
       // 南縁の壁が直線状のシート境界に見えるため（2026-12-24目視）
@@ -2155,8 +2192,11 @@ function schedulePrebuild(force) {
 
 /* 背景図を地下から見るためのテクスチャ（伊藤さん指示 2026-12-24）。
    地表面メッシュ（DEM格子）と同じジオメトリに背景タイルを貼り、
-   地下視点で裏面から見上げる。裏面から見ると通常は鏡文字になる
-   ため、テクスチャを左右反転（repeat.x=-1）して読める向きにする。
+   地下視点で裏面から見上げる。テクスチャは反転しない: 地理座標
+   どおり貼れば道路が管渠と位置一致し、地下カメラ（南側から
+   見上げる通常の地下視点）では地名も正立に近い向きで読める。
+   以前は左右反転（repeat.x=-1）していたが、地名が180度回転して
+   判読しにくく、東西の位置も管渠とずれた（2026-12-24目視）。
    地上側では表示せず（MapLibreの背景ラスタが担う）、blendで
    フェードインさせる。タイルは地理院タイルを直接参照し複製・
    保存はしない（表示用にcanvasへ合成するだけ。CORS許可あり）。 */
@@ -2203,10 +2243,7 @@ async function loadBaseTexture(bounds, base) {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
-  // 裏面から見て読める向きにする（鏡文字対策）
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.repeat.x = -1;
-  tex.offset.x = 1;
+  // 反転しない（地理座標どおり。地名は正立に近く、道路が管渠と一致）
   return tex;
 }
 async function buildUnderSurface() {
@@ -2341,7 +2378,7 @@ async function buildUnderSurface() {
       under.surfaceSkirt = null;
     }
     if (under.baseMesh) {
-      if (surfaceScene) surfaceScene.remove(under.baseMesh);
+      if (baseScene) baseScene.remove(under.baseMesh);
       if (under.baseMesh.material.map) under.baseMesh.material.map.dispose();
       under.baseMesh.material.dispose(); // ジオメトリは裏面と共有
       under.baseMesh = null;
@@ -2376,13 +2413,14 @@ async function buildUnderSurface() {
       // 届くまでは透明。取得中に再生成されたら古い結果は捨てる。
       if (baseBounds) {
         const baseMat = edgeFadeMaterial(new THREE.MeshBasicMaterial({
-          transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false
+          transparent: true, opacity: 0, side: THREE.DoubleSide,
+          depthWrite: false, depthTest: false // 地形深度に隠されず、管・人孔は後段で手前に描く
         }));
         under.baseMesh = new THREE.Mesh(geo, baseMat);
         under.baseMesh.frustumCulled = false;
-        under.baseMesh.renderOrder = -1; // 地表面ベール・格子線より前
+        under.baseMesh.renderOrder = -1;
         under.baseMesh.visible = false;
-        surfaceScene.add(under.baseMesh);
+        if (baseScene) baseScene.add(under.baseMesh); // 地下施設より前の専用シーン
         const token = ++under.baseToken;
         const meshRef = under.baseMesh;
         loadBaseTexture(baseBounds, document.getElementById('baseSelect').value)
