@@ -137,6 +137,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
     <section>
       <h2>レイヤ</h2>
       <label><input type="checkbox" id="ckTerrain" checked> 3D地形（国土地理院DEM1A・1mメッシュ）</label>
+      <label><input type="checkbox" id="ckMesh" checked> 地表面メッシュ（格子・常時表示）</label>
       <label><input type="checkbox" id="ckHillshade" checked> 陰影起伏図（半透明）</label>
       <label><input type="checkbox" id="ckBuildings" checked> 建物（立体）</label>
       <label><input type="checkbox" id="ckXray" checked> 透視モード（地表を半透明にして地下を見る）</label>
@@ -180,6 +181,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
         <li><span class="sw" style="background:linear-gradient(90deg,#ff7f0e,#522904)"></span>管渠（圧送管。深いほど暗い橙。太さは呼び径の実寸、中心線も表示）</li>
         <li><span class="sw cyl" style="background:linear-gradient(180deg,#d9d9d9,#3f3f3f)"></span>人孔（筒は灰色。地表面近くは薄い灰色、地下深くほど濃い灰色。大きさ・形状は型式とsys_sizeの実寸。上端＝DEM面（地盤高がDEMより高ければ筒を削り、低ければ伸ばす）、下端＝人孔底高）</li>
         <li><span class="sw cyl" style="background:#000"></span>人孔の蓋上面（黒。DEM面に一致し、透視OFFでも上から見える）</li>
+        <li><span class="sw" style="background:repeating-linear-gradient(90deg,#6b5a3a 0 1px,transparent 1px 6px),repeating-linear-gradient(0deg,#6b5a3a 0 1px,transparent 1px 6px)"></span>地表面メッシュ（DEM格子。デフォルトで常に表示、レイヤでオンオフ可。背景図は地下からも裏面で読める向きに表示）</li>
         <li><span class="sw" style="background:#cfd6dd"></span>建物（高さは推定。下記参照。地下視点でも見える）</li>
         <li><span class="sw" style="background:#8fb7d9"></span>建物（OpenStreetMapに高さ・階数あり）</li>
         <li><span class="sw" style="background:linear-gradient(90deg,#f67a40,#3e080e)"></span>土被りの深さ（地表0m→管頂3m以上、深いほど暗い）</li>
@@ -188,7 +190,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
     <section class="about">
       <h2>出典・高さの扱い</h2>
       <p>下水データ：相生市農業集落排水図（姫路市・播磨圏域連携中枢都市圏オープンデータカタログ、PDL1.0）。管渠は呼び径・管頂深・上流／下流管底高、人孔は人孔深・地盤高の属性を使い、公開先GeoJSONを直接参照しています（複製・保存なし）。</p>
-      <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図・全国最新写真・最適化ベクトルタイル建物）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m／その他一部4m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。建物は輪郭内の最高DEM標高の上に建て（屋根＝最高DEM×地形誇張＋高さ、壁の下端は輪郭の辺を細分した点ごとのDEM面に沿わせる）、斜面でも地形に埋まらず、どの縮尺・誇張でも下部がDEM面に接します。マンホールの蓋上面もDEM面（勾配込み）に一致させています。建物は地下視点（地面の下から見上げる視点）でも表示します。建物・マンホールの影は表示しません。</p>
+      <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図・全国最新写真・最適化ベクトルタイル建物）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m／その他一部4m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。建物は輪郭内の最高DEM標高の上に建て（屋根＝最高DEM×地形誇張＋高さ、壁の下端は輪郭の辺を細分した点ごとのDEM面に沿わせる）、斜面でも地形に埋まらず、どの縮尺・誇張でも下部がDEM面に接します。マンホールの蓋上面もDEM面（勾配込み）に一致させています。建物は地下視点（地面の下から見上げる視点）でも表示します。建物・マンホールの影は表示しません。地表面メッシュ（DEM格子）はデフォルトで常に表示し、レイヤのチェックでオンオフできます。背景図（淡色地図・全国最新写真）は地下視点でも、地表面メッシュの裏面に貼って地名が読める向き（鏡文字にならないよう左右反転）で表示します。</p>
       <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒、人孔は上端をDEM面に合わせ（地盤高がDEMより高ければ筒を削り、低ければ伸ばします）、下端は人孔底高のままの型式別角柱として地下に配置しています。蓋は透視モードでなくとも上から見えます。管底高・管頂・人孔底の表示位置は本来のままです。地下の深さ誇張は地盤高を基準に土被り・人孔深を伸ばすもので、地形誇張を上げたときは深さにも同じ倍率を連動させて地形の起伏と縮尺を合わせます（地形誇張1倍未満では深さは縮めません）。地下埋設物は深いものほど暗い色にしています。管渠は土被りが深いほど明るい橙赤から暗い濃赤へ（圧送管は橙を保って暗く）、人孔筒は灰色で、地表面近くは薄い灰色、地下深くほど濃い灰色になります（種類による色分けはしません。人孔機能はクリック属性で確認できます）。マンホールの蓋上面は黒です。管の太さは実寸で、表示直径＝呼び径です（65mm管は直径0.065m、150mm管は0.150m、250mm管は0.250m）。属性に管厚があれば外径＝呼び径＋管厚×2で描きますが、このデータには管厚属性がないため呼び径を外径として扱っています（管頂高＝管底高＋呼び径の関係もこの扱いです）。人孔も実寸で、sys_size（mm）を直径（一辺・長径）として、型式に応じた形状（円形・角形・小判形など）で描いています（sys_size欠測・異常値時は直径1.0m）。地表の基準は地点ごとにDEM1A標高を実測して地形に合わせています。人孔地盤高との串刺し検証（有効2,914基）でDEM1A−地盤高は中央値−0.17m（p5〜p95で−0.30〜−0.06m）のため、+0.17m補正して路面（地盤高）に合わせています。DEM1Aが取れない地点はDEM5A（+0.21m補正）で代用します。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
       <p><a href="../">2Dマップ（図式再現版）</a>／<a href="https://city.himeji.gkan.jp/gkan/dataset/aioiruralsewerage" target="_blank" rel="noopener">元データ（カタログ）</a></p>
     </section>
@@ -675,7 +677,7 @@ const sewer = { pipes: [], manholes: [], pipeExcluded: 0, manholeExcluded: 0 };
 /* 管・人孔の読み込み完了フラグ。建物プリズム・地形裏面・DEM実測・OSMは
    これが立つまで開始せず、管・人孔の表示を最優先にする。 */
 let sewerReady = false;
-const view = { terrainOn: true, terrainEx: 1.4, underEx: 2, xray: true, pipeOn: true, manholeOn: true };
+const view = { terrainOn: true, terrainEx: 1.4, underEx: 2, xray: true, pipeOn: true, manholeOn: true, meshOn: true };
 /* 地上〜地下シームレス回転のオービット状態（常時有効）。
    elevation: カメラの仰角。負=地上（見下ろし）、0=地平線、正=地下
    （地面の下から見上げ）。blend: 地平線付近（-12度〜+8度）で0→1に
@@ -685,7 +687,7 @@ const view = { terrainOn: true, terrainEx: 1.4, underEx: 2, xray: true, pipeOn: 
 const under = {
   active: false, blend: 0, target: null, targetDem: null, surfaceZ: 0,
   centerXY: [0, 0], extent: 400, azimuth: 162, elevation: -30, distance: 2000,
-  group: null, groundMesh: null, surfaceMesh: null, surfaceWire: null, surfaceSkirt: null, buildingMesh: null, aboveBuildingMesh: null,
+  group: null, groundMesh: null, surfaceMesh: null, surfaceWire: null, surfaceSkirt: null, baseMesh: null, baseToken: 0, buildingMesh: null, aboveBuildingMesh: null,
   buildingFeats: [], buildingDemCache: new Map(),
   ready: false, surfaceCenter: null, terrainKey: '',
   pointers: new Map(), velAz: 0, velEl: 0, velPanX: 0, velPanY: 0,
@@ -1985,7 +1987,7 @@ function applyOrbitVisuals() {
   if (under.group) {
     // 透視OFFでは地下へ入り切るまで地形裏面も出さない（蓋・建物は残る）
     const groupFactor = view.xray ? under.blend : smooth01(under.elevation / 8);
-    under.group.visible = groupFactor > 0.01;
+    under.group.visible = view.meshOn && groupFactor > 0.01; // メッシュOFFでは地形裏面も消す（背景図の裏面表示は別）
     under.group.traverse(o => {
       if (o.material && o.material.userData.baseOpacity != null) {
         o.material.opacity = o.material.userData.baseOpacity * groupFactor;
@@ -2013,13 +2015,28 @@ function applyOrbitVisuals() {
     // 透視ONでは半透明の地表面で地下施設を覆い、地下にあると読ませる。
     // 透視OFFでも深度だけは書いて建物・蓋の下部を地表下に隠す。
     // 地下視点では消す（裏面メッシュが担う）。
-    under.surfaceMesh.visible = surfaceVeilFactor() > 0.01;
-    under.surfaceMesh.material.opacity = (view.xray ? 0.22 : 0.02) * surfaceVeilFactor(); // 管が見える濃さに抑える（0.62では管が消えた、2026-12-23指摘。0.34でも有限範囲の縁がシート状に見えたため0.22＋外周フェード、2026-12-24）。真横でも全開、地下へ入り切ってから消す
+    // メッシュはデフォルトで常に表示（伊藤さん指示 2026-12-24）。
+    // 地上・地下・透視ON/OFFによらず出し、レイヤのチェックで消せる。
+    // 地下では管・人孔より奥の面として薄く残す（深度は書かない）。
+    under.surfaceMesh.visible = view.meshOn;
+    under.surfaceMesh.material.opacity = Math.max(
+      (view.xray ? 0.22 : 0.02) * surfaceVeilFactor(), 0.16 * under.blend); // 管が見える濃さに抑える（0.62では管が消えた、2026-12-23指摘。0.34でも有限範囲の縁がシート状に見えたため0.22＋外周フェード、2026-12-24）
     under.surfaceMesh.material.depthWrite = surfaceVeilFactor() > 0.5;
   }
   if (under.surfaceWire) {
-    under.surfaceWire.visible = view.xray && surfaceVeilFactor() > 0.01;
-    under.surfaceWire.material.opacity = 0.12 * surfaceVeilFactor();
+    under.surfaceWire.visible = view.meshOn; // 格子線も常時表示
+    under.surfaceWire.material.opacity = 0.14;
+  }
+  if (under.baseMesh) {
+    // 背景図は地下からもビュー可能（伊藤さん指示 2026-12-24）。
+    // 地上側はMapLibreの背景ラスタが担い、地下へ回るほどフェード
+    // アウトする（applyBlendPaint）代わりに、地表面メッシュ裏面に
+    // 貼った背景図テクスチャをフェードインさせる。テクスチャは
+    // 左右反転済みで、裏面から見ても地名が鏡文字にならない。
+    const baseOpacity = parseFloat(document.getElementById('baseOpacity').value);
+    under.baseMesh.visible = under.blend > 0.01;
+    under.baseMesh.material.opacity =
+      under.blend * (view.xray ? Math.max(baseOpacity, 0.65) : 0.9);
   }
   // 地上からの透視では地下施設の色を落として地表面の下にあると読ませ、
   // 地下視点（blend→1）では本来の色に戻す
@@ -2045,9 +2062,10 @@ function applyOrbitVisuals() {
     if (under.surfaceSkirt) {
       // 土断面の壁は真横付近でだけ出す。見下ろし視点では有限範囲の
       // 南縁の壁が直線状のシート境界に見えるため（2026-12-24目視）
-      under.surfaceSkirt.visible = view.xray && surfaceVeilFactor() > 0.01 &&
-        under.elevation > -25;
-      under.surfaceSkirt.material.uniforms.uAlpha.value = 0.30 * surfaceVeilFactor();
+      under.surfaceSkirt.visible = view.meshOn &&
+        (view.xray || under.blend > 0.01) && under.elevation > -25;
+      under.surfaceSkirt.material.uniforms.uAlpha.value =
+        0.30 * Math.max(surfaceVeilFactor(), under.blend * 0.6);
     }
   }
   for (const scene of [threeScene, capScene, surfaceScene]) {
@@ -2134,6 +2152,63 @@ function schedulePrebuild(force) {
     else under.prebuildForce = false;
   }, force ? 250 : 700);
 }
+
+/* 背景図を地下から見るためのテクスチャ（伊藤さん指示 2026-12-24）。
+   地表面メッシュ（DEM格子）と同じジオメトリに背景タイルを貼り、
+   地下視点で裏面から見上げる。裏面から見ると通常は鏡文字になる
+   ため、テクスチャを左右反転（repeat.x=-1）して読める向きにする。
+   地上側では表示せず（MapLibreの背景ラスタが担う）、blendで
+   フェードインさせる。タイルは地理院タイルを直接参照し複製・
+   保存はしない（表示用にcanvasへ合成するだけ。CORS許可あり）。 */
+function baseTileBounds(cx, cy, extent) {
+  const [west, north] = localToLngLat(cx - extent, cy + extent);
+  const [east, south] = localToLngLat(cx + extent, cy - extent);
+  const mercY = lat => {
+    const r = lat * Math.PI / 180;
+    return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2;
+  };
+  // タイル数が縦横8枚以内に収まる最大ズーム（背景ソースmaxzoom18）
+  for (let z = 18; z >= 10; z--) {
+    const n = Math.pow(2, z);
+    const x0 = Math.floor((west + 180) / 360 * n), x1 = Math.floor((east + 180) / 360 * n);
+    const y0 = Math.floor(mercY(north) * n), y1 = Math.floor(mercY(south) * n);
+    if (x1 - x0 + 1 <= 8 && y1 - y0 + 1 <= 8) {
+      return { z, x0, x1, y0, y1, mx0: x0 / n, mx1: (x1 + 1) / n, my0: y0 / n, my1: (y1 + 1) / n };
+    }
+  }
+  return null;
+}
+async function loadBaseTexture(bounds, base) {
+  const canvas = document.createElement('canvas');
+  canvas.width = (bounds.x1 - bounds.x0 + 1) * 256;
+  canvas.height = (bounds.y1 - bounds.y0 + 1) * 256;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#e8eef2'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const path = base === 'photo' ? 'seamlessphoto' : 'pale';
+  const ext = base === 'photo' ? 'jpg' : 'png';
+  const jobs = [];
+  for (let ty = bounds.y0; ty <= bounds.y1; ty++) {
+    for (let tx = bounds.x0; tx <= bounds.x1; tx++) {
+      jobs.push(new Promise(resolve => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => { ctx.drawImage(img, (tx - bounds.x0) * 256, (ty - bounds.y0) * 256); resolve(); };
+        img.onerror = () => resolve(); // 失敗タイルは下地色のまま
+        img.src = 'https://cyberjapandata.gsi.go.jp/xyz/' + path + '/' +
+          bounds.z + '/' + tx + '/' + ty + '.' + ext;
+      }));
+    }
+  }
+  await Promise.all(jobs);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  // 裏面から見て読める向きにする（鏡文字対策）
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.repeat.x = -1;
+  tex.offset.x = 1;
+  return tex;
+}
 async function buildUnderSurface() {
   if (!threeScene || !under.target) return;
   if (prebuilding) { prebuildQueued = true; return; }
@@ -2192,6 +2267,17 @@ async function buildUnderSurface() {
         fade[i] = 1 - smooth01((r - 0.62) / 0.38);
       });
       geo.setAttribute('aFade', new THREE.BufferAttribute(fade, 1));
+    }
+    const baseBounds = baseTileBounds(cx, cy, extent);
+    if (baseBounds) { // 背景図テクスチャ用UV（メルカトル座標から）
+      const uv = new Float32Array(N * N * 2);
+      grid.forEach((g, i) => {
+        const mx = MERC_ORIGIN.x + g.x * MERC_ORIGIN.sc;
+        const my = MERC_ORIGIN.y - g.y * MERC_ORIGIN.sc;
+        uv[i * 2] = (mx - baseBounds.mx0) / (baseBounds.mx1 - baseBounds.mx0);
+        uv[i * 2 + 1] = (baseBounds.my1 - my) / (baseBounds.my1 - baseBounds.my0);
+      });
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     }
     geo.setIndex(idx);
     geo.computeVertexNormals();
@@ -2254,6 +2340,12 @@ async function buildUnderSurface() {
       under.surfaceSkirt.geometry.dispose(); under.surfaceSkirt.material.dispose();
       under.surfaceSkirt = null;
     }
+    if (under.baseMesh) {
+      if (surfaceScene) surfaceScene.remove(under.baseMesh);
+      if (under.baseMesh.material.map) under.baseMesh.material.map.dispose();
+      under.baseMesh.material.dispose(); // ジオメトリは裏面と共有
+      under.baseMesh = null;
+    }
     if (surfaceScene) {
       const surfMat = edgeFadeMaterial(new THREE.MeshLambertMaterial({
         vertexColors: true, transparent: true, opacity: 0.22,
@@ -2280,6 +2372,28 @@ async function buildUnderSurface() {
       under.surfaceWire.frustumCulled = false;
       under.surfaceWire.renderOrder = 2;
       surfaceScene.add(under.surfaceWire);
+      // 背景図の裏面表示（地下視点用）。テクスチャ取得は非同期で、
+      // 届くまでは透明。取得中に再生成されたら古い結果は捨てる。
+      if (baseBounds) {
+        const baseMat = edgeFadeMaterial(new THREE.MeshBasicMaterial({
+          transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false
+        }));
+        under.baseMesh = new THREE.Mesh(geo, baseMat);
+        under.baseMesh.frustumCulled = false;
+        under.baseMesh.renderOrder = -1; // 地表面ベール・格子線より前
+        under.baseMesh.visible = false;
+        surfaceScene.add(under.baseMesh);
+        const token = ++under.baseToken;
+        const meshRef = under.baseMesh;
+        loadBaseTexture(baseBounds, document.getElementById('baseSelect').value)
+          .then(tex => {
+            if (token !== under.baseToken || under.baseMesh !== meshRef) { tex.dispose(); return; }
+            meshRef.material.map = tex;
+            meshRef.material.needsUpdate = true;
+            applyOrbitVisuals();
+          })
+          .catch(() => { /* 背景図が取れなくても地下表示自体は続行 */ });
+      }
       /* 土の断面（地表面メッシュの周囲を下へ伸ばした半透明の壁）。
          真横視点で地表面の下に土の層があると読ませ、前景の筒・管が
          地表より上に立って見えるのを防ぐ。濃さは上端で最大、下端で0。 */
@@ -2935,6 +3049,7 @@ document.getElementById('ckTerrain').addEventListener('change', e => {
   applyOrbitVisuals();
 });
 document.getElementById('ckHillshade').addEventListener('change', e => setVis(['hillshade'], e.target.checked));
+document.getElementById('ckMesh').addEventListener('change', e => { view.meshOn = e.target.checked; applyOrbitVisuals(); });
 document.getElementById('ckBuildings').addEventListener('change', e => {
   setVis(['buildings', 'osm-buildings'], e.target.checked);
   if (under.aboveBuildingMesh) under.aboveBuildingMesh.visible = e.target.checked;
@@ -2947,6 +3062,7 @@ document.getElementById('ckPlant').addEventListener('change', () => applyOrbitVi
 document.getElementById('baseSelect').addEventListener('change', e => {
   setVis(['pale'], e.target.value === 'pale');
   setVis(['photo'], e.target.value === 'photo');
+  schedulePrebuild(true); // 地下用・背景図テクスチャも切り替える
 });
 let rebuildQueued = false;
 function queueRebuild() {
