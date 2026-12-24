@@ -2069,7 +2069,9 @@ function handlePick(point, lngLat, touch) {
       ['人孔深', fmt(mh.depth, 3) + 'm'],
       ['人孔底高', fmt(mh.ground - mh.depth, 3) + 'm'],
       ['ポンプ名称', p['ポンプ名称']], ['処理区', p['処理区']]
-    ]);
+    ]) + '<br><a href="https://www.google.com/maps/search/?api=1&amp;query='
+      + encodeURIComponent(mh.lat + ',' + mh.lon)
+      + '" target="_blank" rel="noopener">Google Mapを開く</a>';
     showPickPopup(html, point);
     return;
   }
