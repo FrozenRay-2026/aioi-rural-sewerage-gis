@@ -1068,7 +1068,8 @@ function pipeCenterPoint(pipe, i) {
    自然流下ではないため対象外。管底高がほぼ同じ区間も方向が
    決まらないため付けない。
    矢印は管の中心点（区間長の中央）の横に、画面上で一定の大きさ
-   （長さ15px・幅9px、中心線から10px横）で置く。色は中心点の
+   （軸付き矢印：長さ26px、矢じり長11px・幅14px、軸幅5px、
+   中心線から12px横）で置く。色は中心点の
    管色そのもの。画面上の管長（両端の投影距離×折れ補正）が
    48px未満では隠し、64px以上で完全表示する（間はフェード）。
    これで初期表示のような広域では矢印が溢れず、拡大して管が
@@ -1126,7 +1127,7 @@ const pipeArrowMaterial = () => new THREE.ShaderMaterial({
       if (length(dirPx) < 0.5) dirPx = endDeltaPx * aFlowSign;
       vec2 dir = length(dirPx) > 0.001 ? normalize(dirPx) : vec2(1.0, 0.0);
       vec2 side = vec2(-dir.y, dir.x);
-      vec2 offsetPx = side * 10.0 + dir * (aCorner.x * 15.0) + side * (aCorner.y * 15.0);
+      vec2 offsetPx = side * 12.0 + dir * (aCorner.x * 26.0) + side * (aCorner.y * 26.0);
       clip.xy += offsetPx * 2.0 / uViewport * clip.w;
       gl_Position = clip;
     }`,
@@ -1200,8 +1201,16 @@ function buildSewerMeshes() {
           const endDist = pts[0].distanceTo(pts[pts.length - 1]);
           const lenRatio = Math.max(1, Math.min(2,
             endDist > 0.001 ? pipe.totalLen / endDist : 1));
-          // 三角形: 先端・底辺2点（aCornerは矢印長を1とする画面座標）
-          for (const corner of [[0.5, 0], [-0.5, 0.3], [-0.5, -0.3]]) {
+          // 軸付き矢印（aCornerは矢印長26pxを1とする画面座標）。
+          // 先端→矢じり→軸の順に、矢じり三角形＋軸四角形（2三角形）で描く。
+          // 三角形だけでは矢印に見えないとの指摘（2026-12-24）で軸を付けた。
+          const headX = 0.5 - 11 / 26, headHalf = 7 / 26, shaftHalf = 2.5 / 26;
+          const tip = [0.5, 0], headTop = [headX, headHalf], headBot = [headX, -headHalf];
+          const shaftTop = [headX, shaftHalf], shaftBot = [headX, -shaftHalf];
+          const tailTop = [-0.5, shaftHalf], tailBot = [-0.5, -shaftHalf];
+          for (const corner of [tip, headTop, headBot,
+                                shaftTop, tailTop, tailBot,
+                                shaftTop, tailBot, shaftBot]) {
             arrowPos.push(center.x, center.y, center.z);
             arrowCol.push(centerColor.r, centerColor.g, centerColor.b);
             arrowEndA.push(pts[0].x, pts[0].y, pts[0].z);
