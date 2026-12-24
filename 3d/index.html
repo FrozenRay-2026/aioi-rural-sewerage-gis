@@ -430,7 +430,7 @@ maplibregl.addProtocol('gsidem', async (params) => {
 const map = new maplibregl.Map({
   container: 'map',
   center: HOME.center, zoom: HOME.zoom, pitch: HOME.pitch, bearing: HOME.bearing,
-  maxPitch: 80, maxZoom: 19,
+  maxPitch: 80, maxZoom: 25, // 地面すれすれまで寄れるよう拡大上限を上げる（タイルは過拡大表示）
   attributionControl: { compact: true },
   style: {
     version: 8,
@@ -1805,7 +1805,7 @@ function handlePick(point, lngLat, touch) {
    ショートカットで、Escでも地上へ回る。 */
 const ORBIT_FOV = 36.87; // MapLibre既定の垂直FOV(0.6435rad)に合わせる
 const clampEl = v => Math.max(-80, Math.min(78, v)); // 真上・真下は避ける
-const clampDist = v => Math.max(35, Math.min(4000, v));
+const clampDist = v => Math.max(5, Math.min(4000, v)); // 注視点まで5mまで寄れる（旧35m）
 function orbitBlendForElevation(el) {
   const t = Math.max(0, Math.min(1, (el + 12) / 20)); // -12度→0、+8度→1
   return t * t * (3 - 2 * t); // smoothstep
@@ -1861,7 +1861,7 @@ function syncMapFromOrbit() {
   const [lng, lat] = orbitTargetLngLat();
   map.jumpTo({
     center: [lng, lat],
-    zoom: Math.max(13, Math.min(19, zoomForDistance())),
+    zoom: Math.max(13, Math.min(25, zoomForDistance())),
     pitch: Math.max(0, Math.min(80, 90 + under.elevation)),
     bearing: under.azimuth - 180
   });
@@ -1880,7 +1880,7 @@ function underCameraMatrix() {
   const canvas = map.getCanvas();
   const aspect = (canvas.clientWidth || canvas.width) / (canvas.clientHeight || canvas.height);
   const cam = new THREE.PerspectiveCamera(ORBIT_FOV, aspect,
-    Math.max(1, under.distance / 100), Math.max(6000, under.distance * 8));
+    Math.max(0.1, under.distance / 100), Math.max(6000, under.distance * 8)); // 近接時に管・蓋がnear面で切れないよう0.1mまで下げる
   cam.position.copy(underCameraPos());
   cam.up.set(0, 0, 1);
   cam.lookAt(under.target);
