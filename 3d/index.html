@@ -168,10 +168,10 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
       <ul class="legend">
         <li><span class="sw" style="background:linear-gradient(90deg,#f67a40,#3e080e)"></span>管渠（普通管渠。土被り＝管頂深が深いほど暗い。太さは呼び径の実寸、中心線も表示）</li>
         <li><span class="sw" style="background:linear-gradient(90deg,#ff7f0e,#522904)"></span>管渠（圧送管。深いほど暗い橙。太さは呼び径の実寸、中心線も表示）</li>
-        <li><span class="sw cyl" style="background:linear-gradient(180deg,#1f77b4,#0a263a)"></span>人孔（通常。青。人孔深が大きいほど・筒の下部ほど暗い。大きさ・形状は型式とsys_sizeの実寸。蓋＝地盤高、下端＝人孔底高）</li>
+        <li><span class="sw cyl" style="background:linear-gradient(180deg,#1f77b4,#0a263a)"></span>人孔（通常。青。人孔深が大きいほど・筒の下部ほど暗い。大きさ・形状は型式とsys_sizeの実寸。上端＝DEM面（地盤高がDEMより高ければ筒を削り、低ければ伸ばす）、下端＝人孔底高）</li>
         <li><span class="sw cyl" style="background:linear-gradient(180deg,#8e44ad,#2e1638)"></span>人孔（ポンプ。紫。深いほど暗い）</li>
         <li><span class="sw cyl" style="background:linear-gradient(180deg,#1a9850,#08311a)"></span>人孔（吐け口。緑。深いほど暗い）</li>
-        <li><span class="sw cyl" style="background:#3a3f44"></span>人孔の蓋上面（鉄色。透視OFFでも蓋だけ見える）</li>
+        <li><span class="sw cyl" style="background:#3a3f44"></span>人孔の蓋上面（鉄色。DEM面に一致し、透視OFFでも上から見える）</li>
         <li><span class="sw" style="background:#cfd6dd"></span>建物（高さは推定。下記参照。地表面の暗い面は北西の光源による影）</li>
         <li><span class="sw" style="background:#8fb7d9"></span>建物（OpenStreetMapに高さ・階数あり）</li>
         <li><span class="sw" style="background:linear-gradient(90deg,#f67a40,#3e080e)"></span>土被りの深さ（地表0m→管頂3m以上、深いほど暗い）</li>
@@ -181,7 +181,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
       <h2>出典・高さの扱い</h2>
       <p>下水データ：相生市農業集落排水図（姫路市・播磨圏域連携中枢都市圏オープンデータカタログ、PDL1.0）。管渠は呼び径・管頂深・上流／下流管底高、人孔は人孔深・地盤高の属性を使い、公開先GeoJSONを直接参照しています（複製・保存なし）。</p>
       <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図・全国最新写真・最適化ベクトルタイル建物）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m／その他一部4m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。建物は輪郭内の最高DEM標高の上に建て（屋根＝最高DEM×地形誇張＋高さ、壁の下端は輪郭の辺を細分した点ごとのDEM面に沿わせる）、斜面でも地形に埋まらず、どの縮尺・誇張でも下部がDEM面に接します。マンホールの蓋上面もDEM面（勾配込み）に一致させています。建物とマンホールには、北西上空の光源（陰影起伏図と同じ方位）で南東へ落ちる影をDEM面に描き、接地して見えるようにしています（地下視点では影は消えます）。</p>
-      <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒、人孔は地盤高（蓋）から人孔底高までの型式別角柱として地下に配置しています。地下の深さ誇張は地盤高を基準に土被り・人孔深を伸ばすもので、地形誇張を上げたときは深さにも同じ倍率を連動させて地形の起伏と縮尺を合わせます（地形誇張1倍未満では深さは縮めません）。地下埋設物は深いものほど暗い色にしています。管渠は土被りが深いほど明るい橙赤から暗い濃赤へ（圧送管は橙を保って暗く）、人孔筒は種類別色（通常は青、ポンプは紫、吐け口は緑）を保ちながら人孔深が大きいほど・筒の下部ほど暗くなります。マンホールの蓋上面は筒とは別の鉄色（暗い灰色）です。管の太さは実寸で、表示直径＝呼び径です（65mm管は直径0.065m、150mm管は0.150m、250mm管は0.250m）。属性に管厚があれば外径＝呼び径＋管厚×2で描きますが、このデータには管厚属性がないため呼び径を外径として扱っています（管頂高＝管底高＋呼び径の関係もこの扱いです）。人孔も実寸で、sys_size（mm）を直径（一辺・長径）として、型式に応じた形状（円形・角形・小判形など）で描いています（sys_size欠測・異常値時は直径1.0m）。地表の基準は地点ごとにDEM1A標高を実測して地形に合わせています。人孔地盤高との串刺し検証（有効2,914基）でDEM1A−地盤高は中央値−0.17m（p5〜p95で−0.30〜−0.06m）のため、+0.17m補正して路面（地盤高）に合わせています。DEM1Aが取れない地点はDEM5A（+0.21m補正）で代用します。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
+      <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒、人孔は上端をDEM面に合わせ（地盤高がDEMより高ければ筒を削り、低ければ伸ばします）、下端は人孔底高のままの型式別角柱として地下に配置しています。蓋は透視モードでなくとも上から見えます。管底高・管頂・人孔底の表示位置は本来のままです。地下の深さ誇張は地盤高を基準に土被り・人孔深を伸ばすもので、地形誇張を上げたときは深さにも同じ倍率を連動させて地形の起伏と縮尺を合わせます（地形誇張1倍未満では深さは縮めません）。地下埋設物は深いものほど暗い色にしています。管渠は土被りが深いほど明るい橙赤から暗い濃赤へ（圧送管は橙を保って暗く）、人孔筒は種類別色（通常は青、ポンプは紫、吐け口は緑）を保ちながら人孔深が大きいほど・筒の下部ほど暗くなります。マンホールの蓋上面は筒とは別の鉄色（暗い灰色）です。管の太さは実寸で、表示直径＝呼び径です（65mm管は直径0.065m、150mm管は0.150m、250mm管は0.250m）。属性に管厚があれば外径＝呼び径＋管厚×2で描きますが、このデータには管厚属性がないため呼び径を外径として扱っています（管頂高＝管底高＋呼び径の関係もこの扱いです）。人孔も実寸で、sys_size（mm）を直径（一辺・長径）として、型式に応じた形状（円形・角形・小判形など）で描いています（sys_size欠測・異常値時は直径1.0m）。地表の基準は地点ごとにDEM1A標高を実測して地形に合わせています。人孔地盤高との串刺し検証（有効2,914基）でDEM1A−地盤高は中央値−0.17m（p5〜p95で−0.30〜−0.06m）のため、+0.17m補正して路面（地盤高）に合わせています。DEM1Aが取れない地点はDEM5A（+0.21m補正）で代用します。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
       <p><a href="../">2Dマップ（図式再現版）</a>／<a href="https://city.himeji.gkan.jp/gkan/dataset/aioiruralsewerage" target="_blank" rel="noopener">元データ（カタログ）</a></p>
     </section>
   </aside>
@@ -575,7 +575,7 @@ function addPrism(pos, nor, col, outline, x, y, zBot, zTop, color, colorBot, cap
     for (const [pt, colr] of [[a, ca], [b, cb], [c, cc]]) {
       pos.push(pt[0], pt[1], pt[2]); nor.push(n[0], n[1], n[2]);
       col.push(colr.r, colr.g, colr.b);
-      if (dep) dep.push(Math.max(0, zTop + 0.06 - pt[2])); // 地表面からの表示深さ
+      if (dep) dep.push(Math.max(0, zTop - pt[2])); // DEM面（筒上端）からの表示深さ
     }
     tris++;
   };
@@ -725,6 +725,12 @@ function groundZ(dem) {
 function surfaceZ(ground, dem) {
   return groundZ(dem != null ? dem : ground + DEM_OFFSET);
 }
+/* マンホール上端（筒上端・蓋上面）のZ（伊藤さん指示 2026-12-24）。
+   各人孔地点のDEM面（勾配含む）に一致させる。地盤高がDEMより
+   高ければ筒を削り、低ければ筒を伸ばす。管底高・管頂・人孔底の
+   表示位置は本来のまま変えない（undergroundZ は従来どおり）。
+   DEM実測前は地盤高で代用し、実測完了後の再構築でDEM面に合う。 */
+function manholeTopZ(mh) { return surfaceZ(mh.ground, mh.dem); }
 function depthScaleFactor() {
   // 地下の深さの表示倍率。地形誇張に連動させ、地形の起伏と
   // 地下施設の深さの縮尺を合わせる（理由は上の表示Zの注記）。
@@ -923,6 +929,8 @@ function updateSewerVisibility() {
   if (pipeMesh) pipeMesh.visible = show && view.pipeOn;
   if (pipeLineMesh) pipeLineMesh.visible = show && view.pipeOn;
   if (manholeMesh) manholeMesh.visible = show && view.manholeOn;
+  // 蓋は透視ON/OFF・地上/地下によらず常に表示（上から見える）
+  if (capMesh) capMesh.visible = view.manholeOn;
   return show;
 }
 let pipeTriMap = [], manholeTriMap = [];
@@ -941,6 +949,18 @@ let pipeTriMap = [], manholeTriMap = [];
 const sewerMaterial = () => new THREE.MeshLambertMaterial({
   vertexColors: true, side: THREE.DoubleSide,
   depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth
+});
+/* 蓋専用マテリアル（伊藤さん指示 2026-12-24: 透視モードでなくとも
+   蓋は上から常に見える）。蓋上面はDEM面ちょうどに置くため、
+   描画地形メッシュ（頂点間隔約2mの三角形補間）との数cm〜20cmの
+   差で蓋がメッシュ下に埋もれる地点がある。polygonOffset で深度を
+   手前へ寄せ、上から見たときに地形・背景に隠れないようにする。
+   深度テスト自体は有効のままなので、丘の裏の蓋が前景地形を
+   透けて見えることはない。 */
+const capMaterial = () => new THREE.MeshLambertMaterial({
+  vertexColors: true, side: THREE.DoubleSide,
+  depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth,
+  polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4
 });
 /* 地下施設専用シェーダ（杭化の根本対策）。
    地表面メッシュは有限範囲のため、前景の筒・管は視線がメッシュの
@@ -1106,7 +1126,7 @@ function buildSewerMeshes() {
     sewer.manholes.forEach((mh, idx) => {
       const start = triCount;
       const [x, y] = localXY(mh.lon, mh.lat);
-      const zTop = surfaceZ(mh.ground, mh.dem) - 0.06; // 筒上端は地表面の少し下（蓋が面一に覆う。筒が杭のように突き出して見えない）
+      const zTop = manholeTopZ(mh); // 筒上端＝DEM面ちょうど（地盤高がDEMより高ければ削り、低ければ伸ばす）
       const zBot = undergroundZ(mh.ground, mh.ground - mh.depth, mh.dem); // 人孔底高
       // 実寸の外形（型式で形状、sys_sizeで大きさ、sys_angleで回転）の角柱。
       // 筒は種類別色で、人孔深が大きいほど全体を暗くし、下端はさらに
@@ -1134,9 +1154,9 @@ function buildSewerMeshes() {
     const pos = [], nor = [], col = [];
     for (const mh of sewer.manholes) {
       const [x, y] = localXY(mh.lon, mh.lat);
-      // 蓋上面＝DEM勾配面＋固定0.01m（Zファイト回避のみ。誇張に連動
-      // させないので、どの誇張でもDEM面から1cmで一致する）
-      const z = surfaceZ(mh.ground, mh.dem) + 0.015; // 蓋上面は地表面に面一（Zファイト回避の最小限）
+      // 蓋上面＝DEM勾配面ちょうど（筒上端と同一面）。地形メッシュとの
+      // Zファイト・埋没は capMaterial の polygonOffset で回避する
+      const z = manholeTopZ(mh);
       const sx = view.terrainOn ? (mh.demGx || 0) * view.terrainEx : 0;
       const sy = view.terrainOn ? (mh.demGy || 0) * view.terrainEx : 0;
       const outline = manholeOutline(mh.shape, mh.radius, mh.angle);
@@ -1166,16 +1186,17 @@ function buildSewerMeshes() {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    capMesh = new THREE.Mesh(g, sewerMaterial());
+    capMesh = new THREE.Mesh(g, capMaterial());
+    capMesh.renderOrder = 10; // capScene内で影・建物より後に描き、蓋を上から常に見せる
     capMesh.frustumCulled = false;
     capScene.add(capMesh);
     /* 蓋の接地影: 蓋の外形を1.35倍に広げ、影方向へ少しずらした
-       暗い面を蓋（+0.01m）のすぐ下（+0.004m）のDEM勾配面に描く。
+       暗い面を蓋上面（DEM面）のすぐ下のDEM勾配面に描く。
        蓋の縁に暗い輪ができ、地表に乗って見える。 */
     const spos = [];
     for (const mh of sewer.manholes) {
       const [x, y] = localXY(mh.lon, mh.lat);
-      const z = surfaceZ(mh.ground, mh.dem) + 0.02;
+      const z = manholeTopZ(mh) - 0.01; // 影は蓋上面のすぐ下（蓋を覆わない）
       const sx = view.terrainOn ? (mh.demGx || 0) * view.terrainEx : 0;
       const sy = view.terrainOn ? (mh.demGy || 0) * view.terrainEx : 0;
       const ox = x + SHADOW_DIR[0] * 0.18, oy = y + SHADOW_DIR[1] * 0.18;
