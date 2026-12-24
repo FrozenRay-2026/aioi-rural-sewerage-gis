@@ -89,6 +89,15 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
 .plant-marker{background:#7a0016;color:#fff;border:2px solid #fff;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 1px 5px rgba(0,0,0,.4);cursor:pointer}
 .maplibregl-popup-content{font-size:12px;line-height:1.55;max-width:300px}
 .maplibregl-popup-content h3{margin:0 0 4px;font-size:13px;color:#a0001e}
+/* 属性ポップアップは画面位置に固定する（地下視点ではMapLibre投影と
+   オービット投影がずれ、経緯度アンカーだとタップ位置から離れるため） */
+#pickPopup{position:absolute;z-index:8;display:none;width:min(300px,calc(100% - 16px));
+  max-height:calc(100% - 16px);overflow-y:auto;background:rgba(255,255,255,.97);
+  border:1px solid #bbb;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.3);
+  padding:10px 30px 10px 12px;font-size:12px;line-height:1.55}
+#pickPopup h3{margin:0 0 4px;font-size:13px;color:#a0001e}
+#pickPopupClose{position:absolute;top:2px;right:2px;border:none;background:transparent;
+  color:#555;font-size:18px;line-height:1;padding:6px 8px}
 @media (max-width:768px){
   header{gap:8px;padding:6px 10px}
   header h1{font-size:14px;line-height:1.2}
@@ -106,6 +115,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
   #depthScale .bar{width:14px;height:64px;margin:3px auto}
   #status{left:8px;bottom:28px;max-width:calc(100% - 16px);padding:6px 8px;font-size:11px;line-height:1.4}
   .maplibregl-popup-content{max-width:min(300px,calc(100vw - 48px))}
+  #pickPopup{font-size:12px}
   footer{font-size:10px;padding:4px 8px}
 }
 </style>
@@ -161,18 +171,16 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
       </div>
       <p><button id="underViewBtn2" type="button" aria-pressed="false">地下へ回る（地面の下の視点）</button></p>
       <p><button id="resetView" type="button">若狭野町付近へ戻る</button></p>
-      <p>操作：一般的な地図アプリと同じです。1本指ドラッグ（PCは左ドラッグ）で地図の移動、2本指ピンチで拡大縮小、2本指回転で方位回転、2本指上下ドラッグで傾き変更（上へドラッグし続けると地平線を越えて地面の下へ潜り、管渠・人孔を見上げる視点までシームレスに回ります。下へドラッグすると地上へ戻ります）。ダブルタップで拡大、ダブルタップ後に上下ドラッグで片手ズーム（上へで拡大、下へで縮小）。PCは右ドラッグ／Ctrl+ドラッグで回転・傾き、ホイールで拡大縮小、ダブルクリックで拡大（Shift+ダブルクリックで縮小）。管渠・人孔・建物をタップ／クリックすると属性が出ます（建物の属性は地上側のみ）。</p>
+      <p>操作：一般的な地図アプリと同じです。1本指ドラッグ（PCは左ドラッグ）で地図の移動、2本指ピンチで拡大縮小、2本指回転で方位回転、2本指上下ドラッグで傾き変更（上へドラッグし続けると地平線を越えて地面の下へ潜り、管渠・人孔を見上げる視点までシームレスに回ります。下へドラッグすると地上へ戻ります）。ダブルタップで拡大、ダブルタップ後に上下ドラッグで片手ズーム（上へで拡大、下へで縮小）。PCは右ドラッグ／Ctrl+ドラッグで回転・傾き、ホイールで拡大縮小、ダブルクリックで拡大（Shift+ダブルクリックで縮小）。管渠・人孔・建物をタップ／クリックすると属性が出ます（管渠・人孔は地上・地下・透視ON/OFFのいずれでも出ます。建物の属性は地上側のみ）。</p>
     </section>
     <section>
       <h2>凡例</h2>
       <ul class="legend">
         <li><span class="sw" style="background:linear-gradient(90deg,#f67a40,#3e080e)"></span>管渠（普通管渠。土被り＝管頂深が深いほど暗い。太さは呼び径の実寸、中心線も表示）</li>
         <li><span class="sw" style="background:linear-gradient(90deg,#ff7f0e,#522904)"></span>管渠（圧送管。深いほど暗い橙。太さは呼び径の実寸、中心線も表示）</li>
-        <li><span class="sw cyl" style="background:linear-gradient(180deg,#1f77b4,#0a263a)"></span>人孔（通常。青。人孔深が大きいほど・筒の下部ほど暗い。大きさ・形状は型式とsys_sizeの実寸。上端＝DEM面（地盤高がDEMより高ければ筒を削り、低ければ伸ばす）、下端＝人孔底高）</li>
-        <li><span class="sw cyl" style="background:linear-gradient(180deg,#8e44ad,#2e1638)"></span>人孔（ポンプ。紫。深いほど暗い）</li>
-        <li><span class="sw cyl" style="background:linear-gradient(180deg,#1a9850,#08311a)"></span>人孔（吐け口。緑。深いほど暗い）</li>
-        <li><span class="sw cyl" style="background:#3a3f44"></span>人孔の蓋上面（鉄色。DEM面に一致し、透視OFFでも上から見える）</li>
-        <li><span class="sw" style="background:#cfd6dd"></span>建物（高さは推定。下記参照。地表面の暗い面は北西の光源による影）</li>
+        <li><span class="sw cyl" style="background:linear-gradient(180deg,#d9d9d9,#3f3f3f)"></span>人孔（筒は灰色。地表面近くは薄い灰色、地下深くほど濃い灰色。大きさ・形状は型式とsys_sizeの実寸。上端＝DEM面（地盤高がDEMより高ければ筒を削り、低ければ伸ばす）、下端＝人孔底高）</li>
+        <li><span class="sw cyl" style="background:#000"></span>人孔の蓋上面（黒。DEM面に一致し、透視OFFでも上から見える）</li>
+        <li><span class="sw" style="background:#cfd6dd"></span>建物（高さは推定。下記参照。地下視点でも見える）</li>
         <li><span class="sw" style="background:#8fb7d9"></span>建物（OpenStreetMapに高さ・階数あり）</li>
         <li><span class="sw" style="background:linear-gradient(90deg,#f67a40,#3e080e)"></span>土被りの深さ（地表0m→管頂3m以上、深いほど暗い）</li>
       </ul>
@@ -180,8 +188,8 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
     <section class="about">
       <h2>出典・高さの扱い</h2>
       <p>下水データ：相生市農業集落排水図（姫路市・播磨圏域連携中枢都市圏オープンデータカタログ、PDL1.0）。管渠は呼び径・管頂深・上流／下流管底高、人孔は人孔深・地盤高の属性を使い、公開先GeoJSONを直接参照しています（複製・保存なし）。</p>
-      <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図・全国最新写真・最適化ベクトルタイル建物）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m／その他一部4m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。建物は輪郭内の最高DEM標高の上に建て（屋根＝最高DEM×地形誇張＋高さ、壁の下端は輪郭の辺を細分した点ごとのDEM面に沿わせる）、斜面でも地形に埋まらず、どの縮尺・誇張でも下部がDEM面に接します。マンホールの蓋上面もDEM面（勾配込み）に一致させています。建物とマンホールには、北西上空の光源（陰影起伏図と同じ方位）で南東へ落ちる影をDEM面に描き、接地して見えるようにしています（地下視点では影は消えます）。</p>
-      <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒、人孔は上端をDEM面に合わせ（地盤高がDEMより高ければ筒を削り、低ければ伸ばします）、下端は人孔底高のままの型式別角柱として地下に配置しています。蓋は透視モードでなくとも上から見えます。管底高・管頂・人孔底の表示位置は本来のままです。地下の深さ誇張は地盤高を基準に土被り・人孔深を伸ばすもので、地形誇張を上げたときは深さにも同じ倍率を連動させて地形の起伏と縮尺を合わせます（地形誇張1倍未満では深さは縮めません）。地下埋設物は深いものほど暗い色にしています。管渠は土被りが深いほど明るい橙赤から暗い濃赤へ（圧送管は橙を保って暗く）、人孔筒は種類別色（通常は青、ポンプは紫、吐け口は緑）を保ちながら人孔深が大きいほど・筒の下部ほど暗くなります。マンホールの蓋上面は筒とは別の鉄色（暗い灰色）です。管の太さは実寸で、表示直径＝呼び径です（65mm管は直径0.065m、150mm管は0.150m、250mm管は0.250m）。属性に管厚があれば外径＝呼び径＋管厚×2で描きますが、このデータには管厚属性がないため呼び径を外径として扱っています（管頂高＝管底高＋呼び径の関係もこの扱いです）。人孔も実寸で、sys_size（mm）を直径（一辺・長径）として、型式に応じた形状（円形・角形・小判形など）で描いています（sys_size欠測・異常値時は直径1.0m）。地表の基準は地点ごとにDEM1A標高を実測して地形に合わせています。人孔地盤高との串刺し検証（有効2,914基）でDEM1A−地盤高は中央値−0.17m（p5〜p95で−0.30〜−0.06m）のため、+0.17m補正して路面（地盤高）に合わせています。DEM1Aが取れない地点はDEM5A（+0.21m補正）で代用します。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
+      <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図・全国最新写真・最適化ベクトルタイル建物）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m／その他一部4m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。建物は輪郭内の最高DEM標高の上に建て（屋根＝最高DEM×地形誇張＋高さ、壁の下端は輪郭の辺を細分した点ごとのDEM面に沿わせる）、斜面でも地形に埋まらず、どの縮尺・誇張でも下部がDEM面に接します。マンホールの蓋上面もDEM面（勾配込み）に一致させています。建物は地下視点（地面の下から見上げる視点）でも表示します。建物・マンホールの影は表示しません。</p>
+      <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒、人孔は上端をDEM面に合わせ（地盤高がDEMより高ければ筒を削り、低ければ伸ばします）、下端は人孔底高のままの型式別角柱として地下に配置しています。蓋は透視モードでなくとも上から見えます。管底高・管頂・人孔底の表示位置は本来のままです。地下の深さ誇張は地盤高を基準に土被り・人孔深を伸ばすもので、地形誇張を上げたときは深さにも同じ倍率を連動させて地形の起伏と縮尺を合わせます（地形誇張1倍未満では深さは縮めません）。地下埋設物は深いものほど暗い色にしています。管渠は土被りが深いほど明るい橙赤から暗い濃赤へ（圧送管は橙を保って暗く）、人孔筒は灰色で、地表面近くは薄い灰色、地下深くほど濃い灰色になります（種類による色分けはしません。人孔機能はクリック属性で確認できます）。マンホールの蓋上面は黒です。管の太さは実寸で、表示直径＝呼び径です（65mm管は直径0.065m、150mm管は0.150m、250mm管は0.250m）。属性に管厚があれば外径＝呼び径＋管厚×2で描きますが、このデータには管厚属性がないため呼び径を外径として扱っています（管頂高＝管底高＋呼び径の関係もこの扱いです）。人孔も実寸で、sys_size（mm）を直径（一辺・長径）として、型式に応じた形状（円形・角形・小判形など）で描いています（sys_size欠測・異常値時は直径1.0m）。地表の基準は地点ごとにDEM1A標高を実測して地形に合わせています。人孔地盤高との串刺し検証（有効2,914基）でDEM1A−地盤高は中央値−0.17m（p5〜p95で−0.30〜−0.06m）のため、+0.17m補正して路面（地盤高）に合わせています。DEM1Aが取れない地点はDEM5A（+0.21m補正）で代用します。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
       <p><a href="../">2Dマップ（図式再現版）</a>／<a href="https://city.himeji.gkan.jp/gkan/dataset/aioiruralsewerage" target="_blank" rel="noopener">元データ（カタログ）</a></p>
     </section>
   </aside>
@@ -200,6 +208,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
       </div>
       <div style="text-align:center;opacity:.85">深いほど暗い</div>
     </div>
+    <div id="pickPopup" role="dialog" aria-label="属性"><button id="pickPopupClose" type="button" aria-label="閉じる">×</button><div id="pickPopupBody"></div></div>
     <div id="status">管渠・人孔を読み込み中…</div>
     <button id="retrySewer" type="button">取得を再試行</button>
   </main>
@@ -518,22 +527,21 @@ function depthColor(depth) {
   return 'rgb(' + r + ',' + g + ',' + b + ')';
 }
 function darkenByDepth(color, depth) {
-  // 種類色を保ったまま、深いほど暗くする（圧送管・人孔筒用）。
+  // 種類色を保ったまま、深いほど暗くする（圧送管用）。
   // 土被り/人孔深0.3m以下で等倍、3m以上で0.32倍。判別できる暗さに留める。
   const t = Math.max(0, Math.min(1, ((depth == null ? 1.2 : depth) - 0.3) / 2.7));
   return color.clone().multiplyScalar(1 - 0.68 * Math.pow(t, 0.75));
 }
-// マンホール蓋の上面色: 筒の種類別色とは別の鉄色（暗い灰色）。
+// マンホール蓋の上面色は黒（伊藤さん指示 2026-12-24）。
 // 透視OFFで蓋だけ見えるときも路面の蓋として判別できる。
-const CAP_TOP_COLOR = new THREE.Color('#3a3f44');
-function manholeColor(func, type) {
-  // 人孔筒は種類別に色分けし、深いもの・筒の下部ほど暗くする
-  // （伊藤さん指示 2026-12-23。蓋の上面は鉄色 CAP_TOP_COLOR）。
-  // 管渠の赤系・圧送管の橙と区別できる色系統にする。
-  // 吐け口は人孔機能・人孔型式のどちらに入っていても拾う。
-  if (func === 'ポンプ') return new THREE.Color('#8e44ad'); // 紫
-  if (func === '吐け口' || String(type || '').startsWith('吐け口')) return new THREE.Color('#1a9850'); // 緑
-  return new THREE.Color('#1f77b4'); // 通常: 青
+const CAP_TOP_COLOR = new THREE.Color('#000000');
+// 人孔筒は灰色。地表面近くは薄い灰色、地下深くほど濃い灰色にする
+// （伊藤さん指示 2026-12-24。種類別色は廃止し、人孔機能は属性で示す）。
+// depth は地表面からの深さ(m)。0mで #d9d9d9、3m以上で #3f3f3f。
+function manholeGrey(depth) {
+  const t = Math.pow(Math.max(0, Math.min(1, (depth || 0) / 3)), 0.8);
+  const v = Math.round(217 - 154 * t);
+  return new THREE.Color(v / 255, v / 255, v / 255);
 }
 function manholeShape(type) {
   // 2D版図式（site/app.js manholeShape）と同じ型式→形状対応
@@ -569,7 +577,7 @@ function addPrism(pos, nor, col, outline, x, y, zBot, zTop, color, colorBot, cap
   // 外形をそのまま上下に伸ばした角柱（側面は平面法線、上下は扇形分割）
   let tris = 0;
   // 側面は上端=color、下端=colorBot（深いほど暗い）のグラデーション。
-  // 上面は capColor（蓋の鉄色）、下面は colorBot。
+  // 上面は capColor（蓋の黒）、下面は colorBot。
   const cBot = colorBot || color, cCap = capColor || color;
   const tri = (a, b, c, n, ca, cb, cc) => {
     for (const [pt, colr] of [[a, ca], [b, cb], [c, cc]]) {
@@ -672,7 +680,8 @@ const view = { terrainOn: true, terrainEx: 1.4, underEx: 2, xray: true, pipeOn: 
    elevation: カメラの仰角。負=地上（見下ろし）、0=地平線、正=地下
    （地面の下から見上げ）。blend: 地平線付近（-12度〜+8度）で0→1に
    滑らかに変わる混合率で、MapLibre行列とオービット行列、背景レイヤと
-   地形裏面・建物基礎の不透明度を連続的に切り替える（詳細は後段の節）。 */
+   地形裏面の不透明度を連続的に切り替える（詳細は後段の節）。
+   建物プリズムは地上・地下共通で常時表示する。 */
 const under = {
   active: false, blend: 0, target: null, targetDem: null, surfaceZ: 0,
   centerXY: [0, 0], extent: 400, azimuth: 162, elevation: -30, distance: 2000,
@@ -681,7 +690,7 @@ const under = {
   ready: false, surfaceCenter: null, terrainKey: '',
   pointers: new Map(), velAz: 0, velEl: 0, velPanX: 0, velPanY: 0,
   inertiaId: 0, animId: 0, zoomAnimId: 0, gesture: null, doubleTap: null,
-  lastTap: null, pickTimer: 0, lastPopup: null, lastMoveAt: 0,
+  lastTap: null, pickTimer: 0, lastMoveAt: 0,
   downAt: 0, downPoint: null, moved: 0,
   syncingUntil: 0, skyMode: '', prebuildForce: false, buildingRetry: false,
   lastBuildingRetry: 0, lastPaintBlend: -1
@@ -875,26 +884,9 @@ function addCylinder(pos, nor, col, p1, p2, r, sides, color, caps, color2, dep, 
 }
 
 let threeScene = null, capScene = null, surfaceScene = null, pipeMesh = null, pipeLineMesh = null, manholeMesh = null, capMesh = null;
-let capShadowMesh = null, buildingShadowMesh = null;
-/* 接地の影（2026-12-23 伊藤さん提案「地表面に建物の影描いてみたら？」）。
-   建物・マンホールが宙に浮いて見えるのは、地表が半透明で接地の
-   手がかりが無いため。光源は北西上空（陰影起伏図の方位315°）に固定し、
-   影は南東へ落とす。影はDEM面（groundZ）に沿わせた半透明の暗い
-   ポリゴンで、蓋と同じ capScene（地形メッシュの深度テストを受ける
-   レイヤ）に描くため、丘の裏の影は前景地形に隠れる。地下へ回るほど
-   薄くして消す（applyOrbitVisuals）。濃さは地表が読める程度に留める。
-   SHADOW_DIR: 高さ1mあたりの影のずれ（東, 北）。光源方向
-   (-0.45, +0.75, 1) の水平成分を反転したもので、太陽高度約49°。 */
-const SHADOW_DIR = [0.45, -0.75];
-const BUILDING_SHADOW_OPACITY = 0.38;
-const CAP_SHADOW_OPACITY = 0.45;
-function shadowMaterial(opacity) {
-  return new THREE.MeshBasicMaterial({
-    color: 0x1a140e, transparent: true, opacity,
-    side: THREE.DoubleSide, depthTest: true, depthWrite: false,
-    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
-  });
-}
+/* 建物・マンホールの影は表示しない（伊藤さん指示 2026-12-24）。
+   以前は接地感のためDEM面に影ポリゴンを描いていたが廃止した。
+   陰影起伏図（地形の陰影）レイヤ自体は従来どおり表示切替できる。 */
 /* 地下施設（管円筒・中心線・人孔筒）の表示判定はここ1か所で決める。
    透視ON、または地下視点（仰角>0、地面の下から見上げ）のときだけ表示。
    以前は blend>0.02（仰角-12度付近から）で表示していたため、透視OFFでも
@@ -1043,12 +1035,31 @@ const undergroundMaterial = (kind) => new THREE.ShaderMaterial({
     }`,
   vertexColors: true
 });
+/* 管中心線の表示座標（描画とクリック判定で同じ式を使う）。
+   中心標高＝管底高＋呼び径/2を上流→下流で補間し勾配どおり傾ける。
+   管頂がDEM面より確実に下に来るよう、土被りがほぼ0の区間でも
+   管頂を地表基準の0.15m下までに抑える（地点DEM実測と描画メッシュ面の
+   差が最大+0.20m表示換算あるため。実測では中心付近60区間中1区間だけ
+   管頂がメッシュ面+0.08mだった）。 */
+function pipeCenterPoint(pipe, i) {
+  const [lon, lat] = pipe.pts[i];
+  const t = pipe.cum[i] / pipe.totalLen;
+  const invert = pipe.upInvert + (pipe.downInvert - pipe.upInvert) * t;
+  const ground = pipe.upGround + (pipe.downGround - pipe.upGround) * t;
+  const dem = pipe.demUp != null && pipe.demDown != null
+    ? pipe.demUp + (pipe.demDown - pipe.demUp) * t
+    : (pipe.demUp != null ? pipe.demUp : pipe.demDown);
+  const [x, y] = localXY(lon, lat);
+  const z = Math.min(undergroundZ(ground, invert + pipe.diaM / 2, dem),
+    surfaceZ(ground, dem) - pipe.radius - 0.15);
+  return new THREE.Vector3(x, y, z);
+}
 function buildSewerMeshes() {
   if (!threeScene && !capScene) return;
-  for (const [scene, m] of [[threeScene, pipeMesh], [threeScene, pipeLineMesh], [threeScene, manholeMesh], [capScene, capMesh], [capScene, capShadowMesh]]) {
+  for (const [scene, m] of [[threeScene, pipeMesh], [threeScene, pipeLineMesh], [threeScene, manholeMesh], [capScene, capMesh]]) {
     if (scene && m) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
   }
-  pipeMesh = pipeLineMesh = manholeMesh = capMesh = capShadowMesh = null; pipeTriMap = []; manholeTriMap = [];
+  pipeMesh = pipeLineMesh = manholeMesh = capMesh = null; pipeTriMap = []; manholeTriMap = [];
   sewerUniformSets.length = 0; // 旧マテリアルのuniformsを更新対象から外す
   if (threeScene && view.pipeOn && sewer.pipes.length) {
     const pos = [], nor = [], col = [], dep = [];
@@ -1064,21 +1075,7 @@ function buildSewerMeshes() {
         return pipe.pressure ? darkenByDepth(pipe.color, cover)
           : new THREE.Color(depthColor(cover));
       });
-      const pts = pipe.pts.map(([lon, lat], i) => {
-        const t = pipe.cum[i] / pipe.totalLen;
-        const invert = pipe.upInvert + (pipe.downInvert - pipe.upInvert) * t;
-        const ground = pipe.upGround + (pipe.downGround - pipe.upGround) * t;
-        const dem = pipe.demUp != null && pipe.demDown != null
-          ? pipe.demUp + (pipe.demDown - pipe.demUp) * t : (pipe.demUp != null ? pipe.demUp : pipe.demDown);
-        const [x, y] = localXY(lon, lat);
-        // 管頂がDEM面（描画地形メッシュ面）より確実に下に来るよう、
-        // 土被りがほぼ0の区間でも管頂を地表基準の0.15m下までに抑える
-        // （地点DEM実測とメッシュ面の差が最大+0.20m表示換算あるため。
-        // 実測では中心付近60区間中1区間だけ管頂がメッシュ面+0.08mだった）
-        const z = Math.min(undergroundZ(ground, invert + pipe.diaM / 2, dem),
-          surfaceZ(ground, dem) - pipe.radius - 0.15);
-        return new THREE.Vector3(x, y, z);
-      });
+      const pts = pipe.pts.map((_, i) => pipeCenterPoint(pipe, i));
       const ptDepths = pipe.pts.map((_, i) => {
         const t = pipe.cum[i] / pipe.totalLen;
         const invert = pipe.upInvert + (pipe.downInvert - pipe.upInvert) * t;
@@ -1129,10 +1126,10 @@ function buildSewerMeshes() {
       const zTop = manholeTopZ(mh); // 筒上端＝DEM面ちょうど（地盤高がDEMより高ければ削り、低ければ伸ばす）
       const zBot = undergroundZ(mh.ground, mh.ground - mh.depth, mh.dem); // 人孔底高
       // 実寸の外形（型式で形状、sys_sizeで大きさ、sys_angleで回転）の角柱。
-      // 筒は種類別色で、人孔深が大きいほど全体を暗くし、下端はさらに
-      // 暗くする（深い埋設物ほど暗い）。上面は蓋の鉄色。
-      const mhTop = darkenByDepth(mh.color, Math.min(mh.depth, 1.6));
-      const mhBot = darkenByDepth(mh.color, mh.depth + 0.8);
+      // 筒は灰色で、地表面近く（上端）は薄い灰色、人孔底（深さ＝人孔深）
+      // ほど濃い灰色へのグラデーション。上面は蓋の黒。
+      const mhTop = manholeGrey(0);
+      const mhBot = manholeGrey(mh.depth);
       const slope = view.terrainOn
         ? [(mh.demGx || 0) * view.terrainEx, (mh.demGy || 0) * view.terrainEx] : [0, 0];
       triCount += addPrism(pos, nor, col, manholeOutline(mh.shape, mh.radius, mh.angle), x, y, zBot, zTop, mhTop, mhBot, CAP_TOP_COLOR, slope, dep);
@@ -1167,7 +1164,7 @@ function buildSewerMeshes() {
           [x + o2[0], y + o2[1], z + o2[0] * sx + o2[1] * sy]];
         for (const pt of pts) {
           pos.push(pt[0], pt[1], pt[2]); nor.push(0, 0, 1);
-          col.push(CAP_TOP_COLOR.r, CAP_TOP_COLOR.g, CAP_TOP_COLOR.b); // 蓋上面は鉄色
+          col.push(CAP_TOP_COLOR.r, CAP_TOP_COLOR.g, CAP_TOP_COLOR.b); // 蓋上面は黒
         }
         // 蓋の側面を地表下0.4mまで伸ばす。地点DEM実測（1m画素双線形）と
         // 描画地形メッシュ（z17タイル・頂点間隔約2mの三角形補間）の差は
@@ -1187,33 +1184,9 @@ function buildSewerMeshes() {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     capMesh = new THREE.Mesh(g, capMaterial());
-    capMesh.renderOrder = 10; // capScene内で影・建物より後に描き、蓋を上から常に見せる
+    capMesh.renderOrder = 10; // capScene内で建物より後に描き、蓋を上から常に見せる
     capMesh.frustumCulled = false;
     capScene.add(capMesh);
-    /* 蓋の接地影: 蓋の外形を1.35倍に広げ、影方向へ少しずらした
-       暗い面を蓋上面（DEM面）のすぐ下のDEM勾配面に描く。
-       蓋の縁に暗い輪ができ、地表に乗って見える。 */
-    const spos = [];
-    for (const mh of sewer.manholes) {
-      const [x, y] = localXY(mh.lon, mh.lat);
-      const z = manholeTopZ(mh) - 0.01; // 影は蓋上面のすぐ下（蓋を覆わない）
-      const sx = view.terrainOn ? (mh.demGx || 0) * view.terrainEx : 0;
-      const sy = view.terrainOn ? (mh.demGy || 0) * view.terrainEx : 0;
-      const ox = x + SHADOW_DIR[0] * 0.18, oy = y + SHADOW_DIR[1] * 0.18;
-      const outline = manholeOutline(mh.shape, mh.radius * 1.35 + 0.06, mh.angle);
-      for (let i = 0; i < outline.length; i++) {
-        const o1 = outline[i], o2 = outline[(i + 1) % outline.length];
-        spos.push(ox, oy, z,
-          ox + o1[0], oy + o1[1], z + o1[0] * sx + o1[1] * sy,
-          ox + o2[0], oy + o2[1], z + o2[0] * sx + o2[1] * sy);
-      }
-    }
-    const sg = new THREE.BufferGeometry();
-    sg.setAttribute('position', new THREE.Float32BufferAttribute(spos, 3));
-    capShadowMesh = new THREE.Mesh(sg, shadowMaterial(CAP_SHADOW_OPACITY));
-    capShadowMesh.frustumCulled = false;
-    capShadowMesh.renderOrder = -1; // 蓋より先に描く
-    capScene.add(capShadowMesh);
   }
   updateSewerVisibility();
   map.triggerRepaint();
@@ -1235,7 +1208,7 @@ function makeScene() {
   const scene = new THREE.Scene();
   scene.add(new THREE.AmbientLight(0xffe8d6, 0.62));
   const sun = new THREE.DirectionalLight(0xfff2e0, 0.95);
-  sun.position.set(-0.45, 0.75, 1); // 北西上空（x=東,y=北。陰影起伏図の光源方位315°・接地影のSHADOW_DIRと一致）
+  sun.position.set(-0.45, 0.75, 1); // 北西上空（x=東,y=北。陰影起伏図の光源方位315°と一致。影は描かない）
   scene.add(sun);
   // 地下視点用に下から照らす光（地上視点では消す）
   const underLight = new THREE.DirectionalLight(0xfff4e0, 0);
@@ -1310,7 +1283,10 @@ const sewerLayer = {
     // 描画直前にも判定を再適用する（状態変更と再構築の競合で
     // 透視OFFなのに中心線だけ残る、を描画側でも防ぐ）
     const show = updateSewerVisibility();
-    const clearDepth = show && ((pipeMesh && pipeMesh.visible) || (pipeLineMesh && pipeLineMesh.visible) || (manholeMesh && manholeMesh.visible));
+    // 地下視点では管・人孔チェックOFFでも、後段の蓋・建物が地形深度に
+    // 隠れないよう深度をクリアする（建物は地下からも見える仕様）
+    const clearDepth = (show && ((pipeMesh && pipeMesh.visible) || (pipeLineMesh && pipeLineMesh.visible) || (manholeMesh && manholeMesh.visible)))
+      || under.elevation >= 8;
     renderThree(this, threeScene, gl, matrix, clearDepth);
   }
 };
@@ -1322,7 +1298,7 @@ const sewerLayer = {
    透視表示のため地下施設は深度クリア後に描かれ、そのままだと
    人孔筒が地表より上へ杭のように突き出して見え、建物も平らな
    地図シートの上に浮いて見えた。そこで描画順を
-   地下施設 → 半透明の地表面メッシュ（DEM面） → 蓋・影・建物
+   地下施設 → 半透明の地表面メッシュ（DEM面） → 蓋・建物
    とし、地表面の面が地下施設を覆って色を落とし（地下にあると
    読める）、蓋・建物はその面の上に接地して見えるようにする。
    地表面メッシュは深度を書くため、建物スカート・蓋側面の
@@ -1347,30 +1323,95 @@ const capLayer = {
   render(gl, matrix) { renderThree(this, capScene, gl, matrix); }
 };
 
-/* クリック位置から地下の管渠・人孔を拾う（レイキャスト） */
-function pickSewer(point) {
-  if (!sewerLayer.projectionMatrix || !sewerVisible()) return null; // 透視OFFの地上では拾わない
-  const rect = map.getCanvas().getBoundingClientRect();
-  const ndc = new THREE.Vector2(point.x / rect.width * 2 - 1, -(point.y / rect.height) * 2 + 1);
-  const inv = new THREE.Matrix4().copy(sewerLayer.projectionMatrix).invert();
-  const near = new THREE.Vector3(ndc.x, ndc.y, -1).applyMatrix4(inv);
-  const far = new THREE.Vector3(ndc.x, ndc.y, 1).applyMatrix4(inv);
-  const raycaster = new THREE.Raycaster(near, far.sub(near).normalize());
-  const targets = [];
-  if (manholeMesh) targets.push({ mesh: manholeMesh, map: manholeTriMap, kind: 'manhole' });
-  if (pipeMesh) targets.push({ mesh: pipeMesh, map: pipeTriMap, kind: 'pipe' });
+/* クリック／タップ位置から管渠・人孔を拾う（画面距離判定）。
+   伊藤さん指示 2026-12-24: マンホールと管渠はクリックしたら属性を
+   表示する。地上・地下・透視ON/OFFのいずれでも確実に出ること。
+   旧方式は (1) 透視OFFの地上では判定自体を止めていた、(2) 実寸の
+   細い管（直径65〜250mm）・小さい蓋へのレイキャスト命中が必須で、
+   特にスマホのタップではほぼ当たらなかった。
+   新方式: 管中心線と人孔軸（蓋上面〜人孔底）を現在の投影行列で
+   画面座標へ投影し、タップ位置から一定ピクセル以内で最も近いものを
+   拾う（タッチ30px／マウス20px。人孔は管との交点で優先するため
+   8pxの優遇を付ける）。表示状態（透視・地下視点）には依存しない。
+   レイヤチェックOFFの種類は拾わない。 */
+function pickSewer(point, touch) {
+  const matrix = sewerLayer.projectionMatrix || capLayer.projectionMatrix;
+  if (!matrix) return null;
+  const canvas = map.getCanvas();
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  if (!W || !H) return null;
+  const threshold = touch ? 30 : 20;
+  const v4 = new THREE.Vector4();
+  const project = v => {
+    v4.set(v.x, v.y, v.z, 1).applyMatrix4(matrix);
+    if (v4.w <= 0) return null; // カメラの後ろ
+    const nx = v4.x / v4.w, ny = v4.y / v4.w, nz = v4.z / v4.w;
+    if (nz < -1.05 || nz > 1.05) return null;
+    return { x: (nx + 1) / 2 * W, y: (1 - ny) / 2 * H };
+  };
+  const segDist = (a, b) => {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const len2 = dx * dx + dy * dy;
+    let t = len2 ? ((point.x - a.x) * dx + (point.y - a.y) * dy) / len2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(point.x - (a.x + dx * t), point.y - (a.y + dy * t));
+  };
   let best = null;
-  for (const t of targets) {
-    const hits = raycaster.intersectObject(t.mesh);
-    if (!hits.length) continue;
-    const hit = hits[0];
-    const range = t.map.find(r => hit.faceIndex >= r.start && hit.faceIndex < r.end);
-    if (range && (!best || hit.distance < best.distance)) {
-      best = { kind: t.kind, index: range.index, distance: hit.distance };
-    }
+  const consider = (kind, index, dist) => {
+    if (dist > threshold) return;
+    const score = dist - (kind === 'manhole' ? 8 : 0); // 交点では人孔優先
+    if (!best || score < best.score) best = { kind, index, distance: dist, score };
+  };
+  if (view.manholeOn) {
+    sewer.manholes.forEach((mh, idx) => {
+      const [x, y] = localXY(mh.lon, mh.lat);
+      const top = project(new THREE.Vector3(x, y, manholeTopZ(mh)));
+      if (!top) return;
+      const bot = project(new THREE.Vector3(x, y,
+        undergroundZ(mh.ground, mh.ground - mh.depth, mh.dem)));
+      consider('manhole', idx, bot ? segDist(top, bot)
+        : Math.hypot(point.x - top.x, point.y - top.y));
+    });
+  }
+  if (view.pipeOn) {
+    sewer.pipes.forEach((pipe, idx) => {
+      let prev = null;
+      for (let i = 0; i < pipe.pts.length; i++) {
+        const cur = project(pipeCenterPoint(pipe, i));
+        if (prev && cur) consider('pipe', idx, segDist(prev, cur));
+        prev = cur;
+      }
+    });
   }
   return best;
 }
+
+/* 属性ポップアップ（画面位置固定）。
+   MapLibreの経緯度アンカー式ポップアップは、地下視点では投影が
+   オービット側とずれてタップ位置から離れた場所に出る（出ないように
+   見える）ため、タップした画面位置の近くに固定表示する。 */
+function hidePickPopup() {
+  const el = document.getElementById('pickPopup');
+  if (el) el.style.display = 'none';
+}
+function showPickPopup(html, point) {
+  const el = document.getElementById('pickPopup');
+  const body = document.getElementById('pickPopupBody');
+  if (!el || !body) return;
+  body.innerHTML = html;
+  el.style.display = 'block';
+  el.style.visibility = 'hidden';
+  const canvas = map.getCanvas();
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  const w = el.offsetWidth, h = el.offsetHeight;
+  let left = point.x + 14, top = point.y + 14;
+  if (left + w > W - 8) left = point.x - w - 14;
+  if (top + h > H - 8) top = point.y - h - 14;
+  el.style.left = Math.max(8, Math.min(left, W - w - 8)) + 'px';
+  el.style.top = Math.max(8, Math.min(top, H - h - 8)) + 'px';
+  el.style.visibility = 'visible';
+}
+document.getElementById('pickPopupClose').addEventListener('click', hidePickPopup);
 
 /* 選択区間の縦断図（地盤高・管頂・管底） */
 function profileSvg(pipe) {
@@ -1485,7 +1526,6 @@ async function loadManholes() {
           return sz != null && sz >= 100 && sz <= 5000 ? sz / 2000 : 0.5; })(),
         shape: manholeShape(p['人孔型式']),
         angle: num(p.sys_angle) || 0,
-        color: manholeColor(p['人孔機能'], p['人孔型式']),
         props: p
       });
     }
@@ -1591,7 +1631,7 @@ async function loadOsmBuildings() {
     }
     if (!map.getSource('osmBuildings')) return;
     map.getSource('osmBuildings').setData({ type: 'FeatureCollection', features: feats });
-    schedulePrebuild(true); // 建物基礎プリズムにも実高さを反映する
+    schedulePrebuild(true); // 建物プリズムにも実高さを反映する
     if (feats.length) {
       setStatus('osm', 'OpenStreetMapで高さ・階数がある建物 ' + feats.length + '棟を実値で表示中（他は推定高さ）');
       setTimeout(() => setStatus('osm', null), 8000);
@@ -1687,17 +1727,17 @@ map.on('load', () => {
   // その後で深度をクリアして透視表示する）。
   map.addLayer(sewerLayer, 'buildings');
   map.addLayer(surfaceLayer, 'buildings'); // 地下施設の上に地表面の面
-  map.addLayer(capLayer, 'buildings');     // 蓋・影・建物は地表面の上
+  map.addLayer(capLayer, 'buildings');     // 蓋・建物は地表面の上
   applyXray();
   buildSewerMeshes(); // 先に届いていた管・人孔をここで描く
   if (sewerReady) schedulePrebuild();
 });
 
-/* クリックで属性（地下の管渠・人孔を優先）。
-   クリックはオービット操作側でドラッグと区別して handlePick を呼ぶ
-   （ポップアップの位置はクリックした画面位置に合わせる）。 */
-function handlePick(point, lngLat) {
-  const picked = pickSewer(point);
+/* クリックで属性（管渠・人孔を優先。地上・地下・透視ON/OFF共通）。
+   クリックはオービット操作側でドラッグと区別して handlePick を呼ぶ。
+   ポップアップはクリックした画面位置に固定表示する（showPickPopup）。 */
+function handlePick(point, lngLat, touch) {
+  const picked = pickSewer(point, touch);
   if (picked && picked.kind === 'pipe') {
     const pipe = sewer.pipes[picked.index], p = pipe.props;
     const html = popupHtml('管渠（地下）', [
@@ -1712,7 +1752,7 @@ function handlePick(point, lngLat) {
       ['区間距離', p['区間距離'] ? p['区間距離'] + 'm' : ''],
       ['管材質', p['管材質']], ['処理区', p['処理区']]
     ]) + profileSvg(pipe);
-    under.lastPopup = new maplibregl.Popup({ maxWidth: '320px' }).setLngLat(lngLat).setHTML(html).addTo(map);
+    showPickPopup(html, point);
     return;
   }
   if (picked && picked.kind === 'manhole') {
@@ -1724,13 +1764,13 @@ function handlePick(point, lngLat) {
       ['人孔底高', fmt(mh.ground - mh.depth, 3) + 'm'],
       ['ポンプ名称', p['ポンプ名称']], ['処理区', p['処理区']]
     ]);
-    under.lastPopup = new maplibregl.Popup().setLngLat(lngLat).setHTML(html).addTo(map);
+    showPickPopup(html, point);
     return;
   }
-  if (under.blend >= 0.5) return; // 建物の属性は地上側のみ
+  if (under.blend >= 0.5) { hidePickPopup(); return; } // 建物の属性は地上側のみ
   const layers = ['osm-buildings', 'buildings'].filter(id => map.getLayer(id));
   const hits = map.queryRenderedFeatures(point, { layers });
-  if (!hits.length) return;
+  if (!hits.length) { hidePickPopup(); return; }
   const f = hits[0];
   const html = f.layer.id === 'osm-buildings'
     ? popupHtml(f.properties.name || '建物（OpenStreetMap）', [
@@ -1738,7 +1778,7 @@ function handlePick(point, lngLat) {
         ['表示高さ(m)', Math.round(f.properties._h * 10) / 10]
       ])
     : popupHtml('建物（地理院タイル）', [['高さ', '推定（種別による）']]);
-  under.lastPopup = new maplibregl.Popup().setLngLat(lngLat).setHTML(html).addTo(map);
+  showPickPopup(html, point);
 }
 
 /* ===== 地上〜地下シームレス回転（グルグル回して地面の下から見る） =====
@@ -1748,9 +1788,10 @@ function handlePick(point, lngLat) {
    変える。仰角-12度〜+8度（地平線付近）では混合率blendを0→1に滑らかに
    変え、(1) Three.jsの投影行列をMapLibre行列からオービット行列へ補間、
    (2) 背景図・陰影・建物fill-extrusionの不透明度を下げ、代わりに
-   事前生成した地形裏面メッシュと建物基礎プリズムの不透明度を上げる。
+   事前生成した地形裏面メッシュの不透明度を上げる。建物プリズム
+   自体は地上・地下共通で常時不透明表示し、地下からも見える。
    ボタン切替や生成待ちで止まることはない。
-   地形裏面と建物基礎は、地上にいる間に背景で事前生成・キャッシュし
+   地形裏面と建物プリズムは、地上にいる間に背景で事前生成・キャッシュし
    （schedulePrebuild）、新しいメッシュができてから旧メッシュと差し替える
    ため、回転中に生成待ちで止まらない。生成は蓋・建物と同じsampleDem（DEM1A→5A→10B）で33×33グリッドを実測する軽量版にし、旧方式（DEM1Aで
    45×45＋建物ごとの実測、切替時に生成）が1分以上かかった問題を解消した。
@@ -1758,8 +1799,8 @@ function handlePick(point, lngLat) {
    拡大縮小、2本指回転で方位回転、2本指上下ドラッグで傾き変更し
    上へドラッグで地平線を越えて潜る、ダブルタップ拡大と片手ズーム、
    右ドラッグ/Ctrl+ドラッグで回転・傾き、慣性あり）。
-   管渠・人孔のクリック属性は地下側でも有効
-   （レイキャストは混合後の行列を使う）。建物の属性は地上側のみ。
+   管渠・人孔のクリック属性は地上・地下・透視ON/OFFのいずれでも有効
+   （画面距離判定、混合後の投影行列を使う）。建物の属性は地上側のみ。
    ボタンは仰角をアニメーションで地下（+35度）/地上（-30度）へ回す
    ショートカットで、Escでも地上へ回る。 */
 const ORBIT_FOV = 36.87; // MapLibre既定の垂直FOV(0.6435rad)に合わせる
@@ -1942,7 +1983,7 @@ function applyOrbitVisuals() {
      見えたため。2026-12-23調査）。 */
   updateSewerVisibility();
   if (under.group) {
-    // 透視OFFでは地下へ入り切るまで裏面・基礎も出さない（蓋だけ残す）
+    // 透視OFFでは地下へ入り切るまで地形裏面も出さない（蓋・建物は残る）
     const groupFactor = view.xray ? under.blend : smooth01(under.elevation / 8);
     under.group.visible = groupFactor > 0.01;
     under.group.traverse(o => {
@@ -1950,35 +1991,23 @@ function applyOrbitVisuals() {
         o.material.opacity = o.material.userData.baseOpacity * groupFactor;
       }
     });
-    if (under.buildingMesh) {
-      under.buildingMesh.visible = document.getElementById('ckBuildings').checked;
-    }
+    if (under.buildingMesh) under.buildingMesh.visible = false; // 旧・基礎プリズムは使わない
   }
   if (under.aboveBuildingMesh) {
-    // 地上側の建物プリズム。透視ONでも不透明（建物は地表のもので、
-    // 半透明にすると裏壁と地表下スカートの下端まで透けて底面が
-    // 見え、浮いて見えた。2026-12-23目視）。地下へ回る交代の
-    // フェード中だけ半透明にする。
-    const op = 1 - smooth01((under.elevation + 2) / 10);
+    // 建物プリズムは地上・地下のどちらからも表示する（伊藤さん指示
+    // 2026-12-24: 建物は地下ビューからも見えるように）。以前は地下へ
+    // 回ると地上側プリズムをフェードアウトし、代わりに不透明度0.45の
+    // 基礎プリズムだけを出していたため、地下では建物がほぼ見えなかった。
+    // 現在は同じプリズム（壁・屋根・底面、両面描画）を常時不透明で描き、
+    // 地下からは地表面の上に建つ建物を見上げる形になる。
+    // 透視ONでも不透明（半透明にすると裏壁とスカート下端まで透けて
+    // 底面が見え、浮いて見えた。2026-12-23目視）。
     under.aboveBuildingMesh.visible =
-      document.getElementById('ckBuildings').checked && op > 0.01;
+      document.getElementById('ckBuildings').checked;
     const bm = under.aboveBuildingMesh.material;
-    bm.opacity = op;
-    bm.depthWrite = op > 0.5;
-    const wantTransparent = op < 0.999;
-    if (bm.transparent !== wantTransparent) {
-      bm.transparent = wantTransparent;
-      bm.needsUpdate = true;
-    }
-  }
-  // 接地影は地上側だけ。地下へ回るほど薄くし、裏面では邪魔にしない
-  if (capShadowMesh) {
-    capShadowMesh.visible = document.getElementById('ckManhole').checked && surfaceVeilFactor() > 0.01;
-    capShadowMesh.material.opacity = CAP_SHADOW_OPACITY * surfaceVeilFactor();
-  }
-  if (buildingShadowMesh) {
-    buildingShadowMesh.visible = document.getElementById('ckBuildings').checked && surfaceVeilFactor() > 0.01;
-    buildingShadowMesh.material.opacity = BUILDING_SHADOW_OPACITY * surfaceVeilFactor();
+    bm.opacity = 1;
+    bm.depthWrite = true;
+    if (bm.transparent) { bm.transparent = false; bm.needsUpdate = true; }
   }
   if (under.surfaceMesh) {
     // 透視ONでは半透明の地表面で地下施設を覆い、地下にあると読ませる。
@@ -2296,7 +2325,7 @@ async function buildUnderSurface() {
     under.ready = true;
     applyOrbitVisuals();
 
-    /* 建物プリズム（地上側＋地下側の基礎）。
+    /* 建物プリズム（地上・地下共通。地下視点でも同じ建物が見える）。
        MapLibre fill-extrusion は輪郭の重心DEM標高で持ち上がり、屋根は
        重心DEM×地形誇張＋高さになるため、斜面では山側の地形
        （輪郭内最高DEM×誇張）に建物が埋まる。誇張を上げるほど埋没が
@@ -2306,8 +2335,8 @@ async function buildUnderSurface() {
        - 壁の下端Z = groundZ(細分点ごとのDEM) - 0.08（固定値）
          辺を約1.5m間隔に細分してDEM面へ沿わせ、どの縮尺・誇張でも
          下部がDEM面に接する（頂点だけでは辺途中の窪みで浮く）
-       - 地下側の基礎プリズムは底面を最高DEM×誇張-2mまでに留め
-         （浅い基礎）、地下施設と紛らわしい深い構造物にしない
+       - 底面は壁下端（DEM面-0.5m）に沿わせて閉じ、地下から見上げても
+         中空に見えないようにする
        DEMは輪郭の全頂点＋辺の細分点＋重心を
        DEM1A→5A→10Bで実測し、建物ごとにキャッシュする
        （誇張変更時は再実測せずジオメトリだけ作り直す）。 */
@@ -2322,7 +2351,7 @@ async function buildUnderSurface() {
       .sort((a, b) => a.dist - b.dist)
       .slice(0, 3500);
     const demStats = async f => {
-      const key = 'edge1.5m+shadow1:' + f.centroid[0].toFixed(6) + ',' + f.centroid[1].toFixed(6) + ',' + f.pts.length;
+      const key = 'edge1.5m:' + f.centroid[0].toFixed(6) + ',' + f.centroid[1].toFixed(6) + ',' + f.pts.length;
       const cached = under.buildingDemCache.get(key);
       if (cached) return cached;
       /* 壁下端をDEM面に沿わせるため、輪郭の全頂点だけでなく辺の途中も
@@ -2349,7 +2378,7 @@ async function buildUnderSurface() {
           ringPts.push({
             lonlat: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t],
             xy: [la[0] + (lb[0] - la[0]) * t, la[1] + (lb[1] - la[1]) * t],
-            orig: k === 0 // 輪郭の元の頂点（影の投影は粗い輪郭で足りる）
+            orig: k === 0 // 輪郭の元の頂点
           });
         }
       }
@@ -2387,9 +2416,7 @@ async function buildUnderSurface() {
       statsList.push(...await Promise.all(feats.slice(i, i + 20).map(demStats)));
       await new Promise(r => setTimeout(r, 0)); // 描画・操作へ譲る
     }
-    const above = { pos: [], nor: [], col: [] };   // 地上側プリズム
-    const shadowPos = [];                          // 建物の接地影（DEM面）
-    const found = { pos: [], nor: [], col: [] };   // 地下側の浅い基礎プリズム
+    const above = { pos: [], nor: [], col: [] };   // 建物プリズム（地上・地下共通）
     const triInto = (arr, a, b, c, n, col) => {
       for (const pt of [a, b, c]) {
         arr.pos.push(pt[0], pt[1], pt[2]);
@@ -2400,11 +2427,10 @@ async function buildUnderSurface() {
     feats.forEach((f, fi) => {
       const st = statsList[fi];
       const topZ = groundZ(st.max) + f.height + (f.isOsm ? 0.05 : 0);
-      const skirtZ = groundZ(st.min) - 0.5;
-      const foundZ = Math.max(skirtZ, groundZ(st.max) - 2); // 基礎は最高地表から2mまで
       const pts = st.ring.map(r => r.xy); // 辺を約1.5m間隔に細分した輪郭
       const cen = pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length], [0, 0]);
       const col = new THREE.Color(f.isOsm ? '#8fb7d9' : '#cfd6dd');
+      const cenBotZ = groundZ(st.ring.reduce((a, r) => a + r.dem / st.ring.length, 0)) - 0.5;
       for (let i = 0; i < pts.length; i++) {
         const p1 = pts[i], p2 = pts[(i + 1) % pts.length];
         const edx = p2[0] - p1[0], edy = p2[1] - p1[1];
@@ -2424,42 +2450,9 @@ async function buildUnderSurface() {
         const s2 = [p2[0], p2[1], groundZ(st.ring[(i + 1) % pts.length].dem) - 0.5];
         triInto(above, s1, s2, t2, n, col); triInto(above, s1, t2, t1, n, col);
         triInto(above, [cen[0], cen[1], topZ], t1, t2, [0, 0, 1], col);
-        // 地下側: 浅い基礎（最高DEM-2mまで）＋屋根＋基礎底面
-        const f1 = [p1[0], p1[1], foundZ], f2 = [p2[0], p2[1], foundZ];
-        triInto(found, f1, f2, t2, n, col); triInto(found, f1, t2, t1, n, col);
-        triInto(found, [cen[0], cen[1], topZ], t1, t2, [0, 0, 1], col);
-        triInto(found, [cen[0], cen[1], foundZ], f2, f1, [0, 0, -1], col);
-      }
-      /* 接地影: 輪郭（元の頂点）を屋根の高さ分だけ影方向へずらした
-         面と、輪郭からずらし先へ掃引した面を、DEM面+0.03mに描く。
-         ずらし量は頂点ごとの屋根高−地表高（斜面では山側ほど短い）に
-         SHADOW_DIRを掛け、長さは18mで頭打ちにする。影先のDEMは
-         実測せず元の頂点のDEMで近似する（影は接地感のための表現で、
-         数値の正しさは建物下部・蓋側で担保する）。 */
-      const orig = (st.orig && st.orig.length >= 3) ? st.orig : st.ring;
-      const oCen = orig.reduce((a, r) => [a[0] + r.xy[0] / orig.length, a[1] + r.xy[1] / orig.length], [0, 0]);
-      const oDem = orig.reduce((a, r) => a + r.dem / orig.length, 0);
-      const shadowPt = r => {
-        const dz = Math.max(0, topZ - groundZ(r.dem));
-        let ox = SHADOW_DIR[0] * dz, oy = SHADOW_DIR[1] * dz;
-        const olen = Math.hypot(ox, oy);
-        if (olen > 18) { ox *= 18 / olen; oy *= 18 / olen; }
-        return {
-          base: [r.xy[0], r.xy[1], groundZ(r.dem) + 0.03],
-          cast: [r.xy[0] + ox, r.xy[1] + oy, groundZ(r.dem) + 0.03]
-        };
-      };
-      const sp = orig.map(shadowPt);
-      const cBase = [oCen[0], oCen[1], groundZ(oDem) + 0.03];
-      const cCastPt = shadowPt({ xy: oCen, dem: oDem });
-      for (let i = 0; i < sp.length; i++) {
-        const a = sp[i], b = sp[(i + 1) % sp.length];
-        // 輪郭内（建物の真下＝接地の暗がり）と影先の面
-        shadowPos.push(...cBase, ...a.base, ...b.base);
-        shadowPos.push(...cCastPt.cast, ...a.cast, ...b.cast);
-        // 輪郭から影先への掃引面
-        shadowPos.push(...a.base, ...b.base, ...b.cast);
-        shadowPos.push(...a.base, ...b.cast, ...a.cast);
+        // 底面（壁下端のDEM面追随に合わせた扇形）。地下視点で見上げた
+        // ときに建物が中空に見えないよう閉じる。地上では地表面に隠れる。
+        triInto(above, [cen[0], cen[1], cenBotZ], s2, s1, [0, 0, -1], col);
       }
     });
     const makeBuildingMesh = (arr, opacity) => {
@@ -2476,17 +2469,11 @@ async function buildUnderSurface() {
       mesh.frustumCulled = false;
       return mesh;
     };
-    if (under.buildingMesh) {
+    if (under.buildingMesh) { // 旧・地下側基礎プリズムは廃止（建物は共通プリズムで地下からも表示）
       under.group.remove(under.buildingMesh);
       under.buildingMesh.geometry.dispose();
       under.buildingMesh.material.dispose();
       under.buildingMesh = null;
-    }
-    under.buildingMesh = makeBuildingMesh(found, 0);
-    if (under.buildingMesh) {
-      under.buildingMesh.material.userData.baseOpacity = 0.45;
-      under.buildingMesh.renderOrder = 2;
-      under.group.add(under.buildingMesh);
     }
     if (under.aboveBuildingMesh) {
       if (capScene) capScene.remove(under.aboveBuildingMesh);
@@ -2498,21 +2485,6 @@ async function buildUnderSurface() {
     if (under.aboveBuildingMesh && capScene) {
       under.aboveBuildingMesh.renderOrder = 4; // 地表面メッシュの後に描き接地させる
       capScene.add(under.aboveBuildingMesh);
-    }
-    // 建物の接地影は蓋と同じcapSceneに描き、地形の深度テストを受ける
-    if (buildingShadowMesh) {
-      if (capScene) capScene.remove(buildingShadowMesh);
-      buildingShadowMesh.geometry.dispose();
-      buildingShadowMesh.material.dispose();
-      buildingShadowMesh = null;
-    }
-    if (shadowPos.length && capScene) {
-      const sg = new THREE.BufferGeometry();
-      sg.setAttribute('position', new THREE.Float32BufferAttribute(shadowPos, 3));
-      buildingShadowMesh = new THREE.Mesh(sg, shadowMaterial(BUILDING_SHADOW_OPACITY));
-      buildingShadowMesh.frustumCulled = false;
-      buildingShadowMesh.renderOrder = -2; // 蓋の接地影・蓋より先
-      capScene.add(buildingShadowMesh);
     }
     under.extent = extent;
     under.surfaceCenter = [cx, cy];
@@ -2724,6 +2696,7 @@ document.addEventListener('keydown', e => {
     const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
     under.pointers.set(e.pointerId, { ...prev, x: e.clientX, y: e.clientY });
     under.moved += Math.abs(dx) + Math.abs(dy);
+    if (under.moved > 12) hidePickPopup(); // 地図を動かしたら属性表示は閉じる
     const now = performance.now();
     const dt = Math.max(1, now - (under.lastMoveAt || now));
     under.lastMoveAt = now;
@@ -2842,7 +2815,7 @@ document.addEventListener('keydown', e => {
     if (under.moved < 8 && dt < 500 && e.button === 0 && !prev.rotate) {
       const rect = canvas.getBoundingClientRect();
       const point = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-      const pick = () => handlePick(point, map.unproject([point.x, point.y]));
+      const pick = () => handlePick(point, map.unproject([point.x, point.y]), prev.touch);
       if (prev.touch) {
         // ダブルタップ拡大と区別するため、タッチの属性表示は少し待つ
         under.lastTap = { at: Date.now(), x: e.clientX, y: e.clientY };
@@ -2884,7 +2857,7 @@ document.addEventListener('keydown', e => {
   canvas.addEventListener('dblclick', e => {
     e.preventDefault();
     stopMotion();
-    if (under.lastPopup) { under.lastPopup.remove(); under.lastPopup = null; }
+    hidePickPopup();
     const rect = canvas.getBoundingClientRect();
     animateZoom(e.clientX - (rect.left + canvas.clientWidth / 2),
       e.clientY - (rect.top + canvas.clientHeight / 2),
@@ -2902,7 +2875,7 @@ document.addEventListener('keydown', e => {
     applyOrbitVisuals();
     schedulePrebuild();
   });
-  // タイルが揃ったタイミングで裏面・建物基礎を事前生成しておく
+  // タイルが揃ったタイミングで裏面・建物プリズムを事前生成しておく
   map.on('idle', () => {
     schedulePrebuild();
     // 建物タイル未読込で輪郭が取れなかった場合は、揃った頃に取り直す
@@ -2964,7 +2937,6 @@ document.getElementById('ckTerrain').addEventListener('change', e => {
 document.getElementById('ckHillshade').addEventListener('change', e => setVis(['hillshade'], e.target.checked));
 document.getElementById('ckBuildings').addEventListener('change', e => {
   setVis(['buildings', 'osm-buildings'], e.target.checked);
-  if (under.buildingMesh) under.buildingMesh.visible = e.target.checked;
   if (under.aboveBuildingMesh) under.aboveBuildingMesh.visible = e.target.checked;
   if (e.target.checked && !under.buildingFeats.length) schedulePrebuild(true);
   applyOrbitVisuals();
