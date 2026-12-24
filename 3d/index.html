@@ -198,7 +198,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
         <li><span class="sw" style="background:transparent;color:#c22e1e;font-weight:700;text-align:center">→</span>自然流下方向（普通管渠のみ。管と同じ色で中心点の横に表示。画面上で管が短く見えるときは非表示）</li>
         <li><span class="sw" style="background:linear-gradient(90deg,#ff7f0e,#522904)"></span>管渠（圧送管。深いほど暗い橙。太さは表示直径の下限150mm、150mm以上は呼び径の実寸。中心線も表示。自然流下の矢印は付けない）</li>
         <li><span class="sw cyl" style="background:linear-gradient(180deg,#d9d9d9,#3f3f3f)"></span>人孔（筒は灰色。地表面近くは薄い灰色、地下深くほど濃い灰色。大きさは内径の実寸（表示径の下限50cm）で、小型（小口径・桝）は内径15〜42cmのため直径50cmで描き、それ以外は小判形60×90cm・１号90cm・２号120cm・３号150cm・４号180cm。投影面も同じ径。上端＝DEM面（地盤高がDEMより高ければ筒を削り、低ければ伸ばす）、下端＝人孔底高）</li>
-        <li><span class="sw cyl" style="background:#000"></span>マンホール面（黒。DEM面へ投影し、透視OFFでも上から見える。建物に隠れた面は薄く透けて、建物の奥にあると分かるように表示する。人孔上面自体には色を付けず、筒上部は薄い灰色）</li>
+        <li><span class="sw cyl" style="background:#000"></span>マンホール面（黒に白い輪郭。DEM面へ投影し、透視OFFでも上から見える。建物に隠れた面は薄く透けて、建物の奥にあると分かるように表示する。人孔上面自体には色を付けず、筒上部は薄い灰色）</li>
         <li><span class="sw" style="background:repeating-linear-gradient(90deg,#6b5a3a 0 1px,transparent 1px 6px),repeating-linear-gradient(0deg,#6b5a3a 0 1px,transparent 1px 6px)"></span>地表面メッシュ（DEM格子。デフォルトで常に表示、レイヤでオンオフ可。背景図は地下からも裏面で読める向きに表示）</li>
         <li><span class="sw" style="background:#f1f4f6"></span>建物（高さは推定。下記参照。地下視点でも見える）</li>
         <li><span class="sw" style="background:#d9eaf7"></span>建物（OpenStreetMapに高さ・階数あり）</li>
@@ -954,7 +954,7 @@ function addCylinder(pos, nor, col, p1, p2, r, sides, color, caps, color2, dep, 
   return tris;
 }
 
-let threeScene = null, capScene = null, surfaceScene = null, baseScene = null, pipeMesh = null, pipeLineMesh = null, pipeArrowMesh = null, manholeMesh = null, capMesh = null, capGhostMesh = null;
+let threeScene = null, capScene = null, surfaceScene = null, baseScene = null, pipeMesh = null, pipeLineMesh = null, pipeArrowMesh = null, manholeMesh = null, capMesh = null, capGhostMesh = null, capOutlineMesh = null;
 let plants = [], plantBoxMesh = null, plantDepthMesh = null, plantEdgeMesh = null;
 let plantBuildingMesh = null, plantBuildingDepthMesh = null;
 let plantBuildingNormalMesh = null, plantBuildingNormalDepthMesh = null;
@@ -1058,6 +1058,7 @@ function updateSewerVisibility() {
   // 蓋は透視ON/OFF・地上/地下によらず常に表示（上から見える）
   if (capMesh) capMesh.visible = view.manholeOn;
   if (capGhostMesh) capGhostMesh.visible = view.manholeOn;
+  if (capOutlineMesh) capOutlineMesh.visible = view.manholeOn;
   applySearchBlinkPhase(show);
   return show;
 }
@@ -1361,12 +1362,11 @@ async function checkPlantGsiBuilding(plant) {
   const fy = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) /
     Math.PI) / 2 * n;
   const tx = Math.floor(fx), ty = Math.floor(fy);
-  const tileSizeM = 40075016.686 * Math.cos(latRad) / n;
-  const xOffsets = [0], yOffsets = [0];
-  if ((fx - tx) * tileSizeM < 10) xOffsets.push(-1);
-  if ((tx + 1 - fx) * tileSizeM < 10) xOffsets.push(1);
-  if ((fy - ty) * tileSizeM < 10) yOffsets.push(-1);
-  if ((ty + 1 - fy) * tileSizeM < 10) yOffsets.push(1);
+  // 建物輪郭がタイル境界で切れている場合でも判定できるよう、
+  // 常に周囲3×3タイルを見る（キャッシュされるため取得量は限られる。
+  // 2026-12-24調査: 処理場8施設中7施設は建物輪郭内、1施設は
+  // 最寄り建物まで4.9mで箱が正しい）。
+  const xOffsets = [-1, 0, 1], yOffsets = [-1, 0, 1];
   try {
     const tiles = [];
     for (const dy of yOffsets) for (const dx of xOffsets) {
@@ -1998,10 +1998,10 @@ function makeSewerUniforms(kind) {
     uFogNear: { value: sewerUniforms.uFogNear.value },
     uFogFar: { value: sewerUniforms.uFogFar.value },
     // ゴースト時の上限alpha / 土色寄せ / 輪郭最小 / 直下フェード
-    uGhostAlpha: { value: manhole ? 0.34 : 0.95 },
-    uGhostMix: { value: manhole ? 0.85 : 0.22 },
-    uEdgeMin: { value: manhole ? 0.12 : 0.60 },
-    uNearMin: { value: manhole ? 0.18 : 0.70 },
+    uGhostAlpha: { value: manhole ? 0.58 : 0.95 },
+    uGhostMix: { value: manhole ? 0.62 : 0.22 },
+    uEdgeMin: { value: manhole ? 0.28 : 0.60 },
+    uNearMin: { value: manhole ? 0.38 : 0.70 },
     uNearRange: { value: manhole ? 1.6 : 0.6 },
     uDepthEarth: { value: manhole ? 0.55 : 0.12 }
   };
@@ -2218,6 +2218,7 @@ function buildSewerMeshes() {
   if (!threeScene && !capScene) return;
   // capGhostMesh は capMesh とジオメトリを共有するため二重破棄しない
   if (capScene && capGhostMesh) { capScene.remove(capGhostMesh); capGhostMesh.material.dispose(); }
+  if (capScene && capOutlineMesh) { capScene.remove(capOutlineMesh); capOutlineMesh.geometry.dispose(); capOutlineMesh.material.dispose(); capOutlineMesh = null; }
   for (const [scene, m] of [[threeScene, pipeMesh], [threeScene, pipeLineMesh], [threeScene, pipeArrowMesh], [threeScene, manholeMesh], [capScene, capMesh]]) {
     if (scene && m) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
   }
@@ -2426,7 +2427,7 @@ function buildSewerMeshes() {
      地形メッシュの深度テストを受けるため、丘の裏の蓋は前景地形に
      隠れて空に浮いて見えない。透視OFFでも蓋だけ見える。 */
   if (capScene && view.manholeOn && sewer.manholes.length) {
-    const pos = [], nor = [], col = [];
+    const pos = [], nor = [], col = [], outlinePos = [];
     for (const mh of sewer.manholes) {
       const [x, y] = localXY(mh.lon, mh.lat);
       // 黒いマンホール面をDEM勾配面へ投影する（筒上面には付けない。
@@ -2445,6 +2446,11 @@ function buildSewerMeshes() {
           pos.push(pt[0], pt[1], pt[2]); nor.push(0, 0, 1);
           col.push(CAP_TOP_COLOR.r, CAP_TOP_COLOR.g, CAP_TOP_COLOR.b); // DEM投影面は黒
         }
+        // 黒い面の輪郭に白い線を重ねる。実寸50cm〜90cmの面は初期表示で
+        // 1px前後しかなく、道路の色に埋もれて「人孔が見えない」状態に
+        // なりやすいため（2026-12-24指摘）。面自体の径は実寸のまま。
+        outlinePos.push(pts[1][0], pts[1][1], pts[1][2],
+                        pts[2][0], pts[2][1], pts[2][2]);
       }
     }
     const g = new THREE.BufferGeometry();
@@ -2460,6 +2466,17 @@ function buildSewerMeshes() {
     capGhostMesh.frustumCulled = false;
     updateCapGhostAppearance();
     capScene.add(capGhostMesh);
+    const og = new THREE.BufferGeometry();
+    og.setAttribute('position',
+      new THREE.Float32BufferAttribute(outlinePos, 3));
+    capOutlineMesh = new THREE.LineSegments(og, new THREE.LineBasicMaterial({
+      color: 0xffffff, transparent: true, opacity: 0.95,
+      depthTest: true, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -18, polygonOffsetUnits: -18
+    }));
+    capOutlineMesh.renderOrder = 10.5; // 黒い面の直後
+    capOutlineMesh.frustumCulled = false;
+    capScene.add(capOutlineMesh);
   }
   rebuildSearchBlinkMeshes('sewer');
   updateSewerVisibility();
@@ -2927,6 +2944,20 @@ async function loadPlants() {
     // 通常建物プリズム側に同じ建物が残っていれば除くため作り直す
     if (plants.some(plant => plant.overlapBuilding)) schedulePrebuild(true);
     applyOrbitVisuals();
+    // 建物タイル取得に失敗した処理場は、箱のまま固定せず一度だけ
+    // 再判定する（成功すれば着色建物へ切り替えて箱を消す）。
+    const unchecked = plants.filter(plant => plant.buildingChecked !== true);
+    if (unchecked.length) {
+      setTimeout(async () => {
+        for (const plant of unchecked) {
+          await checkPlantGsiBuilding(plant);
+          if (plant.overlapBuilding) await samplePlantDem(plant);
+        }
+        buildPlantBoxes();
+        if (plants.some(plant => plant.overlapBuilding)) schedulePrebuild(true);
+        applyOrbitVisuals();
+      }, 3000);
+    }
   } catch (e) {
     plantsLoadStarted = false; // 再試行できる状態に戻す
     setStatus('plant', '処理場データの取得に失敗しました。地物と名称は表示できていません。');
@@ -3157,7 +3188,7 @@ function pickPlantFeature(point, touch) {
   const canvas = map.getCanvas();
   const W = canvas.clientWidth, H = canvas.clientHeight;
   if (!W || !H) return null;
-  const tolerance = touch ? 10 : 6;
+  const tolerance = touch ? 18 : 12;
   const v4 = new THREE.Vector4();
   const project = (x, y, z) => {
     if (!matrix) return null;
@@ -3255,6 +3286,16 @@ function pickPlantFeature(point, touch) {
       if (bot) screen.push(bot);
     }
     if (screen.length) consider(plant, hullDistance(convexHull(screen)));
+    // 名称ラベルの真下（地物の中心付近）をクリックした場合も拾う。
+    // 凸包判定だけだと、投影行列の更新タイミングやクリック位置の
+    // わずかなずれで地物クリックが外れることがあった。
+    const centerTop = project(x, y, topZ), centerBot = project(x, y, botZ);
+    if (centerTop && centerBot) {
+      const d = segDist(centerTop, centerBot);
+      if (d <= (touch ? 42 : 36) && (!best || d < best.distance)) {
+        best = { plant, distance: d };
+      }
+    }
   }
   if (best) return best.plant;
   /* 着色建物: 地上側ではクリック位置の建物ポリゴンで判定する。
@@ -5039,7 +5080,7 @@ document.addEventListener('keydown', e => {
       }
       return;
     }
-    if (under.moved < 8 && dt < 500 && e.button === 0 && !prev.rotate) {
+    if (under.moved < 12 && dt < 1000 && e.button === 0 && !prev.rotate) {
       const rect = canvas.getBoundingClientRect();
       const point = { x: e.clientX - rect.left, y: e.clientY - rect.top };
       const pick = () => handlePick(point, map.unproject([point.x, point.y]), prev.touch);
