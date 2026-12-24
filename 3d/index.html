@@ -190,7 +190,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
     <section class="about">
       <h2>出典・高さの扱い</h2>
       <p>下水データ：相生市農業集落排水図（姫路市・播磨圏域連携中枢都市圏オープンデータカタログ、PDL1.0）。管渠は呼び径・管頂深・上流／下流管底高、人孔は人孔深・地盤高の属性を使い、公開先GeoJSONを直接参照しています（複製・保存なし）。</p>
-      <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図・全国最新写真・最適化ベクトルタイル建物）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m／その他一部4m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。建物は輪郭内の最高DEM標高の上に建て（屋根＝最高DEM×地形誇張＋高さ、壁の下端は輪郭の辺を細分した点ごとのDEM面に沿わせる）、斜面でも地形に埋まらず、どの縮尺・誇張でも下部がDEM面に接します。マンホールの蓋上面もDEM面（勾配込み）に一致させています。建物は地下視点（地面の下から見上げる視点）でも表示します。建物・マンホールの影は表示しません。地表面メッシュ（DEM格子）はデフォルトで常に表示し、レイヤのチェックでオンオフできます。背景図（淡色地図・全国最新写真）は地下視点でも、地表面メッシュの裏面に地理座標どおり貼って表示し、管渠・人孔はその手前に描きます。</p>
+      <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図・全国最新写真・最適化ベクトルタイル建物）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m／その他一部4m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。建物は輪郭内の最高DEM標高の上に建て（屋根＝最高DEM×地形誇張＋高さ、壁の下端は輪郭の辺を細分した点ごとのDEM面に沿わせる）、斜面でも地形に埋まらず、どの縮尺・誇張でも下部がDEM面に接します。マンホールの蓋上面もDEM面（勾配込み）に一致させています。建物は地下視点（地面の下から見上げる視点）でも表示します。建物・マンホールの影は表示しません。地表面メッシュ（DEM格子）はデフォルトで常に表示し、レイヤのチェックでオンオフできます。背景図は地下視点でも地表面メッシュの裏面に表示し、管渠・人孔はその手前に描きます。淡色地図は最適化ベクトルタイルから描き、道路等の位置は地理座標どおりで、地名だけ裏面から読める向きにしています。全国最新写真はそのまま貼ります。</p>
       <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒、人孔は上端をDEM面に合わせ（地盤高がDEMより高ければ筒を削り、低ければ伸ばします）、下端は人孔底高のままの型式別角柱として地下に配置しています。蓋は透視モードでなくとも上から見えます。管底高・管頂・人孔底の表示位置は本来のままです。地下の深さ誇張は地盤高を基準に土被り・人孔深を伸ばすもので、地形誇張を上げたときは深さにも同じ倍率を連動させて地形の起伏と縮尺を合わせます（地形誇張1倍未満では深さは縮めません）。地下埋設物は深いものほど暗い色にしています。管渠は土被りが深いほど明るい橙赤から暗い濃赤へ（圧送管は橙を保って暗く）、人孔筒は灰色で、地表面近くは薄い灰色、地下深くほど濃い灰色になります（種類による色分けはしません。人孔機能はクリック属性で確認できます）。マンホールの蓋上面は黒です。管の太さは実寸で、表示直径＝呼び径です（65mm管は直径0.065m、150mm管は0.150m、250mm管は0.250m）。属性に管厚があれば外径＝呼び径＋管厚×2で描きますが、このデータには管厚属性がないため呼び径を外径として扱っています（管頂高＝管底高＋呼び径の関係もこの扱いです）。人孔も実寸で、属性の内径短辺・内径長辺（cm）を直径（一辺・長径）として、型式に応じた形状（円形・角形・小判形など）で描いています。小型人孔（小口径人孔、表示対象783基）は内径15〜42cm（大半は30・35cm）と小さく、それ以外は小判形60×90cm、１号90cm、２号120cm、３号150cm、４号180cm、特殊人孔（角形）200〜350cmです。蓋も筒と同じ径です。sys_sizeは2D図式の記号サイズ（1000／1250）で実寸ではないため使っていません。内径欠測時（不明・特殊の一部）は型式の代表値（小型30cm、小判形60×90cm、特殊150cm、その他90cm）で代用しています。地表の基準は地点ごとにDEM1A標高を実測して地形に合わせています。人孔地盤高との串刺し検証（有効2,914基）でDEM1A−地盤高は中央値−0.17m（p5〜p95で−0.30〜−0.06m）のため、+0.17m補正して路面（地盤高）に合わせています。DEM1Aが取れない地点はDEM5A（+0.21m補正）で代用します。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
       <p><a href="../">2Dマップ（図式再現版）</a>／<a href="https://city.himeji.gkan.jp/gkan/dataset/aioiruralsewerage" target="_blank" rel="noopener">元データ（カタログ）</a></p>
     </section>
@@ -2191,24 +2191,29 @@ function schedulePrebuild(force) {
 }
 
 /* 背景図を地下から見るためのテクスチャ（伊藤さん指示 2026-12-24）。
-   地表面メッシュ（DEM格子）と同じジオメトリに背景タイルを貼り、
-   地下視点で裏面から見上げる。テクスチャは反転しない: 地理座標
-   どおり貼れば道路が管渠と位置一致し、地下カメラ（南側から
-   見上げる通常の地下視点）では地名も正立に近い向きで読める。
-   以前は左右反転（repeat.x=-1）していたが、地名が180度回転して
-   判読しにくく、東西の位置も管渠とずれた（2026-12-24目視）。
+   地表面メッシュ（DEM格子）と同じジオメトリに貼り、地下視点で
+   裏面から見上げる。地理座標どおり貼った平面図は裏面から見ると
+   必ず鏡像になるため、淡色地図のラスタ（地名焼き込み）をそのまま
+   貼ると地名が読めない。テクスチャ全体を左右反転すると地名は
+   読めるが東西位置が管渠・建物とずれる。
+   対策: 淡色地図は最適化ベクトルタイルから自前でcanvasへ描き、
+   道路・建物・水域等は地理座標どおり（位置は管渠と一致）、
+   注記（Annoのvt_text）だけを各注記のアンカー位置でその場で
+   左右反転して描く。裏面から見ると反転が打ち消されて地名が
+   読める向きになり、アンカー位置は地理座標のまま動かない。
+   全国最新写真は地名が無いため従来どおりラスタを貼る。
    地上側では表示せず（MapLibreの背景ラスタが担う）、blendで
    フェードインさせる。タイルは地理院タイルを直接参照し複製・
    保存はしない（表示用にcanvasへ合成するだけ。CORS許可あり）。 */
-function baseTileBounds(cx, cy, extent) {
+function baseTileBounds(cx, cy, extent, maxZ) {
   const [west, north] = localToLngLat(cx - extent, cy + extent);
   const [east, south] = localToLngLat(cx + extent, cy - extent);
   const mercY = lat => {
     const r = lat * Math.PI / 180;
     return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2;
   };
-  // タイル数が縦横8枚以内に収まる最大ズーム（背景ソースmaxzoom18）
-  for (let z = 18; z >= 10; z--) {
+  // タイル数が縦横8枚以内に収まる最大ズーム（写真18／ベクトル16）
+  for (let z = (maxZ || 18); z >= 10; z--) {
     const n = Math.pow(2, z);
     const x0 = Math.floor((west + 180) / 360 * n), x1 = Math.floor((east + 180) / 360 * n);
     const y0 = Math.floor(mercY(north) * n), y1 = Math.floor(mercY(south) * n);
@@ -2218,7 +2223,254 @@ function baseTileBounds(cx, cy, extent) {
   }
   return null;
 }
+/* --- 最小MVT（Mapbox Vector Tile）デコーダ ---
+   地下用背景図を注記分離して描くためだけに使う。 */
+function mvtFields(bytes) {
+  const out = []; let i = 0;
+  const varint = () => {
+    let v = 0, s = 0;
+    while (i < bytes.length) {
+      const b = bytes[i++];
+      v += (b & 127) * Math.pow(2, s);
+      if (!(b & 128)) break;
+      s += 7;
+    }
+    return v;
+  };
+  while (i < bytes.length) {
+    const key = varint(), field = Math.floor(key / 8), wire = key % 8;
+    if (wire === 0) out.push([field, varint()]);
+    else if (wire === 2) { const len = varint(); out.push([field, bytes.subarray(i, i + len)]); i += len; }
+    else if (wire === 5) { out.push([field, bytes.subarray(i, i + 4)]); i += 4; }
+    else if (wire === 1) { out.push([field, bytes.subarray(i, i + 8)]); i += 8; }
+    else break;
+  }
+  return out;
+}
+function mvtPacked(bytes) {
+  const out = []; let i = 0;
+  while (i < bytes.length) {
+    let v = 0, s = 0;
+    while (i < bytes.length) {
+      const b = bytes[i++];
+      v += (b & 127) * Math.pow(2, s);
+      if (!(b & 128)) break;
+      s += 7;
+    }
+    out.push(v);
+  }
+  return out;
+}
+function mvtValue(bytes) {
+  for (const [f, v] of mvtFields(bytes)) {
+    if (f === 1) return new TextDecoder().decode(v);
+    if (f === 2) return new DataView(v.buffer, v.byteOffset, 4).getFloat32(0, true);
+    if (f === 3) return new DataView(v.buffer, v.byteOffset, 8).getFloat64(0, true);
+    if (f === 4 || f === 5) return v;
+    if (f === 6) return (v % 2 ? -(v + 1) / 2 : v / 2);
+    if (f === 7) return !!v;
+  }
+  return null;
+}
+function mvtGeometry(nums) {
+  const paths = []; let path = null, x = 0, y = 0, i = 0;
+  const zig = v => (v % 2 ? -(v + 1) / 2 : v / 2);
+  while (i < nums.length) {
+    const id = nums[i++], cmd = id & 7, count = id >> 3;
+    if (cmd === 1 || cmd === 2) {
+      for (let k = 0; k < count; k++) {
+        x += zig(nums[i++]); y += zig(nums[i++]);
+        if (cmd === 1) { path = [[x, y]]; paths.push(path); }
+        else if (path) path.push([x, y]);
+      }
+    } else if (cmd === 7) {
+      if (path && path.length) { path.push(path[0].slice()); path.closed = true; }
+    } else break;
+  }
+  return paths;
+}
+function decodeMvt(buf) {
+  const layers = {};
+  for (const [f, layerBytes] of mvtFields(new Uint8Array(buf))) {
+    if (f !== 3) continue;
+    let name = '', extent = 4096;
+    const keys = [], values = [], rawFeats = [];
+    for (const [lf, lv] of mvtFields(layerBytes)) {
+      if (lf === 1) name = new TextDecoder().decode(lv);
+      else if (lf === 2) rawFeats.push(lv);
+      else if (lf === 3) keys.push(new TextDecoder().decode(lv));
+      else if (lf === 4) values.push(mvtValue(lv));
+      else if (lf === 5) extent = lv;
+    }
+    const features = rawFeats.map(fb => {
+      let type = 0, tags = [], geom = [];
+      for (const [ff, fv] of mvtFields(fb)) {
+        if (ff === 2) tags = mvtPacked(fv);
+        else if (ff === 3) type = fv;
+        else if (ff === 4) geom = mvtPacked(fv);
+      }
+      const props = {};
+      for (let k = 0; k + 1 < tags.length; k += 2) props[keys[tags[k]]] = values[tags[k + 1]];
+      return { type, props, paths: mvtGeometry(geom) };
+    });
+    layers[name] = { extent, features };
+  }
+  return layers;
+}
+/* 淡色地図を最適化ベクトルタイルから描く。道路等は地理座標どおり、
+   注記だけアンカー位置で左右反転して描く（裏面から読める向き）。 */
+async function loadVectorBaseTexture(bounds) {
+  const TILE = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = (bounds.x1 - bounds.x0 + 1) * TILE;
+  canvas.height = (bounds.y1 - bounds.y0 + 1) * TILE;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#f5f3ee'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const tiles = [];
+  const jobs = [];
+  for (let ty = bounds.y0; ty <= bounds.y1; ty++) {
+    for (let tx = bounds.x0; tx <= bounds.x1; tx++) {
+      jobs.push(fetch('https://cyberjapandata.gsi.go.jp/xyz/optimal_bvmap-v1/' +
+        bounds.z + '/' + tx + '/' + ty + '.pbf')
+        .then(r => (r.ok ? r.arrayBuffer() : null))
+        .then(buf => { if (buf) tiles.push({ tx, ty, layers: decodeMvt(buf) }); })
+        .catch(() => { /* 失敗タイルは下地色のまま */ }));
+    }
+  }
+  await Promise.all(jobs);
+  if (!tiles.length) return null;
+  const toXY = (tile, extent, pt) => [
+    (tile.tx - bounds.x0) * TILE + pt[0] / extent * TILE,
+    (tile.ty - bounds.y0) * TILE + pt[1] / extent * TILE
+  ];
+  const pathOf = (tile, extent, paths) => {
+    const p = new Path2D();
+    for (const ring of paths) {
+      ring.forEach((pt, i) => {
+        const [cx, cy] = toXY(tile, extent, pt);
+        if (i === 0) p.moveTo(cx, cy); else p.lineTo(cx, cy);
+      });
+      if (ring.closed) p.closePath();
+    }
+    return p;
+  };
+  const roadWidth = props => {
+    const raw = props.vt_rnkwidth != null ? props.vt_rnkwidth
+      : (props.vt_rnkWidth != null ? props.vt_rnkWidth : props.rnkWidth);
+    const n = parseFloat(raw);
+    if (!isFinite(n)) return 5;
+    return n >= 13 ? 15 : n >= 5.5 ? 11 : n >= 3 ? 8 : 5;
+  };
+  // 描画順: 水域・地形面 → 等高線 → 建物 → 道路縁 → 道路 → 鉄道 → 境界
+  const styles = [
+    ['WA', 'fill', '#c9dfea'], ['TpgphArea', 'fill', '#e9e4d3'],
+    ['SpcfArea', 'fill', '#eef0df'], ['WL', 'line', '#9fc3d8', 2],
+    ['Cntr', 'line', '#dcc9a3', 1.2],
+    ['BldA', 'fillstroke', '#e4ded1', '#c9c0ae'],
+    ['StrctArea', 'fillstroke', '#ddd8cc', '#bfb8a6'],
+    ['RdEdg', 'line', '#b3ab97', 1.6],
+    ['RdCL', 'road'], ['RailCL', 'rail'],
+    ['AdmBdry', 'line', '#a08bb5', 2]
+  ];
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  for (const [layerName, kind, color, extra] of styles) {
+    for (const tile of tiles) {
+      const layer = tile.layers[layerName];
+      if (!layer) continue;
+      for (const feat of layer.features) {
+        if (!feat.paths.length) continue;
+        const p = pathOf(tile, layer.extent, feat.paths);
+        if (kind === 'fill') { ctx.fillStyle = color; ctx.fill(p, 'evenodd'); }
+        else if (kind === 'fillstroke') {
+          ctx.fillStyle = color; ctx.fill(p, 'evenodd');
+          ctx.strokeStyle = extra; ctx.lineWidth = 1; ctx.stroke(p);
+        } else if (kind === 'line') {
+          ctx.strokeStyle = color; ctx.lineWidth = extra || 1.5;
+          if (layerName === 'AdmBdry') ctx.setLineDash([10, 7]);
+          ctx.stroke(p); ctx.setLineDash([]);
+        } else if (kind === 'road') {
+          const w = roadWidth(feat.props);
+          ctx.strokeStyle = '#c4bda9'; ctx.lineWidth = w + 3; ctx.stroke(p);
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = w; ctx.stroke(p);
+        } else if (kind === 'rail') {
+          ctx.strokeStyle = '#6f6a5e'; ctx.lineWidth = 3.4; ctx.stroke(p);
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8;
+          ctx.setLineDash([11, 9]); ctx.stroke(p); ctx.setLineDash([]);
+        }
+      }
+    }
+  }
+  /* 注記: アンカー位置は地理座標のまま、字形だけその場で左右反転。
+     裏面（地下）から見ると反転が打ち消されて読める向きになる。 */
+  const labels = [], seen = new Set();
+  for (const tile of tiles) {
+    const layer = tile.layers.Anno;
+    if (!layer) continue;
+    for (const feat of layer.features) {
+      const text = feat.props.vt_text;
+      if (!text || !feat.paths.length || !feat.paths[0].length) continue;
+      let anchor, angle = parseFloat(feat.props.vt_arrngagl);
+      if (feat.type === 2) { // 線注記: 最長区間の中点と向き
+        let best = null;
+        for (const ring of feat.paths) {
+          for (let i = 0; i + 1 < ring.length; i++) {
+            const a = toXY(tile, layer.extent, ring[i]);
+            const b = toXY(tile, layer.extent, ring[i + 1]);
+            const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+            if (!best || len > best.len) best = { a, b, len };
+          }
+        }
+        if (!best) continue;
+        anchor = [(best.a[0] + best.b[0]) / 2, (best.a[1] + best.b[1]) / 2];
+        if (!isFinite(angle)) angle = Math.atan2(-(best.b[1] - best.a[1]), best.b[0] - best.a[0]) * 180 / Math.PI;
+      } else {
+        anchor = toXY(tile, layer.extent, feat.paths[0][0]);
+      }
+      if (!isFinite(angle)) angle = 0;
+      const key = text + '@' + Math.round(anchor[0] / 8) + ',' + Math.round(anchor[1] / 8);
+      if (seen.has(key)) continue; // タイル境界の重複注記を除く
+      seen.add(key);
+      labels.push({ text: String(text), x: anchor[0], y: anchor[1], angle, arrng: feat.props.vt_arrng });
+    }
+  }
+  const fontSize = bounds.z >= 16 ? 24 : bounds.z === 15 ? 22 : 20;
+  ctx.font = fontSize + 'px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const occupied = new Set();
+  let drawn = 0;
+  for (const lab of labels) {
+    if (drawn >= 600) break;
+    const cell = Math.floor(lab.x / 56) + ',' + Math.floor(lab.y / 56);
+    if (occupied.has(cell)) continue; // 近接注記の重なりを抑える
+    occupied.add(cell); drawn++;
+    ctx.save();
+    ctx.translate(lab.x, lab.y);
+    ctx.scale(-1, 1); // 字形だけ反転（アンカー位置は不変）
+    ctx.rotate(lab.angle * Math.PI / 180);
+    ctx.strokeStyle = 'rgba(245,243,238,0.92)'; ctx.lineWidth = 5;
+    ctx.fillStyle = '#45413a';
+    if (lab.arrng === 2 || lab.arrng === 4) { // 縦書き
+      const chars = [...lab.text];
+      chars.forEach((ch, i) => {
+        const yy = (i - (chars.length - 1) / 2) * fontSize * 1.05;
+        ctx.strokeText(ch, 0, yy); ctx.fillText(ch, 0, yy);
+      });
+    } else {
+      ctx.strokeText(lab.text, 0, 0); ctx.fillText(lab.text, 0, 0);
+    }
+    ctx.restore();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
 async function loadBaseTexture(bounds, base) {
+  if (base !== 'photo') {
+    const tex = await loadVectorBaseTexture(bounds).catch(() => null);
+    if (tex) return tex;
+    // ベクトル取得に全滅した場合のみ淡色ラスタへ落とす（地名は鏡像になる）
+  }
   const canvas = document.createElement('canvas');
   canvas.width = (bounds.x1 - bounds.x0 + 1) * 256;
   canvas.height = (bounds.y1 - bounds.y0 + 1) * 256;
@@ -2243,7 +2495,6 @@ async function loadBaseTexture(bounds, base) {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
-  // 反転しない（地理座標どおり。地名は正立に近く、道路が管渠と一致）
   return tex;
 }
 async function buildUnderSurface() {
@@ -2305,7 +2556,8 @@ async function buildUnderSurface() {
       });
       geo.setAttribute('aFade', new THREE.BufferAttribute(fade, 1));
     }
-    const baseBounds = baseTileBounds(cx, cy, extent);
+    const baseBounds = baseTileBounds(cx, cy, extent,
+      document.getElementById('baseSelect').value === 'photo' ? 18 : 16);
     if (baseBounds) { // 背景図テクスチャ用UV（メルカトル座標から）
       const uv = new Float32Array(N * N * 2);
       grid.forEach((g, i) => {
