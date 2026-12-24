@@ -189,7 +189,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
       </div>
       <p><button id="underViewBtn2" type="button" aria-pressed="false">地下から</button></p>
       <p><button id="resetView" type="button">若狭野町付近へ戻る</button></p>
-      <p>操作：Google Earthと同じです。スマホは1本指ドラッグで移動、2本指ピンチで拡大縮小、2本指を回して方位回転、2本指上下ドラッグで傾き変更（上へドラッグし続けると地平線を越えて地面の下へ潜り、管渠・人孔を見上げる視点までシームレスに回ります。下へドラッグすると地上へ戻ります）。ダブルタップで拡大、ダブルタップしたまま下へスライドで拡大・上へスライドで縮小。PCは左ドラッグで移動、ホイール／右ドラッグ上下／ダブルクリックで拡大縮小（右ダブルクリックで縮小）、Shift+左ドラッグ（または中ボタンドラッグ）で回転・傾き、Ctrl+左ドラッグ（MacはCommand+左ドラッグ）で見回し。矢印キーで移動、Shift+矢印キーで回転・傾き、＋／−キーで拡大縮小、Nキーまたは方位記号で北向き、Uキーで真上からの表示、スペースキーで動きを止めます。地図上の検索欄では、管渠・マンホールは施設番号（マンホールはポンプ名称も）、処理場は施設名称で検索でき、結果を選ぶとその場所へ移動して属性が出ます。管渠・人孔をタップ／クリックすると属性が出ます（地上・地下・透視ON/OFFのいずれでも出ます）。処理場は名称をタップ／クリックすると属性が出ます。通常の建物には属性表示はありません。</p>
+      <p>操作：Google Earthと同じです。スマホは1本指ドラッグで移動、2本指ピンチで拡大縮小、2本指を回して方位回転、2本指上下ドラッグで傾き変更（上へドラッグし続けると地平線を越えて地面の下へ潜り、管渠・人孔を見上げる視点までシームレスに回ります。下へドラッグすると地上へ戻ります）。ダブルタップで拡大、ダブルタップしたまま下へスライドで拡大・上へスライドで縮小。PCは左ドラッグで移動、ホイール／右ドラッグ上下／ダブルクリックで拡大縮小（右ダブルクリックで縮小）、Shift+左ドラッグ（または中ボタンドラッグ）で回転・傾き、Ctrl+左ドラッグ（MacはCommand+左ドラッグ）で見回し。矢印キーで移動、Shift+矢印キーで回転・傾き、＋／−キーで拡大縮小、Nキーまたは方位記号で北向き、Uキーで真上からの表示、スペースキーで動きを止めます。地図上の検索欄では、管渠・マンホールは施設番号（マンホールはポンプ名称も）、処理場は施設名称で検索でき、「管渠」「マンホール」「処理場」と打つだけでもその種類の一覧が出て、結果を選ぶとその場所へ移動して属性が出ます。管渠・人孔をタップ／クリックすると属性が出ます（地上・地下・透視ON/OFFのいずれでも出ます）。処理場は名称をタップ／クリックすると属性が出ます。通常の建物には属性表示はありません。</p>
     </section>
     <section>
       <h2>凡例</h2>
@@ -4418,7 +4418,10 @@ document.getElementById('resetView').addEventListener('click', () => {
    伊藤さん指示 2026-12-24「検索機能欲しいですね。管渠、マンホール、
    処理場の名で」。管渠・マンホールは施設番号（マンホールは
    ポンプ名称も）、処理場は施設名称を主対象にし、処理区・設置場所
-   などでも引ける。結果を選ぶとその場所へ移動し、目印と属性を出す。
+   などでも引ける。「管渠」「マンホール」「人孔」「処理場」
+   「処理施設」という種類名そのものでも引ける（処理場の施設名称は
+   「…処理施設」のため、「処理場」だけでは当たらなかった）。
+   結果を選ぶとその場所へ移動し、目印と属性を出す。
    データは既に読み込んだ公開先GeoJSONだけを使い、複製・保存しない。 */
 const facilitySearchInput = document.getElementById('facilitySearchInput');
 const facilitySearchResults = document.getElementById('facilitySearchResults');
@@ -4453,7 +4456,7 @@ function findFacilitySearchEntries(queryText) {
     const title = p['施設番号'] || '管渠';
     const score = searchFieldScore([
       [title, 0], ...nameFields(p, 4),
-      [p['処理区'], 12], [p['管機能'], 16]
+      [p['処理区'], 12], [p['管機能'], 16], ['管渠', 20]
     ], query);
     if (score === Infinity) return;
     entries.push({
@@ -4467,7 +4470,8 @@ function findFacilitySearchEntries(queryText) {
     const title = p['施設番号'] || p['ポンプ名称'] || 'マンホール';
     const score = searchFieldScore([
       [title, 0], [p['ポンプ名称'], 3], ...nameFields(p, 4),
-      [p['処理区'], 12], [p['人孔機能'], 16], [p['人孔型式'], 18]
+      [p['処理区'], 12], [p['人孔機能'], 16], [p['人孔型式'], 18],
+      ['マンホール', 20], ['人孔', 20]
     ], query);
     if (score === Infinity) return;
     entries.push({
@@ -4480,7 +4484,8 @@ function findFacilitySearchEntries(queryText) {
     const title = p['施設名称'] || '処理場';
     const score = searchFieldScore([
       [title, 0], [p['施設番号'], 3], ...nameFields(p, 4),
-      [p['設置場所'], 12], [p['処理方式'], 16]
+      [p['設置場所'], 12], [p['処理方式'], 16],
+      ['処理場', 20], ['処理施設', 20], ['排水処理施設', 20]
     ], query);
     if (score === Infinity) return;
     entries.push({
