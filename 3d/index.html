@@ -169,7 +169,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
       </div>
       <p><button id="underViewBtn2" type="button" aria-pressed="false">地下から</button></p>
       <p><button id="resetView" type="button">若狭野町付近へ戻る</button></p>
-      <p>操作：一般的な地図アプリと同じです。1本指ドラッグ（PCは左ドラッグ）で地図の移動、2本指ピンチで拡大縮小、2本指回転で方位回転、2本指上下ドラッグで傾き変更（上へドラッグし続けると地平線を越えて地面の下へ潜り、管渠・人孔を見上げる視点までシームレスに回ります。下へドラッグすると地上へ戻ります）。ダブルタップで拡大、ダブルタップ後に上下ドラッグで片手ズーム（上へで拡大、下へで縮小）。PCは右ドラッグ／Ctrl+ドラッグで回転・傾き、ホイールで拡大縮小、ダブルクリックで拡大（Shift+ダブルクリックで縮小）。管渠・人孔をタップ／クリックすると属性が出ます（地上・地下・透視ON/OFFのいずれでも出ます）。処理場は名称をタップ／クリックすると属性が出ます。通常の建物には属性表示はありません。</p>
+      <p>操作：Google Earthと同じです。スマホは1本指ドラッグで移動、2本指ピンチで拡大縮小、2本指を回して方位回転、2本指上下ドラッグで傾き変更（上へドラッグし続けると地平線を越えて地面の下へ潜り、管渠・人孔を見上げる視点までシームレスに回ります。下へドラッグすると地上へ戻ります）。ダブルタップで拡大、ダブルタップしたまま下へスライドで拡大・上へスライドで縮小。PCは左ドラッグで移動、ホイール／右ドラッグ上下／ダブルクリックで拡大縮小（右ダブルクリックで縮小）、Shift+左ドラッグ（または中ボタンドラッグ）で回転・傾き、Ctrl+左ドラッグ（MacはCommand+左ドラッグ）で見回し。矢印キーで移動、Shift+矢印キーで回転・傾き、＋／−キーで拡大縮小、Nキーまたは方位記号で北向き、Uキーで真上からの表示、スペースキーで動きを止めます。管渠・人孔をタップ／クリックすると属性が出ます（地上・地下・透視ON/OFFのいずれでも出ます）。処理場は名称をタップ／クリックすると属性が出ます。通常の建物には属性表示はありません。</p>
     </section>
     <section>
       <h2>凡例</h2>
@@ -2432,10 +2432,11 @@ function handlePick(point, lngLat, touch) {
    （schedulePrebuild）、新しいメッシュができてから旧メッシュと差し替える
    ため、回転中に生成待ちで止まらない。生成は蓋・建物と同じsampleDem（DEM1A→5A→10B）で33×33グリッドを実測する軽量版にし、旧方式（DEM1Aで
    45×45＋建物ごとの実測、切替時に生成）が1分以上かかった問題を解消した。
-   操作: 一般的な地図アプリと同じ（1本指/左ドラッグで移動、ピンチで
-   拡大縮小、2本指回転で方位回転、2本指上下ドラッグで傾き変更し
-   上へドラッグで地平線を越えて潜る、ダブルタップ拡大と片手ズーム、
-   右ドラッグ/Ctrl+ドラッグで回転・傾き、慣性あり）。
+   操作: Google Earthと同じ（スマホは1本指移動、ピンチ拡大縮小、
+   2本指回転、2本指上下で傾き、ダブルタップ拡大と片手ズーム。
+   PCは左ドラッグ移動、ホイール／右ドラッグ上下／ダブルクリックで
+   拡大縮小、Shift+左ドラッグ／中ボタンドラッグで回転・傾き、
+   Ctrl+左ドラッグで見回し、矢印キー等。慣性あり）。
    管渠・人孔のクリック属性は地上・地下・透視ON/OFFのいずれでも有効
    （画面距離判定、混合後の投影行列を使う）。通常建物の属性表示は
    しない。処理場は箱＋名称で表示し、名称クリックで属性を出す。
@@ -2766,10 +2767,12 @@ function applyOrbitVisuals() {
   if (tint) tint.style.opacity = view.xray ? String(1 - under.blend) : '0';
   // 処理場の箱・名称は地上・地下のどちらでも表示する
   updatePlantAppearance();
+  // Google Earthと同様、＋／−と方位記号は地上・地下のどちらでも使える。
+  // クリックはオービット操作側で受けて距離・方位へ反映する。
   const nav = document.querySelector('.maplibregl-ctrl-top-right');
   if (nav) {
-    nav.style.opacity = String(1 - under.blend);
-    nav.style.pointerEvents = under.blend > 0.8 ? 'none' : '';
+    nav.style.opacity = '';
+    nav.style.pointerEvents = '';
   }
   if (Math.abs(under.blend - under.lastPaintBlend) > 0.003 ||
       (under.blend === 0) !== (under.lastPaintBlend === 0) ||
@@ -3743,15 +3746,22 @@ document.addEventListener('keydown', e => {
 });
 
 /* オービット操作（マウス・タッチ共通のPointer Events、常時有効）。
-   一般的な地図アプリ（Googleマップ／MapLibre標準）の操作に合わせる:
-   - 1本指ドラッグ／左ドラッグ: 地図の移動（パン、慣性あり）
-   - 2本指ピンチ: 拡大縮小。2本指回転: 方位回転
-   - 2本指上下ドラッグ: 傾き変更（上へドラッグで傾きが増し、
-     地平線を越えてそのまま地下へ回る。下へドラッグで地上へ戻る）
-   - ダブルタップ: 拡大。ダブルタップ後に上下ドラッグ: 片手ズーム
-     （上へドラッグで拡大、下へドラッグで縮小）
-   - PC: 右ドラッグ／Ctrl+ドラッグで回転・傾き、ホイールで拡大縮小、
-     ダブルクリックで拡大（Shift+ダブルクリックで縮小）
+   Google Earthの操作に合わせる（伊藤さん指示 2026-12-24）:
+   - スマホ: 1本指ドラッグで移動、2本指ピンチで拡大縮小、
+     2本指を回して方位回転、2本指上下ドラッグで傾き変更
+     （上へドラッグで傾きが増し、地平線を越えてそのまま地下へ回る。
+     下へドラッグで地上へ戻る）。ピンチ・回転・傾きは同時に行える。
+   - ダブルタップ: 拡大。ダブルタップしたまま下へスライドで拡大、
+     上へスライドで縮小（片手ズーム）。
+   - PC: 左ドラッグで移動。ホイール、右ドラッグ上下、左ダブルクリック、
+     ＋／−ボタンで拡大縮小（右ダブルクリックで縮小。右ドラッグは
+     下へで拡大・上へで縮小し、地上では自動で傾きも付く）。
+     Shift+左ドラッグ／中ボタンドラッグで回転・傾き
+     （右へドラッグで時計回りに回り、下へドラッグで傾きが増す）、
+     Ctrl+左ドラッグ（MacはCommand+左ドラッグ）で見回し。
+     矢印キーで移動、Shift+矢印キーで回転・傾き、＋／−・PageUp／
+     PageDownで拡大縮小、Nで北向き、Uで真上、Rで初期位置、
+     スペースで停止。Alt併用でゆっくり動く。
    MapLibre側のドラッグ/ズームハンドラは無効化し、地上側では
    syncMapFromOrbit でMapLibreカメラを追従させる。 */
 (function setupOrbitControls() {
@@ -3818,9 +3828,18 @@ document.addEventListener('keydown', e => {
     };
     under.zoomAnimId = requestAnimationFrame(step);
   }
+  let velZoom = 0; // 右ドラッグ拡大縮小の慣性（距離の対数変化/フレーム）
+  let lastRightClick = null; // 右ダブルクリック（縮小）判定
   function startInertia() {
     cancelAnimationFrame(under.inertiaId);
     const step = () => {
+      if (velZoom) {
+        const from = under.distance;
+        under.distance = clampDist(under.distance * Math.exp(velZoom));
+        if (under.distance === from) velZoom = 0;
+        velZoom *= 0.92;
+        if (Math.abs(velZoom) < 0.0005) velZoom = 0;
+      }
       if (under.velPanX || under.velPanY) panTarget(under.velPanX, under.velPanY);
       under.azimuth += under.velAz;
       const el = clampEl(under.elevation + under.velEl);
@@ -3831,7 +3850,7 @@ document.addEventListener('keydown', e => {
       if (Math.abs(under.velPanX) < 0.1) under.velPanX = 0;
       if (Math.abs(under.velPanY) < 0.1) under.velPanY = 0;
       changed();
-      if (under.velPanX || under.velPanY ||
+      if (velZoom || under.velPanX || under.velPanY ||
           Math.abs(under.velAz) > 0.02 || Math.abs(under.velEl) > 0.02) {
         under.inertiaId = requestAnimationFrame(step);
       }
@@ -3843,8 +3862,31 @@ document.addEventListener('keydown', e => {
     cancelAnimationFrame(under.animId);
     cancelAnimationFrame(under.zoomAnimId);
     under.animating = false;
+    velZoom = 0;
     under.velAz = 0; under.velEl = 0; under.velPanX = 0; under.velPanY = 0;
   }
+  function resetNorth() {
+    stopMotion();
+    // 現在の方位に最も近い北向きへ戻す（大きく回り込まない）
+    under.azimuth = 180 + 360 * Math.round((under.azimuth - 180) / 360);
+    changed();
+  }
+  // ＋／−と方位記号はMapLibre任せにせずオービットへ反映する
+  // （地下ではMapLibreのpitch上限で取り込めず、効かなくなるため）。
+  for (const [sel, factor] of [['.maplibregl-ctrl-zoom-in', 0.5],
+                               ['.maplibregl-ctrl-zoom-out', 2]]) {
+    const btn = document.querySelector(sel);
+    if (btn) btn.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation();
+      stopMotion(); hidePickPopup();
+      animateZoom(0, 0, factor);
+    }, true);
+  }
+  const compass = document.querySelector('.maplibregl-ctrl-compass');
+  if (compass) compass.addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation();
+    resetNorth();
+  }, true);
   const angleOf = pts => Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
   const angleDeltaDeg = (a, b) => {
     let d = (a - b) * 180 / Math.PI;
@@ -3855,7 +3897,6 @@ document.addEventListener('keydown', e => {
   function beginTwoFinger() {
     const pts = [...under.pointers.values()];
     under.gesture = {
-      mode: null, // 動きの向きで 'pitch'（傾き）か 'pinch'（拡大縮小・回転・移動）に決める
       startPinch: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
       startAngle: angleOf(pts),
       startMid: { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 },
@@ -3868,10 +3909,22 @@ document.addEventListener('keydown', e => {
     stopMotion();
     canvas.setPointerCapture(e.pointerId);
     const isTouch = e.pointerType === 'touch' || e.pointerType === 'pen';
+    // Google Earthの割り当て: 右ドラッグ=拡大縮小、Shift+左／中ボタン=
+    // 回転・傾き、Ctrl+左（MacはCommand+左）=見回し、それ以外=移動
+    const mode = isTouch ? 'pan'
+      : e.button === 2 ? 'zoom'
+      : e.button === 1 || e.shiftKey ? 'orbit'
+      : e.ctrlKey || e.metaKey ? 'look'
+      : 'pan';
+    const rect0 = canvas.getBoundingClientRect();
     under.pointers.set(e.pointerId, {
       x: e.clientX, y: e.clientY, button: e.button, touch: isTouch,
-      rotate: e.button === 2 || e.ctrlKey || e.metaKey || e.shiftKey
+      mode, rotate: mode !== 'pan', slow: e.altKey ? 0.35 : 1,
+      offsetX: e.clientX - (rect0.left + canvas.clientWidth / 2),
+      offsetY: e.clientY - (rect0.top + canvas.clientHeight / 2)
     });
+    canvas.style.cursor = mode === 'zoom' ? 'ns-resize'
+      : mode === 'pan' ? 'grabbing' : 'move';
     if (under.pointers.size === 1) {
       under.downAt = Date.now();
       under.downPoint = { x: e.clientX, y: e.clientY };
@@ -3911,54 +3964,36 @@ document.addEventListener('keydown', e => {
     const dt = Math.max(1, now - (under.lastMoveAt || now));
     under.lastMoveAt = now;
     if (under.pointers.size === 2 && under.gesture) {
+      // Google Earthと同様、ピンチ（拡大縮小）・回転・上下ドラッグ
+      // （傾き）を同時に行う。2本指での移動はしない（移動は1本指）。
       const g = under.gesture;
       const pts = [...under.pointers.values()];
       const pinch = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
-      const mdx = mid.x - g.startMid.x, mdy = mid.y - g.startMid.y;
-      const pinchRatio = g.startPinch > 0 ? pinch / g.startPinch : 1;
-      const rotDeg = angleDeltaDeg(angleOf(pts), g.startAngle);
-      if (!g.mode) {
-        // 上下ドラッグが主で、ピンチ・回転が小さいときだけ傾きにする
-        if (Math.abs(mdy) > 14 && Math.abs(mdy) > Math.abs(mdx) * 2 &&
-            Math.abs(pinchRatio - 1) < 0.06 && Math.abs(rotDeg) < 6) {
-          g.mode = 'pitch';
-        } else if (Math.abs(mdx) > 8 || Math.abs(pinchRatio - 1) > 0.04 ||
-                   Math.abs(rotDeg) > 4 || Math.abs(mdy) > 28) {
-          g.mode = 'pinch';
-        } else {
-          return; // 向きが決まるまで動かさない（誤動作防止）
-        }
-      }
-      if (g.mode === 'pitch' && Math.abs(pinchRatio - 1) > 0.25) {
-        // 傾きの途中で大きくピンチしたら拡大縮小へ切り替える
-        beginTwoFinger();
-        under.gesture.mode = 'pinch';
-        return;
-      }
-      if (g.mode === 'pitch') {
-        // 上へドラッグで傾きが増し、地平線を越えて地下へ回る
-        // （判定に使った最初の14px分は引いて跳ばないようにする）
-        const eff = mdy - Math.sign(mdy) * 14;
-        under.elevation = clampEl(g.startEl - eff * 0.30);
-        under.velEl = (under.elevation - g.lastEl) * 16 / Math.max(8, now - g.lastAt);
-        g.lastEl = under.elevation;
-      } else {
-        under.distance = clampDist(g.startDist / Math.max(0.05, pinchRatio));
-        // 指を時計回りに回すと地図も時計回りに回る
-        under.azimuth = g.startAz - rotDeg;
-        under.velAz = (under.azimuth - g.lastAz) * 16 / Math.max(8, now - g.lastAt);
-        g.lastAz = under.azimuth;
-        const rect = canvas.getBoundingClientRect();
-        const offX = g.startMid.x - (rect.left + canvas.clientWidth / 2);
-        const offY = g.startMid.y - (rect.top + canvas.clientHeight / 2);
-        const f = 1 - under.distance / g.startDist;
-        const [px, py] = panDelta(mdx, mdy, under.distance);
-        const [zx, zy] = panDelta(-offX * f, -offY * f, under.distance);
-        under.target.x = g.startTarget.x + px + zx;
-        under.target.y = g.startTarget.y + py + zy;
-        updateOrbitSurface();
-      }
+      const mdy = mid.y - g.startMid.y;
+      let pinchRatio = g.startPinch > 0 ? pinch / g.startPinch : 1;
+      if (Math.abs(Math.log(pinchRatio)) < 0.02) pinchRatio = 1; // 微小な開閉は無視
+      let rotDeg = angleDeltaDeg(angleOf(pts), g.startAngle);
+      if (Math.abs(rotDeg) < 2) rotDeg = 0; // 微小な回転は無視
+      // 上下ドラッグは8pxの遊びを引いてから傾きにする
+      const tiltDy = Math.sign(mdy) * Math.max(0, Math.abs(mdy) - 8);
+      under.distance = clampDist(g.startDist / Math.max(0.05, pinchRatio));
+      // 指を時計回りに回すと地図も時計回りに回る
+      under.azimuth = g.startAz - rotDeg;
+      // 上へドラッグで傾きが増し、地平線を越えて地下へ回る
+      under.elevation = clampEl(g.startEl - tiltDy * 0.30);
+      under.velAz = (under.azimuth - g.lastAz) * 16 / Math.max(8, now - g.lastAt);
+      under.velEl = (under.elevation - g.lastEl) * 16 / Math.max(8, now - g.lastAt);
+      g.lastAz = under.azimuth;
+      g.lastEl = under.elevation;
+      const rect = canvas.getBoundingClientRect();
+      const offX = g.startMid.x - (rect.left + canvas.clientWidth / 2);
+      const offY = g.startMid.y - (rect.top + canvas.clientHeight / 2);
+      const f = 1 - under.distance / g.startDist;
+      const [zx, zy] = panDelta(-offX * f, -offY * f, under.distance);
+      under.target.x = g.startTarget.x + zx;
+      under.target.y = g.startTarget.y + zy;
+      updateOrbitSurface();
       g.lastAt = now;
       changed();
       return;
@@ -3970,28 +4005,49 @@ document.addEventListener('keydown', e => {
       under.afterGesture = null;
     }
     if (under.doubleTap) {
-      // ダブルタップ＋上下ドラッグ（片手ズーム）。上へで拡大、下へで縮小
+      // ダブルタップしたまま上下スライド（片手ズーム）。
+      // Google Earthと同様、下へスライドで拡大、上へで縮小
       const ddy = e.clientY - under.doubleTap.startY;
       if (Math.abs(ddy) > 8) under.doubleTap.zooming = true;
       if (under.doubleTap.zooming) {
-        const target = clampDist(under.doubleTap.startDist * Math.exp(ddy * 0.006));
+        const target = clampDist(under.doubleTap.startDist * Math.exp(-ddy * 0.006));
         zoomToward(under.doubleTap.offsetX, under.doubleTap.offsetY,
           target / under.distance);
         changed();
       }
       return;
     }
-    if (prev.rotate) {
-      // 右ドラッグ／Ctrl+ドラッグ: 回転・傾き（上へドラッグで傾きが増す）
-      under.azimuth -= dx * 0.35;
-      under.elevation = clampEl(under.elevation - dy * 0.30);
-      under.velAz = -dx * 0.35 * 16 / Math.max(8, dt);
-      under.velEl = -dy * 0.30 * 16 / Math.max(8, dt);
+    if (prev.mode === 'zoom') {
+      // 右ドラッグ上下: 下へで拡大、上へで縮小（Google Earth）。
+      // 地上では自動で傾きも付く（寄るほど地平線へ、引くほど真上へ。
+      // 地下視点では傾きを変えない）。
+      const k = 0.006 * prev.slow;
+      zoomToward(prev.offsetX, prev.offsetY, Math.exp(-dy * k));
+      velZoom = -dy * k * 16 / Math.max(8, dt);
+      under.velEl = 0;
+      if (under.elevation < -5 && dy > 0) {
+        const el = Math.min(-5, under.elevation + dy * 0.04 * prev.slow);
+        under.velEl = (el - under.elevation) * 16 / Math.max(8, dt);
+        under.elevation = el;
+      } else if (under.elevation > -75 && under.elevation < 0 && dy < 0) {
+        const el = Math.max(-75, under.elevation + dy * 0.04 * prev.slow);
+        under.velEl = (el - under.elevation) * 16 / Math.max(8, dt);
+        under.elevation = el;
+      }
+    } else if (prev.mode === 'orbit' || prev.mode === 'look') {
+      // Shift+左ドラッグ／中ボタンドラッグ: 注視点の周りを回る。
+      // 右へドラッグで時計回り、下へドラッグで傾きが増す（Google Earth）。
+      // Ctrl+左ドラッグ（見回し）は方位だけ逆向き。
+      const dir = prev.mode === 'orbit' ? 1 : -1;
+      under.azimuth += dir * dx * 0.35 * prev.slow;
+      under.elevation = clampEl(under.elevation + dy * 0.30 * prev.slow);
+      under.velAz = dir * dx * 0.35 * prev.slow * 16 / Math.max(8, dt);
+      under.velEl = dy * 0.30 * prev.slow * 16 / Math.max(8, dt);
     } else {
       // 1本指／左ドラッグ: 地図の移動
-      panTarget(dx, dy);
-      under.velPanX = dx * 16 / Math.max(8, dt);
-      under.velPanY = dy * 16 / Math.max(8, dt);
+      panTarget(dx * prev.slow, dy * prev.slow);
+      under.velPanX = dx * prev.slow * 16 / Math.max(8, dt);
+      under.velPanY = dy * prev.slow * 16 / Math.max(8, dt);
     }
     changed();
   });
@@ -4013,7 +4069,21 @@ document.addEventListener('keydown', e => {
       return;
     }
     if (under.pointers.size !== 0 || !wasSingle) { under.gesture = null; return; }
+    canvas.style.cursor = 'grab';
     const dt = Date.now() - under.downAt;
+    if (prev.mode === 'zoom' && under.moved < 8 && dt < 500) {
+      // 右ダブルクリックで縮小（Google Earth）
+      const nowMs = Date.now();
+      if (lastRightClick && nowMs - lastRightClick.at < 450 &&
+          Math.hypot(e.clientX - lastRightClick.x, e.clientY - lastRightClick.y) < 48) {
+        lastRightClick = null;
+        stopMotion(); hidePickPopup();
+        animateZoom(prev.offsetX, prev.offsetY, 2);
+      } else {
+        lastRightClick = { at: nowMs, x: e.clientX, y: e.clientY };
+      }
+      return;
+    }
     if (under.doubleTap) {
       const d = under.doubleTap;
       under.doubleTap = null;
@@ -4042,7 +4112,8 @@ document.addEventListener('keydown', e => {
       under.afterGesture = null;
       startInertia();
     } else if (performance.now() - (under.lastMoveAt || 0) < 90 &&
-               (Math.abs(under.velPanX) > 0.5 || Math.abs(under.velPanY) > 0.5 ||
+               (Math.abs(velZoom) > 0.002 ||
+                Math.abs(under.velPanX) > 0.5 || Math.abs(under.velPanY) > 0.5 ||
                 Math.abs(under.velAz) > 0.2 || Math.abs(under.velEl) > 0.2)) {
       startInertia(); // 移動・回転の慣性（傾きは地平線もそのまま越える）
     }
@@ -4052,16 +4123,26 @@ document.addEventListener('keydown', e => {
     under.pointers.delete(e.pointerId);
     under.gesture = null;
     under.doubleTap = null;
+    velZoom = 0;
     under.velAz = 0; under.velEl = 0; under.velPanX = 0; under.velPanY = 0;
+    canvas.style.cursor = 'grab';
   });
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
     stopMotion();
     const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? canvas.clientHeight : 1;
+    const delta = e.deltaY * unit;
+    if (e.shiftKey && !e.ctrlKey && !e.metaKey) {
+      // Shift+ホイール: 傾き（下へ回すと傾きが増す）
+      under.elevation = clampEl(under.elevation + delta * 0.02);
+      changed();
+      return;
+    }
+    // ホイール／トラックパッドのピンチ: カーソル位置中心の拡大縮小
     const rect = canvas.getBoundingClientRect();
     zoomToward(e.clientX - (rect.left + canvas.clientWidth / 2),
       e.clientY - (rect.top + canvas.clientHeight / 2),
-      Math.exp(e.deltaY * unit * 0.0012));
+      Math.exp(delta * 0.0012 * (e.altKey ? 0.35 : 1)));
     changed();
   }, { passive: false });
   canvas.addEventListener('dblclick', e => {
@@ -4071,9 +4152,58 @@ document.addEventListener('keydown', e => {
     const rect = canvas.getBoundingClientRect();
     animateZoom(e.clientX - (rect.left + canvas.clientWidth / 2),
       e.clientY - (rect.top + canvas.clientHeight / 2),
-      e.shiftKey ? 2 : 0.5);
+      e.button === 2 ? 2 : 0.5); // 左ダブルクリックで拡大、右で縮小
   });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
+  // キーボード操作（Google Earth）。入力欄・スライダー操作中は邪魔しない
+  document.addEventListener('keydown', e => {
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' ||
+              t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (e.ctrlKey || e.metaKey) return;
+    const slow = e.altKey ? 0.35 : 1;
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    let handled = true;
+    if (key === ' ') {
+      stopMotion(); // スペースで動きを止める
+    } else if (key === 'n') {
+      resetNorth();
+    } else if (key === 'u') {
+      stopMotion();
+      under.elevation = clampEl(-80); // 真上からの表示
+      changed();
+    } else if (key === 'r') {
+      stopMotion();
+      document.getElementById('resetView').click();
+    } else if (key === '+' || key === '=' || key === 'PageUp') {
+      stopMotion(); animateZoom(0, 0, 0.5);
+    } else if (key === '-' || key === '_' || key === 'PageDown') {
+      stopMotion(); animateZoom(0, 0, 2);
+    } else if (key.startsWith('Arrow') || 'wasd'.includes(key)) {
+      stopMotion();
+      const dir = { ArrowLeft: 'left', ArrowRight: 'right',
+                    ArrowUp: 'up', ArrowDown: 'down',
+                    a: 'left', d: 'right', w: 'up', s: 'down' }[key];
+      if (e.shiftKey) {
+        // Shift+矢印: 回転・傾き（Google Earthの割り当て）
+        if (dir === 'left') under.azimuth += 5 * slow;       // 時計回り
+        else if (dir === 'right') under.azimuth -= 5 * slow; // 反時計回り
+        else if (dir === 'down') under.elevation = clampEl(under.elevation + 5 * slow); // 傾きを増す
+        else under.elevation = clampEl(under.elevation - 5 * slow); // 真上へ戻す
+      } else {
+        const step = 90 * slow;
+        if (dir === 'left') panTarget(step, 0);
+        else if (dir === 'right') panTarget(-step, 0);
+        else if (dir === 'up') panTarget(0, -step);
+        else panTarget(0, step);
+      }
+      hidePickPopup();
+      changed();
+    } else {
+      handled = false;
+    }
+    if (handled) e.preventDefault();
+  });
   // ナビコントロールやキーボードでMapLibre側が動いたらオービットへ取り込む
   map.on('moveend', () => {
     // 仰角>-10.5度はMapLibreのpitch上限80度では表せないため、
