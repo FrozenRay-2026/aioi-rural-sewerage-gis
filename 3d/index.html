@@ -169,14 +169,14 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
         <li><span class="sw cyl" style="background:linear-gradient(180deg,#d9d9d9,#3f3f3f)"></span>人孔（筒は灰色。地表面近くは薄い灰色、地下深くほど濃い灰色。大きさは内径の実寸（表示径の下限50cm）で、小型（小口径・桝）は内径15〜42cmのため直径50cmで描き、それ以外は小判形60×90cm・１号90cm・２号120cm・３号150cm・４号180cm。投影面も同じ径。上端＝DEM面（地盤高がDEMより高ければ筒を削り、低ければ伸ばす）、下端＝人孔底高）</li>
         <li><span class="sw cyl" style="background:#000"></span>マンホール面（黒。DEM面へ投影し、透視OFFでも上から見える。人孔上面自体には色を付けず、筒上部は薄い灰色）</li>
         <li><span class="sw" style="background:repeating-linear-gradient(90deg,#6b5a3a 0 1px,transparent 1px 6px),repeating-linear-gradient(0deg,#6b5a3a 0 1px,transparent 1px 6px)"></span>地表面メッシュ（DEM格子。デフォルトで常に表示、レイヤでオンオフ可。背景図は地下からも裏面で読める向きに表示）</li>
-        <li><span class="sw" style="background:#e2e7ec"></span>建物（高さは推定。下記参照。地下視点でも見える）</li>
-        <li><span class="sw" style="background:#b7d2e8"></span>建物（OpenStreetMapに高さ・階数あり）</li>
+        <li><span class="sw" style="background:#f1f4f6"></span>建物（高さは推定。下記参照。地下視点でも見える）</li>
+        <li><span class="sw" style="background:#d9eaf7"></span>建物（OpenStreetMapに高さ・階数あり）</li>
       </ul>
     </section>
     <section class="about">
       <h2>出典・高さの扱い</h2>
       <p>下水データ：相生市農業集落排水図（姫路市・播磨圏域連携中枢都市圏オープンデータカタログ、PDL1.0）。管渠は呼び径・管頂深・上流／下流管底高、人孔は人孔深・地盤高の属性を使い、公開先GeoJSONを直接参照しています（複製・保存なし）。</p>
-      <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図（標準）・標準地図・全国最新写真・最適化ベクトルタイル建物）とOpenStreetMap（© OpenStreetMap contributors、ODbL）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m／その他一部4m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。建物は輪郭内の最高DEM標高の上に建て（屋根＝最高DEM×地形誇張＋高さ。高さ自体には地形誇張を掛けないため、誇張を変えても建物自体の高さは一定です。壁の下端は輪郭の辺を細分した点ごとのDEM面に沿わせます）、斜面でも地形に埋まらず、どの縮尺・誇張でも下部がDEM面に接してDEMとずれません。背景地図は少し濃く、建物は薄い色で、透視モード時と地下視点では最初の透過設定（不透明度0.32）で表示します。黒いマンホール面は人孔上面に付けるのではなく、DEM面（勾配込み）へ投影しています。人孔上面自体には色を付けず、筒上部は薄い灰色のままです。建物は地下視点（地面の下から見上げる視点）でも表示し、底面はDEM面ちょうどに半透明のフットプリントと輪郭線で示すため、地表面の上に立っていることが分かります。建物・マンホールの影は表示しません。地表面メッシュ（DEM格子）はデフォルトで常に表示し、レイヤのチェックでオンオフできます。背景図は地下視点でも地表面メッシュの裏面に表示し、管渠・人孔はその手前に描きます。淡色地図は最適化ベクトルタイルから描き、道路等の位置は地理座標どおりで、地名だけ裏面から読める向きにしています。標準地図・OpenStreetMap・全国最新写真はそのまま貼ります（地下では地名が裏面表示になります）。</p>
+      <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図（標準）・標準地図・全国最新写真・最適化ベクトルタイル建物）とOpenStreetMap（© OpenStreetMap contributors、ODbL）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m／その他一部4m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。建物は輪郭内の最高DEM標高の上に建て（屋根＝最高DEM×地形誇張＋高さ。高さ自体には地形誇張を掛けないため、誇張を変えても建物自体の高さは一定です。壁の下端は輪郭の辺を細分した点ごとのDEM面に沿わせます）、斜面でも地形に埋まらず、どの縮尺・誇張でも下部がDEM面に接してDEMとずれません。背景地図は少し濃く、建物は色自体を薄くし、透視モード時と地下視点では最初の透過設定（不透明度0.32）で表示します。黒いマンホール面は人孔上面に付けるのではなく、DEM面（勾配込み）へ投影しています。人孔上面自体には色を付けず、筒上部は薄い灰色のままです。建物は地下視点（地面の下から見上げる視点）でも表示し、底面はDEM面ちょうどに半透明のフットプリントと輪郭線で示し、屋根輪郭・縦辺の稜線も出すため、地表面の上に立っていることが分かります。建物・マンホールの影は表示しません。地表面メッシュ（DEM格子）はデフォルトで常に表示し、レイヤのチェックでオンオフできます。背景図は地下視点でも地表面メッシュの裏面に表示し、管渠・人孔はその手前に描きます。淡色地図は最適化ベクトルタイルから描き、道路等の位置は地理座標どおりで、地名だけ裏面から読める向きにしています。標準地図・OpenStreetMap・全国最新写真はそのまま貼ります（地下では地名が裏面表示になります）。</p>
       <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒で、普通管渠には管底高の高い側から低い側への自然流下方向を、管と同じ色の矢印で中心点の横に示します（圧送管には付けず、画面上で管が短く見えるときは矢印を隠します）。人孔は上端をDEM面に合わせ（地盤高がDEMより高ければ筒を削り、低ければ伸ばします）、下端は人孔底高のままの型式別角柱として地下に配置しています。DEMへ投影した黒いマンホール面は透視モードでなくとも上から見えます。管底高・管頂・人孔底の表示位置は本来のままです。地下の深さ誇張は地盤高を基準に土被り・人孔深を伸ばすもので、地形誇張を上げたときは深さにも同じ倍率を連動させて地形の起伏と縮尺を合わせます（地形誇張1倍未満では深さは縮めません）。地下埋設物は深いものほど暗い色にしています。管渠は土被りが深いほど明るい橙赤から暗い濃赤へ（圧送管は橙を保って暗く）、人孔筒は灰色で、地表面近くは薄い灰色、地下深くほど濃い灰色になります（種類による色分けはしません。人孔機能はクリック属性で確認できます）。人孔上面には色を付けず、黒いマンホール面はDEMへ投影します。管の太さは実寸で、表示直径＝呼び径です（65mm管は直径0.065m、150mm管は0.150m、250mm管は0.250m）。属性に管厚があれば外径＝呼び径＋管厚×2で描きますが、このデータには管厚属性がないため呼び径を外径として扱っています（管頂高＝管底高＋呼び径の関係もこの扱いです）。人孔も実寸で（ただし表示径の下限は50cm。内径50cm未満は直径50cmで描きます。クリック属性の内径は実値です）、属性の内径短辺・内径長辺（cm）を直径（一辺・長径）として、型式に応じた形状（円形・角形・小判形など）で描いています。小型人孔（小口径人孔、表示対象783基）は内径15〜42cm（大半は30・35cm）と小さく、それ以外は小判形60×90cm、１号90cm、２号120cm、３号150cm、４号180cm、特殊人孔（角形）200〜350cmです。投影面も筒と同じ径です。sys_sizeは2D図式の記号サイズ（1000／1250）で実寸ではないため使っていません。内径欠測時（不明・特殊の一部）は型式の代表値（小型30cm→表示50cm、小判形60×90cm、特殊150cm、その他90cm）で代用しています。地表の基準は地点ごとにDEM1A標高を実測して地形に合わせています。人孔地盤高との串刺し検証（有効2,914基）でDEM1A−地盤高は中央値−0.17m（p5〜p95で−0.30〜−0.06m）のため、+0.17m補正して路面（地盤高）に合わせています。DEM1Aが取れない地点はDEM5A（+0.21m補正）で代用します。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
       <p><a href="../">2Dマップ（図式再現版）</a>／<a href="https://city.himeji.gkan.jp/gkan/dataset/aioiruralsewerage" target="_blank" rel="noopener">元データ（カタログ）</a></p>
     </section>
@@ -702,7 +702,7 @@ const under = {
   active: false, blend: 0, target: null, targetDem: null, surfaceZ: 0,
   centerXY: [0, 0], extent: 400, azimuth: 162, elevation: -30, distance: 2000,
   group: null, groundMesh: null, surfaceMesh: null, surfaceWire: null, surfaceSkirt: null, baseMesh: null, baseToken: 0, buildingMesh: null, aboveBuildingMesh: null,
-  buildingFeats: [], buildingDemCache: new Map(), buildingBaseMesh: null, buildingOutlineMesh: null, buildingDepthMesh: null,
+  buildingFeats: [], buildingDemCache: new Map(), buildingBaseMesh: null, buildingOutlineMesh: null, buildingEdgeMesh: null, buildingDepthMesh: null,
   ready: false, surfaceCenter: null, terrainKey: '',
   pointers: new Map(), velAz: 0, velEl: 0, velPanX: 0, velPanY: 0,
   inertiaId: 0, animId: 0, zoomAnimId: 0, gesture: null, doubleTap: null,
@@ -1883,7 +1883,7 @@ map.on('load', () => {
   map.addLayer({
     id: 'buildings', type: 'fill-extrusion', source: 'gsiBuilding', 'source-layer': 'BldA', minzoom: 13,
     paint: {
-      'fill-extrusion-color': '#e2e7ec',
+      'fill-extrusion-color': '#f1f4f6',
       'fill-extrusion-height': ['match', ['to-string', ['get', 'vt_code']],
         '3102', 12, '3112', 4, '3111', 3, 6],
       'fill-extrusion-base': 0,
@@ -1894,7 +1894,7 @@ map.on('load', () => {
   map.addLayer({
     id: 'osm-buildings', type: 'fill-extrusion', source: 'osmBuildings', minzoom: 13,
     paint: {
-      'fill-extrusion-color': '#b7d2e8',
+      'fill-extrusion-color': '#d9eaf7',
       'fill-extrusion-height': ['get', '_h'],
       'fill-extrusion-base': 0,
       'fill-extrusion-opacity': 0.95
@@ -2107,12 +2107,12 @@ function applyBlendPaint() {
   if (map.getLayer('buildings')) {
     map.setPaintProperty('buildings', 'fill-extrusion-opacity',
       (prismReady ? 0 : (x ? 0.35 : 0.92)) * (1 - blend)); // プリズム生成後は重心基準の段差を出さない。生成前は最初の透過設定（透視時0.35）
-    map.setPaintProperty('buildings', 'fill-extrusion-color', x ? '#d8cbb8' : '#e2e7ec'); // 建物は少し薄く
+    map.setPaintProperty('buildings', 'fill-extrusion-color', x ? '#f3efe6' : '#f1f4f6'); // 建物は少し薄く
   }
   if (map.getLayer('osm-buildings')) {
     map.setPaintProperty('osm-buildings', 'fill-extrusion-opacity',
       (prismReady ? 0 : (x ? 0.40 : 0.95)) * (1 - blend)); // 最初の透過設定（透視時0.40）
-    map.setPaintProperty('osm-buildings', 'fill-extrusion-color', x ? '#c3d7e8' : '#b7d2e8');
+    map.setPaintProperty('osm-buildings', 'fill-extrusion-color', x ? '#e4f0fa' : '#d9eaf7');
   }
   applyHillshadeOpacity(parseFloat(document.getElementById('hillOpacity').value) * (x ? 0.8 : 1));
   // 空・背景はカテゴリが変わったときだけ設定する（毎フレームのsetSky回避）
@@ -2177,8 +2177,8 @@ function applyOrbitVisuals() {
     /* 建物の色がまだ濃いため、最初の透過設定に戻す（伊藤さん指示
        2026-12-24）。透視ONの地上と地下視点では不透明度0.32で透け、
        透視OFFの地上だけ不透明に戻る。地下へ回る途中はblendで
-       連続的につなぐ。色は薄くした現在の色のままにし、濃い色へは
-       戻さない。 */
+       連続的につなぐ。色自体もさらに薄くした（通常 #f1f4f6、
+       OSM #d9eaf7。伊藤さん指示 2026-12-24「色自体を薄くして」）。 */
     const groundOpacity = view.xray ? 0.32 : 1;
     bm.opacity = groundOpacity + (0.32 - groundOpacity) * under.blend;
     /* 半透明のまま深度を書くと、全建物を1つのメッシュにまとめた
@@ -2190,7 +2190,13 @@ function applyOrbitVisuals() {
        色の描画はその深度に一致する面だけを通す（depthWrite=false、
        depthFunc=LessEqual）。これで半透明でも前後関係は常に正しく、
        三角形の格納順に左右されない。透視OFFの地上（不透明）では
-       深度プリパスは不要で、通常どおり深度を書きながら描く。 */
+       深度プリパスは不要で、通常どおり深度を書きながら描く。
+       ただし色の描画はプリパスと同深度のため、端末（特にモバイル
+       GPU）によっては別シェーダ同士の深度の丸め差でLessEqualを
+       落ち、建物が丸ごと消え得る。色側に小さなpolygonOffset
+       （-2/-2、makeBuildingMesh）を付けてプリパス深度に対して
+       確実に通す。奥の建物はプリパスで確定した最前面深度より
+       十分奥にあるため、この微小な寄せでは前後関係は変わらない。 */
     buildingTransparent = bm.opacity < 0.999;
     bm.depthWrite = !buildingTransparent;
     if (bm.transparent !== buildingTransparent) {
@@ -2215,6 +2221,17 @@ function applyOrbitVisuals() {
     under.buildingOutlineMesh.visible =
       document.getElementById('ckBuildings').checked && under.blend > 0.01;
     under.buildingOutlineMesh.material.opacity = 0.85 * under.blend;
+  }
+  if (under.buildingEdgeMesh) {
+    // 建物の稜線（屋根輪郭・縦辺、地下視点のみ）。薄い色＋
+    // 不透明度0.32の面だけでは地下の淡い背景図・地表面メッシュに
+    // 溶けて建物が見えなくなるため（2026-12-24指摘「地下で建物
+    // 表示されていません」）、面の色・透過は変えずに稜線で形を
+    // 読めるようにする。深度テスト有効なので手前の建物・管渠に
+    // 隠れる稜線は出ず、前後関係は壊れない。
+    under.buildingEdgeMesh.visible =
+      document.getElementById('ckBuildings').checked && under.blend > 0.01;
+    under.buildingEdgeMesh.material.opacity = 0.55 * under.blend;
   }
   if (under.surfaceMesh) {
     // 透視ONでは半透明の地表面で地下施設を覆い、地下にあると読ませる。
@@ -2539,7 +2556,7 @@ async function loadVectorBaseTexture(bounds) {
     ['WA', 'fill', '#a9cfe2'], ['TpgphArea', 'fill', '#ddd2b8'],
     ['SpcfArea', 'fill', '#e2e6c8'], ['WL', 'line', '#7fb0cc', 2],
     ['Cntr', 'line', '#c9ad7d', 1.2],
-    ['BldA', 'fillstroke', '#ece7db', '#d3cbb9'], // 背景中の建物輪郭も薄く
+    ['BldA', 'fillstroke', '#f4f1ea', '#e3ddcf'], // 背景中の建物輪郭も薄く
     ['StrctArea', 'fillstroke', '#ddd8cc', '#bfb8a6'],
     ['RdEdg', 'line', '#968c72', 1.6],
     ['RdCL', 'road'], ['RailCL', 'rail'],
@@ -3004,6 +3021,7 @@ async function buildUnderSurface() {
     const above = { pos: [], nor: [], col: [] };   // 建物プリズム（壁・屋根。地上・地下共通）
     const base = { pos: [], nor: [], col: [] };    // 底面（DEM面ちょうど。地下視点のフットプリント）
     const outlinePos = [];                          // 輪郭線（DEM面沿い。地下視点のみ）
+    const edgePos = [];                             // 稜線（屋根輪郭・縦辺。地下視点のみ）
     const triInto = (arr, a, b, c, n, col) => {
       for (const pt of [a, b, c]) {
         arr.pos.push(pt[0], pt[1], pt[2]);
@@ -3022,9 +3040,9 @@ async function buildUnderSurface() {
       const topZ = groundZ(st.max) + buildingHeight;
       const pts = st.ring.map(r => r.xy); // 辺を約1.5m間隔に細分した輪郭
       const cen = pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length], [0, 0]);
-      const col = new THREE.Color(f.isOsm ? '#b7d2e8' : '#e2e7ec');
+      const col = new THREE.Color(f.isOsm ? '#d9eaf7' : '#f1f4f6');
       const cenBotZ = groundZ(st.ring.reduce((a, r) => a + r.dem / st.ring.length, 0));
-      const baseCol = col.clone().multiplyScalar(0.68);
+      const baseCol = col.clone().multiplyScalar(0.88); // 底面も色自体を薄く（濃くしない）
       for (let i = 0; i < pts.length; i++) {
         const p1 = pts[i], p2 = pts[(i + 1) % pts.length];
         const edx = p2[0] - p1[0], edy = p2[1] - p1[1];
@@ -3054,6 +3072,14 @@ async function buildUnderSurface() {
           [p2[0], p2[1], g2], [p1[0], p1[1], g1], [0, 0, -1], baseCol);
         outlinePos.push(p1[0], p1[1], g1 + 0.03, p2[0], p2[1], g2 + 0.03);
       }
+      // 稜線は元の輪郭頂点だけを使う（細分点で縦線が増えない）。
+      // 屋根輪郭と、各頂点のDEM面から屋根までの縦辺。
+      const orig = st.orig && st.orig.length >= 3 ? st.orig : st.ring;
+      for (let i = 0; i < orig.length; i++) {
+        const a = orig[i], b = orig[(i + 1) % orig.length];
+        edgePos.push(a.xy[0], a.xy[1], topZ, b.xy[0], b.xy[1], topZ);
+        edgePos.push(a.xy[0], a.xy[1], groundZ(a.dem), a.xy[0], a.xy[1], topZ);
+      }
     });
     const makeBuildingMesh = (arr, opacity) => {
       if (!arr.pos.length) return null;
@@ -3063,7 +3089,11 @@ async function buildUnderSurface() {
       g.setAttribute('color', new THREE.Float32BufferAttribute(arr.col, 3));
       const mat = new THREE.MeshLambertMaterial({
         vertexColors: true, transparent: true, opacity,
-        side: THREE.DoubleSide, depthWrite: false
+        side: THREE.DoubleSide, depthWrite: false,
+        depthTest: true, depthFunc: THREE.LessEqualDepth,
+        // 深度プリパスと同深度の色描画が端末の深度の丸め差で
+        // 落ちて建物が消えないよう、微小に手前へ寄せる
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
       });
       const mesh = new THREE.Mesh(g, mat);
       mesh.frustumCulled = false;
@@ -3075,7 +3105,7 @@ async function buildUnderSurface() {
       under.buildingMesh.material.dispose();
       under.buildingMesh = null;
     }
-    for (const key of ['aboveBuildingMesh', 'buildingBaseMesh', 'buildingOutlineMesh', 'buildingDepthMesh']) {
+    for (const key of ['aboveBuildingMesh', 'buildingBaseMesh', 'buildingOutlineMesh', 'buildingEdgeMesh', 'buildingDepthMesh']) {
       if (under[key]) {
         if (capScene) capScene.remove(under[key]);
         // buildingDepthMesh は aboveBuildingMesh とジオメトリを共有する
@@ -3092,10 +3122,12 @@ async function buildUnderSurface() {
       // 深度プリパス: 同じジオメトリを色なしで先に描き、最前面の
       // 深度だけを確定させる。地下の半透明描画で前後関係を三角形の
       // 格納順ではなく深度で決めるため（2026-12-24指摘）。
+      // transparentにしない: 半透明リストの並び替えに左右されず、
+      // 不透明として色の描画（半透明）より必ず先に深度を書く。
       under.buildingDepthMesh = new THREE.Mesh(
         under.aboveBuildingMesh.geometry,
         new THREE.MeshBasicMaterial({
-          colorWrite: false, transparent: true, side: THREE.DoubleSide,
+          colorWrite: false, transparent: false, side: THREE.DoubleSide,
           depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth
         }));
       under.buildingDepthMesh.frustumCulled = false;
@@ -3122,6 +3154,23 @@ async function buildUnderSurface() {
       under.buildingOutlineMesh.renderOrder = 6; // 建物の色の後に描き、輪郭が地表面上にあると示す
       under.buildingOutlineMesh.visible = false;
       capScene.add(under.buildingOutlineMesh);
+    }
+    if (edgePos.length && capScene) {
+      // 稜線（屋根輪郭・縦辺）。地下視点のみ表示し、薄い色＋
+      // 不透明度0.32の面が淡い背景に溶けても建物の形が読める
+      // ようにする（2026-12-24指摘「地下で建物表示されていません」）。
+      // 深度テスト有効・深度は書かないため、手前の建物・管渠に
+      // 隠れる部分は出ず、前後関係は壊れない。
+      const eg = new THREE.BufferGeometry();
+      eg.setAttribute('position', new THREE.Float32BufferAttribute(edgePos, 3));
+      under.buildingEdgeMesh = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({
+        color: 0x46525e, transparent: true, opacity: 0,
+        depthTest: true, depthWrite: false
+      }));
+      under.buildingEdgeMesh.frustumCulled = false;
+      under.buildingEdgeMesh.renderOrder = 6; // 建物の色の後、輪郭線と同じ段
+      under.buildingEdgeMesh.visible = false;
+      capScene.add(under.buildingEdgeMesh);
     }
     under.extent = extent;
     under.surfaceCenter = [cx, cy];
