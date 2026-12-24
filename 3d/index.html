@@ -1068,7 +1068,7 @@ function pipeCenterPoint(pipe, i) {
    自然流下ではないため対象外。管底高がほぼ同じ区間も方向が
    決まらないため付けない。
    矢印は管の中心点（区間長の中央）の横に、画面上で一定の大きさ
-   （軸付き矢印：長さ26px、矢じり長11px・幅14px、軸幅5px、
+   （軸付き矢印：長さ26px、矢じり長11px・幅8px、軸幅2.4px、
    中心線から12px横）で置く。色は中心点の
    管色そのもの。画面上の管長（両端の投影距離×折れ補正）が
    48px未満では隠し、64px以上で完全表示する（間はフェード）。
@@ -1204,7 +1204,9 @@ function buildSewerMeshes() {
           // 軸付き矢印（aCornerは矢印長26pxを1とする画面座標）。
           // 先端→矢じり→軸の順に、矢じり三角形＋軸四角形（2三角形）で描く。
           // 三角形だけでは矢印に見えないとの指摘（2026-12-24）で軸を付けた。
-          const headX = 0.5 - 11 / 26, headHalf = 7 / 26, shaftHalf = 2.5 / 26;
+          // サイズはOKだが全体的に細く（伊藤さん指示 2026-12-24）:
+          // 長さ26px・矢じり長11pxはそのまま、矢じり幅14→8px、軸幅5→2.4px。
+          const headX = 0.5 - 11 / 26, headHalf = 4 / 26, shaftHalf = 1.2 / 26;
           const tip = [0.5, 0], headTop = [headX, headHalf], headBot = [headX, -headHalf];
           const shaftTop = [headX, shaftHalf], shaftBot = [headX, -shaftHalf];
           const tailTop = [-0.5, shaftHalf], tailBot = [-0.5, -shaftHalf];
