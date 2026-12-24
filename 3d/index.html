@@ -176,7 +176,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
         <li><span class="sw" style="background:transparent;color:#c22e1e;font-weight:700;text-align:center">→</span>自然流下方向（普通管渠のみ。管と同じ色で中心点の横に表示。画面上で管が短く見えるときは非表示）</li>
         <li><span class="sw" style="background:linear-gradient(90deg,#ff7f0e,#522904)"></span>管渠（圧送管。深いほど暗い橙。太さは表示直径の下限150mm、150mm以上は呼び径の実寸。中心線も表示。自然流下の矢印は付けない）</li>
         <li><span class="sw cyl" style="background:linear-gradient(180deg,#d9d9d9,#3f3f3f)"></span>人孔（筒は灰色。地表面近くは薄い灰色、地下深くほど濃い灰色。大きさは内径の実寸（表示径の下限50cm）で、小型（小口径・桝）は内径15〜42cmのため直径50cmで描き、それ以外は小判形60×90cm・１号90cm・２号120cm・３号150cm・４号180cm。投影面も同じ径。上端＝DEM面（地盤高がDEMより高ければ筒を削り、低ければ伸ばす）、下端＝人孔底高）</li>
-        <li><span class="sw cyl" style="background:#000"></span>マンホール面（黒。DEM面へ投影し、透視OFFでも上から見える。建物に隠れた面も表示する。人孔上面自体には色を付けず、筒上部は薄い灰色）</li>
+        <li><span class="sw cyl" style="background:#000"></span>マンホール面（黒。DEM面へ投影し、透視OFFでも上から見える。建物に隠れた面は薄く透けて、建物の奥にあると分かるように表示する。人孔上面自体には色を付けず、筒上部は薄い灰色）</li>
         <li><span class="sw" style="background:repeating-linear-gradient(90deg,#6b5a3a 0 1px,transparent 1px 6px),repeating-linear-gradient(0deg,#6b5a3a 0 1px,transparent 1px 6px)"></span>地表面メッシュ（DEM格子。デフォルトで常に表示、レイヤでオンオフ可。背景図は地下からも裏面で読める向きに表示）</li>
         <li><span class="sw" style="background:#f1f4f6"></span>建物（高さは推定。下記参照。地下視点でも見える）</li>
         <li><span class="sw" style="background:#d9eaf7"></span>建物（OpenStreetMapに高さ・階数あり）</li>
@@ -185,7 +185,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
     <section class="about">
       <h2>出典・高さの扱い</h2>
       <p>下水データ：相生市農業集落排水図（姫路市・播磨圏域連携中枢都市圏オープンデータカタログ、PDL1.0）。管渠は呼び径・管頂深・上流／下流管底高、人孔は人孔深・地盤高の属性を使い、公開先GeoJSONを直接参照しています（複製・保存なし）。</p>
-      <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図（標準）・標準地図・全国最新写真・最適化ベクトルタイル建物）とOpenStreetMap（© OpenStreetMap contributors、ODbL）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m／その他一部4m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。建物は輪郭内の最高DEM標高の上に建て（屋根＝最高DEM×地形誇張＋高さ。高さ自体には地形誇張を掛けないため、誇張を変えても建物自体の高さは一定です。壁の下端は輪郭の辺を細分した点ごとのDEM面に沿わせます）、斜面でも地形に埋まらず、どの縮尺・誇張でも下部がDEM面に接してDEMとずれません。背景地図は少し濃く、建物は色自体を薄くし、透視モード時と地下視点では最初の透過設定（不透明度0.32）で表示します。黒いマンホール面は人孔上面に付けるのではなく、DEM面（勾配込み）へ投影し、建物に隠れた面も建物の手前に表示します。人孔上面自体には色を付けず、筒上部は薄い灰色のままです。建物は地下視点（地面の下から見上げる視点）でも表示し、底面はDEM面ちょうどに半透明のフットプリントと輪郭線で示し、屋根輪郭・縦辺の稜線も出すため、地表面の上に立っていることが分かります。建物・マンホールの影は表示しません。地表面メッシュ（DEM格子）はデフォルトで常に表示し、レイヤのチェックでオンオフできます。背景図は地下視点でも地表面メッシュの裏面に表示し、管渠・人孔はその手前に描きます。淡色地図は最適化ベクトルタイルから描き、道路等の位置は地理座標どおりで、地名だけ裏面から読める向きにしています。標準地図・OpenStreetMap・全国最新写真はそのまま貼ります（地下では地名が裏面表示になります）。</p>
+      <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図（標準）・標準地図・全国最新写真・最適化ベクトルタイル建物）とOpenStreetMap（© OpenStreetMap contributors、ODbL）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m／その他一部4m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。建物は輪郭内の最高DEM標高の上に建て（屋根＝最高DEM×地形誇張＋高さ。高さ自体には地形誇張を掛けないため、誇張を変えても建物自体の高さは一定です。壁の下端は輪郭の辺を細分した点ごとのDEM面に沿わせます）、斜面でも地形に埋まらず、どの縮尺・誇張でも下部がDEM面に接してDEMとずれません。背景地図は少し濃く、建物は色自体を薄くし、透視モード時と地下視点では最初の透過設定（不透明度0.32）で表示します。黒いマンホール面は人孔上面に付けるのではなく、DEM面（勾配込み）へ投影し、建物に隠れた面は建物の色に薄く透けて、建物の奥にあると分かるように表示します。人孔上面自体には色を付けず、筒上部は薄い灰色のままです。建物は地下視点（地面の下から見上げる視点）でも表示し、底面はDEM面ちょうどに半透明のフットプリントと輪郭線で示し、屋根輪郭・縦辺の稜線も出すため、地表面の上に立っていることが分かります。建物・マンホールの影は表示しません。地表面メッシュ（DEM格子）はデフォルトで常に表示し、レイヤのチェックでオンオフできます。背景図は地下視点でも地表面メッシュの裏面に表示し、管渠・人孔はその手前に描きます。淡色地図は最適化ベクトルタイルから描き、道路等の位置は地理座標どおりで、地名だけ裏面から読める向きにしています。標準地図・OpenStreetMap・全国最新写真はそのまま貼ります（地下では地名が裏面表示になります）。</p>
       <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒で、描画は人孔側面との接点で止め、人孔中心まで伸ばしません（管底高・勾配の数値は元のままです）。普通管渠には管底高の高い側から低い側への自然流下方向を、管と同じ色の矢印で中心点の横に示します（圧送管には付けず、画面上で管が短く見えるときは矢印を隠します）。人孔は上端をDEM面に合わせ（地盤高がDEMより高ければ筒を削り、低ければ伸ばします）、下端は人孔底高のままの型式別角柱として地下に配置しています。DEMへ投影した黒いマンホール面は透視モードでなくとも上から見えます。管底高・管頂・人孔底の表示位置は本来のままです。地下の深さ誇張は地盤高を基準に土被り・人孔深を伸ばすもので、地形誇張を上げたときは深さにも同じ倍率を連動させて地形の起伏と縮尺を合わせます（地形誇張1倍未満では深さは縮めません）。地下埋設物は深いものほど暗い色にしています。管渠は土被りが深いほど明るい橙赤から暗い濃赤へ（圧送管は橙を保って暗く）、人孔筒は灰色で、地表面近くは薄い灰色、地下深くほど濃い灰色になります（種類による色分けはしません。人孔機能はクリック属性で確認できます）。人孔上面には色を付けず、黒いマンホール面はDEMへ投影します。管の太さは表示直径の下限を150mmとし、呼び径150mm未満の管も表示直径150mmで描きます（65mm管も表示直径0.150m、150mm管は0.150m、250mm管は実寸の0.250m）。クリック属性の呼び径・管底高・勾配は実値のままです。属性に管厚があれば外径＝呼び径＋管厚×2を基準にし、その外径が150mm未満なら表示直径150mmにしますが、このデータには管厚属性がないため呼び径を外径として扱っています（管頂高＝管底高＋呼び径の関係もこの扱いです）。人孔も実寸で（ただし表示径の下限は50cm。内径50cm未満は直径50cmで描きます。クリック属性の内径は実値です）、属性の内径短辺・内径長辺（cm）を直径（一辺・長径）として、型式に応じた形状（円形・角形・小判形など）で描いています。小型人孔（小口径人孔、表示対象783基）は内径15〜42cm（大半は30・35cm）と小さく、それ以外は小判形60×90cm、１号90cm、２号120cm、３号150cm、４号180cm、特殊人孔（角形）200〜350cmです。投影面も筒と同じ径です。sys_sizeは2D図式の記号サイズ（1000／1250）で実寸ではないため使っていません。内径欠測時（不明・特殊の一部）は型式の代表値（小型30cm→表示50cm、小判形60×90cm、特殊150cm、その他90cm）で代用しています。地表の基準は地点ごとにDEM1A標高を実測して地形に合わせています。人孔地盤高との串刺し検証（有効2,914基）でDEM1A−地盤高は中央値−0.17m（p5〜p95で−0.30〜−0.06m）のため、+0.17m補正して路面（地盤高）に合わせています。DEM1Aが取れない地点はDEM5A（+0.21m補正）で代用します。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
       <p><a href="../">2Dマップ（図式再現版）</a>／<a href="https://city.himeji.gkan.jp/gkan/dataset/aioiruralsewerage" target="_blank" rel="noopener">元データ（カタログ）</a></p>
     </section>
@@ -1057,18 +1057,41 @@ const capMaterial = () => new THREE.MeshBasicMaterial({
 /* 建物に隠れたマンホール面も表示する（伊藤さん指示 2026-12-24）。
    単に深度テストを切ると丘の裏の面まで地形を透けてしまうため、
    建物プリズム（深度プリパス／不透明時の色描画）が描かれた画素
-   だけをステンシルに記録し、その画素でのみ深度テストなしで
-   黒い面を重ねる。建物以外のもの（地形など）に隠れた面は
-   従来どおり隠れる。 */
+   だけをステンシルに記録し、その画素でのみ深度テストなしで描く。
+   建物以外のもの（地形など）に隠れた面は従来どおり隠れる。
+   ただし不透明な黒を建物の後に重ねると、屋根や壁の上に乗って
+   見える（2026-12-24指摘）。建物の奥にあると分かるよう、最終的な
+   黒の濃さが直接見える面の約38%になるよう薄く透けさせる。
+   建物が十分に透けている間は建物の色より前に描き、建物の色を
+   上に重ねて本当に奥にある見え方にする。建物が不透明に近い間は
+   建物の色の後・輪郭線／稜線の前に薄く描き、建物の線が手前に
+   残るようにする。 */
+const CAP_GHOST_STRENGTH = 0.38;
 const capGhostMaterial = () => new THREE.MeshBasicMaterial({
   vertexColors: true, side: THREE.DoubleSide,
-  transparent: true, opacity: 1,
+  transparent: true, opacity: CAP_GHOST_STRENGTH,
   depthTest: false, depthWrite: false,
   stencilWrite: true, stencilWriteMask: 0x00,
   stencilFunc: THREE.EqualStencilFunc, stencilRef: 1, stencilFuncMask: 0xff,
   stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp,
   stencilZPass: THREE.KeepStencilOp
 });
+function updateCapGhostAppearance() {
+  if (!capGhostMesh) return;
+  const groundOpacity = view.xray ? 0.32 : 1;
+  const buildingOpacity = groundOpacity + (0.32 - groundOpacity) * under.blend;
+  if (buildingOpacity <= 1 - CAP_GHOST_STRENGTH) {
+    // 建物の色（renderOrder 5）より前に描く。建物の色が上に重なる
+    // 分だけ黒を濃くし、合成後の濃さを一定に保つ。
+    capGhostMesh.renderOrder = 4.5;
+    capGhostMesh.material.opacity =
+      Math.min(1, CAP_GHOST_STRENGTH / Math.max(0.01, 1 - buildingOpacity));
+  } else {
+    // 建物の色の後、輪郭線／稜線（renderOrder 6）の前に薄く描く。
+    capGhostMesh.renderOrder = 5.5;
+    capGhostMesh.material.opacity = CAP_GHOST_STRENGTH;
+  }
+}
 const markBuildingStencil = mat => {
   mat.stencilWrite = true;
   mat.stencilWriteMask = 0xff;
@@ -1570,10 +1593,10 @@ function buildSewerMeshes() {
     capMesh.renderOrder = 10; // capScene内で建物より後に描き、投影面を上から常に見せる
     capMesh.frustumCulled = false;
     capScene.add(capMesh);
-    // 建物に隠れた分だけ、建物の色描画の後にステンシルで重ねる
+    // 建物に隠れた分だけ、ステンシル画素に薄く透けて見せる
     capGhostMesh = new THREE.Mesh(g, capGhostMaterial());
-    capGhostMesh.renderOrder = 11;
     capGhostMesh.frustumCulled = false;
+    updateCapGhostAppearance();
     capScene.add(capGhostMesh);
   }
   updateSewerVisibility();
@@ -2410,6 +2433,7 @@ function applyOrbitVisuals() {
     });
     if (under.buildingMesh) under.buildingMesh.visible = false; // 旧・基礎プリズムは使わない
   }
+  updateCapGhostAppearance();
   let buildingTransparent = false;
   if (under.aboveBuildingMesh) {
     // 建物プリズムは地上・地下のどちらからも表示する（伊藤さん指示
