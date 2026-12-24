@@ -2192,15 +2192,17 @@ function schedulePrebuild(force) {
 
 /* 背景図を地下から見るためのテクスチャ（伊藤さん指示 2026-12-24）。
    地表面メッシュ（DEM格子）と同じジオメトリに貼り、地下視点で
-   裏面から見上げる。地理座標どおり貼った平面図は裏面から見ると
-   必ず鏡像になるため、淡色地図のラスタ（地名焼き込み）をそのまま
-   貼ると地名が読めない。テクスチャ全体を左右反転すると地名は
-   読めるが東西位置が管渠・建物とずれる。
+   裏面から見上げる。地下カメラは上方向（+Z）を保ったまま南側
+   から回り込むため、画面では東は右のまま、北だけが下へ反転する
+   （上下反転）。地理座標どおり貼った平面図の地名は上下反転して
+   読めず、テクスチャ全体を反転すると位置が管渠・建物とずれる。
    対策: 淡色地図は最適化ベクトルタイルから自前でcanvasへ描き、
    道路・建物・水域等は地理座標どおり（位置は管渠と一致）、
    注記（Annoのvt_text）だけを各注記のアンカー位置でその場で
-   左右反転して描く。裏面から見ると反転が打ち消されて地名が
+   上下反転して描く。地下から見ると反転が打ち消されて地名が
    読める向きになり、アンカー位置は地理座標のまま動かない。
+   左右反転（旧scale(-1,1)）では画面で180度回転（上下逆さま）
+   になり読めなかった（2026-12-24目視で鏡像と指摘）。
    全国最新写真は地名が無いため従来どおりラスタを貼る。
    地上側では表示せず（MapLibreの背景ラスタが担う）、blendで
    フェードインさせる。タイルは地理院タイルを直接参照し複製・
@@ -2318,7 +2320,7 @@ function decodeMvt(buf) {
   return layers;
 }
 /* 淡色地図を最適化ベクトルタイルから描く。道路等は地理座標どおり、
-   注記だけアンカー位置で左右反転して描く（裏面から読める向き）。 */
+   注記だけアンカー位置で上下反転して描く（地下から読める向き）。 */
 async function loadVectorBaseTexture(bounds) {
   const TILE = 512;
   const canvas = document.createElement('canvas');
@@ -2400,8 +2402,9 @@ async function loadVectorBaseTexture(bounds) {
       }
     }
   }
-  /* 注記: アンカー位置は地理座標のまま、字形だけその場で左右反転。
-     裏面（地下）から見ると反転が打ち消されて読める向きになる。 */
+  /* 注記: アンカー位置は地理座標のまま、字形だけその場で上下反転。
+     地下カメラでは北が画面下へ反転するため、地下から見ると
+     反転が打ち消されて読める向きになる。 */
   const labels = [], seen = new Set();
   for (const tile of tiles) {
     const layer = tile.layers.Anno;
@@ -2445,13 +2448,14 @@ async function loadVectorBaseTexture(bounds) {
     occupied.add(cell); drawn++;
     ctx.save();
     ctx.translate(lab.x, lab.y);
-    ctx.scale(-1, 1); // 字形だけ反転（アンカー位置は不変）
+    ctx.scale(1, -1); // 字形だけ上下反転（アンカー位置は不変。地下では北が画面下へ反転する）
     ctx.rotate(lab.angle * Math.PI / 180);
     ctx.strokeStyle = 'rgba(245,243,238,0.92)'; ctx.lineWidth = 5;
     ctx.fillStyle = '#45413a';
     if (lab.arrng === 2 || lab.arrng === 4) { // 縦書き
       const chars = [...lab.text];
       chars.forEach((ch, i) => {
+        // scale(1,-1)で先頭文字（yy負）はcanvas南側＝画面の上へ来る
         const yy = (i - (chars.length - 1) / 2) * fontSize * 1.05;
         ctx.strokeText(ch, 0, yy); ctx.fillText(ch, 0, yy);
       });
