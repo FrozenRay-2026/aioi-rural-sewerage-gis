@@ -172,13 +172,14 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
       </div>
       <p><button id="underViewBtn2" type="button" aria-pressed="false">地下へ回る（地面の下の視点）</button></p>
       <p><button id="resetView" type="button">若狭野町付近へ戻る</button></p>
-      <p>操作：一般的な地図アプリと同じです。1本指ドラッグ（PCは左ドラッグ）で地図の移動、2本指ピンチで拡大縮小、2本指回転で方位回転、2本指上下ドラッグで傾き変更（上へドラッグし続けると地平線を越えて地面の下へ潜り、管渠・人孔を見上げる視点までシームレスに回ります。下へドラッグすると地上へ戻ります）。ダブルタップで拡大、ダブルタップ後に上下ドラッグで片手ズーム（上へで拡大、下へで縮小）。PCは右ドラッグ／Ctrl+ドラッグで回転・傾き、ホイールで拡大縮小、ダブルクリックで拡大（Shift+ダブルクリックで縮小）。管渠・人孔・建物をタップ／クリックすると属性が出ます（管渠・人孔は地上・地下・透視ON/OFFのいずれでも出ます。建物の属性は地上側のみ）。</p>
+      <p>操作：一般的な地図アプリと同じです。1本指ドラッグ（PCは左ドラッグ）で地図の移動、2本指ピンチで拡大縮小、2本指回転で方位回転、2本指上下ドラッグで傾き変更（上へドラッグし続けると地平線を越えて地面の下へ潜り、管渠・人孔を見上げる視点までシームレスに回ります。下へドラッグすると地上へ戻ります）。ダブルタップで拡大、ダブルタップ後に上下ドラッグで片手ズーム（上へで拡大、下へで縮小）。PCは右ドラッグ／Ctrl+ドラッグで回転・傾き、ホイールで拡大縮小、ダブルクリックで拡大（Shift+ダブルクリックで縮小）。管渠・人孔をタップ／クリックすると属性が出ます（地上・地下・透視ON/OFFのいずれでも出ます）。</p>
     </section>
     <section>
       <h2>凡例</h2>
       <ul class="legend">
         <li><span class="sw" style="background:linear-gradient(90deg,#f67a40,#3e080e)"></span>管渠（普通管渠。土被り＝管頂深が深いほど暗い。太さは呼び径の実寸、中心線も表示）</li>
-        <li><span class="sw" style="background:linear-gradient(90deg,#ff7f0e,#522904)"></span>管渠（圧送管。深いほど暗い橙。太さは呼び径の実寸、中心線も表示）</li>
+        <li><span class="sw" style="background:transparent;color:#c22e1e;font-weight:700;text-align:center">→</span>自然流下方向（普通管渠のみ。管と同じ色で中心点の横に表示。画面上で管が短く見えるときは非表示）</li>
+        <li><span class="sw" style="background:linear-gradient(90deg,#ff7f0e,#522904)"></span>管渠（圧送管。深いほど暗い橙。太さは呼び径の実寸、中心線も表示。自然流下の矢印は付けない）</li>
         <li><span class="sw cyl" style="background:linear-gradient(180deg,#d9d9d9,#3f3f3f)"></span>人孔（筒は灰色。地表面近くは薄い灰色、地下深くほど濃い灰色。大きさは内径の実寸で、小型（小口径・桝）は内径15〜42cm、それ以外は小判形60×90cm・１号90cm・２号120cm・３号150cm・４号180cm。蓋も同じ径。上端＝DEM面（地盤高がDEMより高ければ筒を削り、低ければ伸ばす）、下端＝人孔底高）</li>
         <li><span class="sw cyl" style="background:#000"></span>人孔の蓋上面（黒。DEM面に一致し、透視OFFでも上から見える）</li>
         <li><span class="sw" style="background:repeating-linear-gradient(90deg,#6b5a3a 0 1px,transparent 1px 6px),repeating-linear-gradient(0deg,#6b5a3a 0 1px,transparent 1px 6px)"></span>地表面メッシュ（DEM格子。デフォルトで常に表示、レイヤでオンオフ可。背景図は地下からも裏面で読める向きに表示）</li>
@@ -191,7 +192,7 @@ footer{padding:5px 12px;font-size:11px;background:#f4f4f4;border-top:1px solid #
       <h2>出典・高さの扱い</h2>
       <p>下水データ：相生市農業集落排水図（姫路市・播磨圏域連携中枢都市圏オープンデータカタログ、PDL1.0）。管渠は呼び径・管頂深・上流／下流管底高、人孔は人孔深・地盤高の属性を使い、公開先GeoJSONを直接参照しています（複製・保存なし）。</p>
       <p>地形・陰影：国土地理院 標高タイルDEM1A（1mメッシュ）から3D地形と陰影起伏図を生成。DEM1Aの提供範囲外・無効値の地点はDEM5A（5mメッシュ）、次いでDEM10B（10mメッシュ）で代用します。背景・建物輪郭：地理院タイル（淡色地図・全国最新写真・最適化ベクトルタイル建物）。相生市はPLATEAU 3D都市モデルの対象外のため、建物の高さは建物種別からの推定（堅ろう建物12m／普通建物6m／無壁舎3m／その他一部4m）です。OpenStreetMapにheight／building:levelsがある建物だけ、実タグ値（階数は1階3.2m換算）で青く重ねています。建物は輪郭内の最高DEM標高の上に建て（屋根＝最高DEM×地形誇張＋高さ、壁の下端は輪郭の辺を細分した点ごとのDEM面に沿わせる）、斜面でも地形に埋まらず、どの縮尺・誇張でも下部がDEM面に接します。マンホールの蓋上面もDEM面（勾配込み）に一致させています。建物は地下視点（地面の下から見上げる視点）でも表示します。建物・マンホールの影は表示しません。地表面メッシュ（DEM格子）はデフォルトで常に表示し、レイヤのチェックでオンオフできます。背景図は地下視点でも地表面メッシュの裏面に表示し、管渠・人孔はその手前に描きます。淡色地図は最適化ベクトルタイルから描き、道路等の位置は地理座標どおりで、地名だけ裏面から読める向きにしています。全国最新写真はそのまま貼ります。</p>
-      <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒、人孔は上端をDEM面に合わせ（地盤高がDEMより高ければ筒を削り、低ければ伸ばします）、下端は人孔底高のままの型式別角柱として地下に配置しています。蓋は透視モードでなくとも上から見えます。管底高・管頂・人孔底の表示位置は本来のままです。地下の深さ誇張は地盤高を基準に土被り・人孔深を伸ばすもので、地形誇張を上げたときは深さにも同じ倍率を連動させて地形の起伏と縮尺を合わせます（地形誇張1倍未満では深さは縮めません）。地下埋設物は深いものほど暗い色にしています。管渠は土被りが深いほど明るい橙赤から暗い濃赤へ（圧送管は橙を保って暗く）、人孔筒は灰色で、地表面近くは薄い灰色、地下深くほど濃い灰色になります（種類による色分けはしません。人孔機能はクリック属性で確認できます）。マンホールの蓋上面は黒です。管の太さは実寸で、表示直径＝呼び径です（65mm管は直径0.065m、150mm管は0.150m、250mm管は0.250m）。属性に管厚があれば外径＝呼び径＋管厚×2で描きますが、このデータには管厚属性がないため呼び径を外径として扱っています（管頂高＝管底高＋呼び径の関係もこの扱いです）。人孔も実寸で、属性の内径短辺・内径長辺（cm）を直径（一辺・長径）として、型式に応じた形状（円形・角形・小判形など）で描いています。小型人孔（小口径人孔、表示対象783基）は内径15〜42cm（大半は30・35cm）と小さく、それ以外は小判形60×90cm、１号90cm、２号120cm、３号150cm、４号180cm、特殊人孔（角形）200〜350cmです。蓋も筒と同じ径です。sys_sizeは2D図式の記号サイズ（1000／1250）で実寸ではないため使っていません。内径欠測時（不明・特殊の一部）は型式の代表値（小型30cm、小判形60×90cm、特殊150cm、その他90cm）で代用しています。地表の基準は地点ごとにDEM1A標高を実測して地形に合わせています。人孔地盤高との串刺し検証（有効2,914基）でDEM1A−地盤高は中央値−0.17m（p5〜p95で−0.30〜−0.06m）のため、+0.17m補正して路面（地盤高）に合わせています。DEM1Aが取れない地点はDEM5A（+0.21m補正）で代用します。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
+      <p>用語：土被り＝地表面から管頂までの深さ（属性の管頂深）。管底高＝管内底面の標高、管頂高＝管底高＋呼び径。人孔深＝地盤高−人孔底高。管渠は上流管底高から下流管底高へ勾配どおり傾く円筒で、普通管渠には管底高の高い側から低い側への自然流下方向を、管と同じ色の矢印で中心点の横に示します（圧送管には付けず、画面上で管が短く見えるときは矢印を隠します）。人孔は上端をDEM面に合わせ（地盤高がDEMより高ければ筒を削り、低ければ伸ばします）、下端は人孔底高のままの型式別角柱として地下に配置しています。蓋は透視モードでなくとも上から見えます。管底高・管頂・人孔底の表示位置は本来のままです。地下の深さ誇張は地盤高を基準に土被り・人孔深を伸ばすもので、地形誇張を上げたときは深さにも同じ倍率を連動させて地形の起伏と縮尺を合わせます（地形誇張1倍未満では深さは縮めません）。地下埋設物は深いものほど暗い色にしています。管渠は土被りが深いほど明るい橙赤から暗い濃赤へ（圧送管は橙を保って暗く）、人孔筒は灰色で、地表面近くは薄い灰色、地下深くほど濃い灰色になります（種類による色分けはしません。人孔機能はクリック属性で確認できます）。マンホールの蓋上面は黒です。管の太さは実寸で、表示直径＝呼び径です（65mm管は直径0.065m、150mm管は0.150m、250mm管は0.250m）。属性に管厚があれば外径＝呼び径＋管厚×2で描きますが、このデータには管厚属性がないため呼び径を外径として扱っています（管頂高＝管底高＋呼び径の関係もこの扱いです）。人孔も実寸で、属性の内径短辺・内径長辺（cm）を直径（一辺・長径）として、型式に応じた形状（円形・角形・小判形など）で描いています。小型人孔（小口径人孔、表示対象783基）は内径15〜42cm（大半は30・35cm）と小さく、それ以外は小判形60×90cm、１号90cm、２号120cm、３号150cm、４号180cm、特殊人孔（角形）200〜350cmです。蓋も筒と同じ径です。sys_sizeは2D図式の記号サイズ（1000／1250）で実寸ではないため使っていません。内径欠測時（不明・特殊の一部）は型式の代表値（小型30cm、小判形60×90cm、特殊150cm、その他90cm）で代用しています。地表の基準は地点ごとにDEM1A標高を実測して地形に合わせています。人孔地盤高との串刺し検証（有効2,914基）でDEM1A−地盤高は中央値−0.17m（p5〜p95で−0.30〜−0.06m）のため、+0.17m補正して路面（地盤高）に合わせています。DEM1Aが取れない地点はDEM5A（+0.21m補正）で代用します。管底高・管頂深が欠測または異常値の区間は3D表示から除外し、件数をステータスに表示します。地盤高・管底高は測地成果2024ではありません。</p>
       <p><a href="../">2Dマップ（図式再現版）</a>／<a href="https://city.himeji.gkan.jp/gkan/dataset/aioiruralsewerage" target="_blank" rel="noopener">元データ（カタログ）</a></p>
     </section>
   </aside>
@@ -905,7 +906,7 @@ function addCylinder(pos, nor, col, p1, p2, r, sides, color, caps, color2, dep, 
   return tris;
 }
 
-let threeScene = null, capScene = null, surfaceScene = null, baseScene = null, pipeMesh = null, pipeLineMesh = null, manholeMesh = null, capMesh = null;
+let threeScene = null, capScene = null, surfaceScene = null, baseScene = null, pipeMesh = null, pipeLineMesh = null, pipeArrowMesh = null, manholeMesh = null, capMesh = null;
 /* 建物・マンホールの影は表示しない（伊藤さん指示 2026-12-24）。
    以前は接地感のためDEM面に影ポリゴンを描いていたが廃止した。
    陰影起伏図（地形の陰影）レイヤ自体は従来どおり表示切替できる。 */
@@ -942,6 +943,7 @@ function updateSewerVisibility() {
   const show = sewerVisible();
   if (pipeMesh) pipeMesh.visible = show && view.pipeOn;
   if (pipeLineMesh) pipeLineMesh.visible = show && view.pipeOn;
+  if (pipeArrowMesh) pipeArrowMesh.visible = show && view.pipeOn;
   if (manholeMesh) manholeMesh.visible = show && view.manholeOn;
   // 蓋は透視ON/OFF・地上/地下によらず常に表示（上から見える）
   if (capMesh) capMesh.visible = view.manholeOn;
@@ -1063,9 +1065,7 @@ const undergroundMaterial = (kind) => new THREE.ShaderMaterial({
    管頂を地表基準の0.15m下までに抑える（地点DEM実測と描画メッシュ面の
    差が最大+0.20m表示換算あるため。実測では中心付近60区間中1区間だけ
    管頂がメッシュ面+0.08mだった）。 */
-function pipeCenterPoint(pipe, i) {
-  const [lon, lat] = pipe.pts[i];
-  const t = pipe.cum[i] / pipe.totalLen;
+function pipeCenterPointAt(pipe, t, lon, lat) {
   const invert = pipe.upInvert + (pipe.downInvert - pipe.upInvert) * t;
   const ground = pipe.upGround + (pipe.downGround - pipe.upGround) * t;
   const dem = pipe.demUp != null && pipe.demDown != null
@@ -1076,16 +1076,96 @@ function pipeCenterPoint(pipe, i) {
     surfaceZ(ground, dem) - pipe.radius - 0.15);
   return new THREE.Vector3(x, y, z);
 }
+function pipeCenterPoint(pipe, i) {
+  return pipeCenterPointAt(pipe, pipe.cum[i] / pipe.totalLen,
+    pipe.pts[i][0], pipe.pts[i][1]);
+}
+/* 自然流下方向の矢印（伊藤さん指示 2026-12-24）。
+   普通管渠だけに付け、管底高の高い側から低い側を向く。圧送管は
+   自然流下ではないため対象外。管底高がほぼ同じ区間も方向が
+   決まらないため付けない。
+   矢印は管の中心点（区間長の中央）の横に、画面上で一定の大きさ
+   （長さ15px・幅9px、中心線から10px横）で置く。色は中心点の
+   管色そのもの。画面上の管長（両端の投影距離×折れ補正）が
+   48px未満では隠し、64px以上で完全表示する（間はフェード）。
+   これで初期表示のような広域では矢印が溢れず、拡大して管が
+   読める長さになった区間だけに方向が出る。 */
+const pipeArrowMaterial = () => new THREE.ShaderMaterial({
+  uniforms: {
+    uViewport: { value: new THREE.Vector2(1, 1) },
+    uOpacity: { value: 0.90 }
+  },
+  // 記号として描くため深度テストはしない。近接時に実寸管の前面へ
+  // 隠れず、中心点の横で常に向きが読める（地表面ベール・蓋・建物は
+  // 後段レイヤで上から描かれる）。
+  transparent: true, depthTest: false, depthWrite: false,
+  side: THREE.DoubleSide,
+  vertexColors: true,
+  vertexShader: `
+    attribute vec3 aEndA; attribute vec3 aEndB; attribute vec3 aTangent;
+    attribute vec2 aCorner; attribute float aLenRatio; attribute float aFlowSign;
+    uniform vec2 uViewport; uniform float uOpacity;
+    varying vec3 vColor; varying float vAlpha;
+    void main() {
+      vColor = color;
+      vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      vec4 clipA = projectionMatrix * modelViewMatrix * vec4(aEndA, 1.0);
+      vec4 clipB = projectionMatrix * modelViewMatrix * vec4(aEndB, 1.0);
+      vec4 clipT = projectionMatrix * modelViewMatrix * vec4(aTangent, 1.0);
+      if (clip.w <= 0.0) {
+        vAlpha = 0.0;
+        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        return;
+      }
+      vec2 centerNdc = clip.xy / clip.w;
+      vec2 endDeltaPx = vec2(0.0);
+      float apparentLen = 0.0;
+      // 端点がカメラ後方でも、中心点と見えている端点から管長を推定する
+      if (clipA.w > 0.0) {
+        vec2 d = (centerNdc - clipA.xy / clipA.w) * 0.5 * uViewport;
+        apparentLen = max(apparentLen, length(d) * 2.0);
+        endDeltaPx = d * 2.0;
+      }
+      if (clipB.w > 0.0) {
+        vec2 d = (clipB.xy / clipB.w - centerNdc) * 0.5 * uViewport;
+        apparentLen = max(apparentLen, length(d) * 2.0);
+        endDeltaPx = d * 2.0;
+      }
+      if (clipA.w > 0.0 && clipB.w > 0.0) {
+        endDeltaPx = (clipB.xy / clipB.w - clipA.xy / clipA.w) * 0.5 * uViewport;
+        apparentLen = max(apparentLen, length(endDeltaPx));
+      }
+      apparentLen *= aLenRatio;
+      vAlpha = uOpacity * smoothstep(48.0, 64.0, apparentLen);
+      vec2 dirPx = clipT.w > 0.0
+        ? (clipT.xy / clipT.w - centerNdc) * 0.5 * uViewport
+        : vec2(0.0);
+      if (length(dirPx) < 0.5) dirPx = endDeltaPx * aFlowSign;
+      vec2 dir = length(dirPx) > 0.001 ? normalize(dirPx) : vec2(1.0, 0.0);
+      vec2 side = vec2(-dir.y, dir.x);
+      vec2 offsetPx = side * 10.0 + dir * (aCorner.x * 15.0) + side * (aCorner.y * 15.0);
+      clip.xy += offsetPx * 2.0 / uViewport * clip.w;
+      gl_Position = clip;
+    }`,
+  fragmentShader: `
+    varying vec3 vColor; varying float vAlpha;
+    void main() {
+      if (vAlpha <= 0.003) discard;
+      gl_FragColor = vec4(vColor, vAlpha);
+    }`
+});
 function buildSewerMeshes() {
   if (!threeScene && !capScene) return;
-  for (const [scene, m] of [[threeScene, pipeMesh], [threeScene, pipeLineMesh], [threeScene, manholeMesh], [capScene, capMesh]]) {
+  for (const [scene, m] of [[threeScene, pipeMesh], [threeScene, pipeLineMesh], [threeScene, pipeArrowMesh], [threeScene, manholeMesh], [capScene, capMesh]]) {
     if (scene && m) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
   }
-  pipeMesh = pipeLineMesh = manholeMesh = capMesh = null; pipeTriMap = []; manholeTriMap = [];
+  pipeMesh = pipeLineMesh = pipeArrowMesh = manholeMesh = capMesh = null; pipeTriMap = []; manholeTriMap = [];
   sewerUniformSets.length = 0; // 旧マテリアルのuniformsを更新対象から外す
   if (threeScene && view.pipeOn && sewer.pipes.length) {
     const pos = [], nor = [], col = [], dep = [];
     const linePos = [], lineCol = [];
+    const arrowPos = [], arrowCol = [], arrowEndA = [], arrowEndB = [];
+    const arrowTangent = [], arrowCorner = [], arrowLenRatio = [], arrowFlowSign = [];
     let triCount = 0;
     sewer.pipes.forEach((pipe, idx) => {
       const start = triCount;
@@ -1114,6 +1194,42 @@ function buildSewerMeshes() {
         lineCol.push(ptColors[i].r, ptColors[i].g, ptColors[i].b,
                      ptColors[i + 1].r, ptColors[i + 1].g, ptColors[i + 1].b);
       }
+      /* 自然流下矢印: 圧送管を除き、管底高の高い側→低い側。
+         ジオメトリ順は上流→下流として扱っている（中心線標高の
+         補間と同じ前提）ため、上流管底高が低ければ逆向きにする。
+         中心点は区間長の中央で、その区間の接線方向を使う。 */
+      const invertDiff = pipe.upInvert - pipe.downInvert;
+      if (!pipe.pressure && Math.abs(invertDiff) > 0.001 && pts.length >= 2) {
+        const flowSign = invertDiff > 0 ? 1 : -1;
+        const half = pipe.totalLen / 2;
+        let seg = 0;
+        while (seg + 1 < pts.length - 1 && pipe.cum[seg + 1] < half) seg++;
+        const segLen = Math.max(0.001, pipe.cum[seg + 1] - pipe.cum[seg]);
+        const localT = Math.max(0, Math.min(1, (half - pipe.cum[seg]) / segLen));
+        const centerLon = pipe.pts[seg][0] + (pipe.pts[seg + 1][0] - pipe.pts[seg][0]) * localT;
+        const centerLat = pipe.pts[seg][1] + (pipe.pts[seg + 1][1] - pipe.pts[seg][1]) * localT;
+        const center = pipeCenterPointAt(pipe, 0.5, centerLon, centerLat);
+        const tangentVec = pts[seg + 1].clone().sub(pts[seg]);
+        if (tangentVec.lengthSq() > 0.000001) {
+          tangentVec.normalize().multiplyScalar(flowSign * Math.min(2, pipe.totalLen / 4));
+          const tangent = center.clone().add(tangentVec);
+          const centerColor = ptColors[seg].clone().lerp(ptColors[seg + 1], localT);
+          const endDist = pts[0].distanceTo(pts[pts.length - 1]);
+          const lenRatio = Math.max(1, Math.min(2,
+            endDist > 0.001 ? pipe.totalLen / endDist : 1));
+          // 三角形: 先端・底辺2点（aCornerは矢印長を1とする画面座標）
+          for (const corner of [[0.5, 0], [-0.5, 0.3], [-0.5, -0.3]]) {
+            arrowPos.push(center.x, center.y, center.z);
+            arrowCol.push(centerColor.r, centerColor.g, centerColor.b);
+            arrowEndA.push(pts[0].x, pts[0].y, pts[0].z);
+            arrowEndB.push(pts[pts.length - 1].x, pts[pts.length - 1].y, pts[pts.length - 1].z);
+            arrowTangent.push(tangent.x, tangent.y, tangent.z);
+            arrowCorner.push(corner[0], corner[1]);
+            arrowLenRatio.push(lenRatio);
+            arrowFlowSign.push(flowSign);
+          }
+        }
+      }
       pipeTriMap.push({ start, end: triCount, index: idx });
     });
     const g = new THREE.BufferGeometry();
@@ -1138,6 +1254,21 @@ function buildSewerMeshes() {
     pipeLineMesh.frustumCulled = false;
     pipeLineMesh.renderOrder = 3;
     threeScene.add(pipeLineMesh);
+    if (arrowPos.length) {
+      const ag = new THREE.BufferGeometry();
+      ag.setAttribute('position', new THREE.Float32BufferAttribute(arrowPos, 3));
+      ag.setAttribute('color', new THREE.Float32BufferAttribute(arrowCol, 3));
+      ag.setAttribute('aEndA', new THREE.Float32BufferAttribute(arrowEndA, 3));
+      ag.setAttribute('aEndB', new THREE.Float32BufferAttribute(arrowEndB, 3));
+      ag.setAttribute('aTangent', new THREE.Float32BufferAttribute(arrowTangent, 3));
+      ag.setAttribute('aCorner', new THREE.Float32BufferAttribute(arrowCorner, 2));
+      ag.setAttribute('aLenRatio', new THREE.Float32BufferAttribute(arrowLenRatio, 1));
+      ag.setAttribute('aFlowSign', new THREE.Float32BufferAttribute(arrowFlowSign, 1));
+      pipeArrowMesh = new THREE.Mesh(ag, pipeArrowMaterial());
+      pipeArrowMesh.frustumCulled = false;
+      pipeArrowMesh.renderOrder = 4; // 中心線の直後に描く
+      threeScene.add(pipeArrowMesh);
+    }
   }
   if (threeScene && view.manholeOn && sewer.manholes.length) {
     const pos = [], nor = [], col = [], dep = [];
@@ -1305,9 +1436,18 @@ const sewerLayer = {
     // 描画直前にも判定を再適用する（状態変更と再構築の競合で
     // 透視OFFなのに中心線だけ残る、を描画側でも防ぐ）
     const show = updateSewerVisibility();
+    if (pipeArrowMesh) {
+      // 矢印の画面サイズ・短い管の非表示判定はCSSピクセル基準。
+      // 不透明度は管中心線と同じ式にし、地上透視・地下で濃さを揃える。
+      const canvas = map.getCanvas();
+      pipeArrowMesh.material.uniforms.uViewport.value.set(
+        Math.max(1, canvas.clientWidth), Math.max(1, canvas.clientHeight));
+      pipeArrowMesh.material.uniforms.uOpacity.value =
+        Math.max(view.xray ? 0.90 : 0.55, 0.95 * under.blend);
+    }
     // 地下視点では管・人孔チェックOFFでも、後段の蓋・建物が地形深度に
     // 隠れないよう深度をクリアする（建物は地下からも見える仕様）
-    const clearDepth = (show && ((pipeMesh && pipeMesh.visible) || (pipeLineMesh && pipeLineMesh.visible) || (manholeMesh && manholeMesh.visible)))
+    const clearDepth = (show && ((pipeMesh && pipeMesh.visible) || (pipeLineMesh && pipeLineMesh.visible) || (pipeArrowMesh && pipeArrowMesh.visible) || (manholeMesh && manholeMesh.visible)))
       || under.elevation >= 8;
     renderThree(this, threeScene, gl, matrix, clearDepth);
   }
@@ -1805,18 +1945,8 @@ function handlePick(point, lngLat, touch) {
     showPickPopup(html, point);
     return;
   }
-  if (under.blend >= 0.5) { hidePickPopup(); return; } // 建物の属性は地上側のみ
-  const layers = ['osm-buildings', 'buildings'].filter(id => map.getLayer(id));
-  const hits = map.queryRenderedFeatures(point, { layers });
-  if (!hits.length) { hidePickPopup(); return; }
-  const f = hits[0];
-  const html = f.layer.id === 'osm-buildings'
-    ? popupHtml(f.properties.name || '建物（OpenStreetMap）', [
-        ['高さ(m)', f.properties.height], ['階数', f.properties.levels],
-        ['表示高さ(m)', Math.round(f.properties._h * 10) / 10]
-      ])
-    : popupHtml('建物（地理院タイル）', [['高さ', '推定（種別による）']]);
-  showPickPopup(html, point);
+  // 建物の属性表示は不要（伊藤さん指示）。管渠・人孔以外は閉じるだけ。
+  hidePickPopup();
 }
 
 /* ===== 地上〜地下シームレス回転（グルグル回して地面の下から見る） =====
@@ -1838,7 +1968,7 @@ function handlePick(point, lngLat, touch) {
    上へドラッグで地平線を越えて潜る、ダブルタップ拡大と片手ズーム、
    右ドラッグ/Ctrl+ドラッグで回転・傾き、慣性あり）。
    管渠・人孔のクリック属性は地上・地下・透視ON/OFFのいずれでも有効
-   （画面距離判定、混合後の投影行列を使う）。建物の属性は地上側のみ。
+   （画面距離判定、混合後の投影行列を使う）。建物の属性表示はしない。
    ボタンは仰角をアニメーションで地下（+35度）/地上（-30度）へ回す
    ショートカットで、Escでも地上へ回る。 */
 const ORBIT_FOV = 36.87; // MapLibre既定の垂直FOV(0.6435rad)に合わせる
